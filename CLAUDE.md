@@ -31,6 +31,8 @@ pnpm test:e2e
 
 Recorre con Playwright (Chromium headless) las páginas principales autenticado + público, y falla si hay errores de consola/página o si alguna ruta no carga. Requiere Supabase y `pnpm dev` corriendo, y una cuenta de prueba con plan Pro/Premium (`pagopro@correo.com` por defecto — configurable con `E2E_TEST_EMAIL`/`E2E_TEST_PASSWORD`/`E2E_TEST_CARD_SLUG`/`E2E_BASE_URL`). Capturas en `e2e/screenshots/` (no se commitean).
 
+`pnpm test:plans` (`e2e/plans.mjs`) prueba contra la API que cada plan da y limita lo que promete: tarjetas por plan, campañas push y geofencing solo Pro+, Tiendas cercanas, límite de 20 clientes en Gratis y la baja automática a Gratis del cron. Usa las cuentas del seed y **modifica la base local**: correr después del smoke y con `pnpm supabase db reset` antes.
+
 ---
 
 ## Variables de entorno requeridas (.env.local)

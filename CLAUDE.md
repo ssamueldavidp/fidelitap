@@ -31,6 +31,8 @@ pnpm test:e2e
 
 Recorre con Playwright (Chromium headless) las páginas principales autenticado + público, y falla si hay errores de consola/página o si alguna ruta no carga. Requiere Supabase y `pnpm dev` corriendo, y una cuenta de prueba con plan Pro/Premium (`pagopro@correo.com` por defecto — configurable con `E2E_TEST_EMAIL`/`E2E_TEST_PASSWORD`/`E2E_TEST_CARD_SLUG`/`E2E_BASE_URL`). Capturas en `e2e/screenshots/` (no se commitean).
 
+`pnpm test:plans` (`e2e/plans.mjs`) prueba contra la API que cada plan da y limita lo que promete: tarjetas por plan, campañas push y geofencing solo Pro+, Tiendas cercanas, límite de 20 clientes en Gratis y la baja automática a Gratis del cron. Usa las cuentas del seed y **modifica la base local**: correr después del smoke y con `pnpm supabase db reset` antes.
+
 ---
 
 ## Variables de entorno requeridas (.env.local)
@@ -176,7 +178,9 @@ Luego restaurar los tipos custom al final del archivo: `CardDesignConfig`, `Loya
 - [x] Poster/plantilla editable — PNG y PDF descargable con satori
 - [x] Sección de suscripción en settings
 - [x] Web Push Notifications (Pro/Premium): opt-in en success-screen de activación, aviso de progreso de sellos, recordatorio de re-engagement a 14 días (cron), panel de campañas manuales en dashboard (envío inmediato/programado/cancelable)
-- [x] Páginas legales `/privacy` y `/terms` (borrador — requieren revisión legal antes de producción)
+- [x] Páginas legales `/privacy` y `/terms` (borrador — requieren revisión legal antes de producción). Razón social, NIT, correo y fecha se editan en un solo lugar: `src/lib/legal.ts`
+- [x] Eliminar cuenta (exigido por App Store 5.1.1(v), Google Play y Ley 1581): web en Ajustes → Cuenta → Zona de peligro, app en Perfil/Ajustes, `DELETE /api/mobile/account` (`{confirm:"ELIMINAR"}`), página pública `/eliminar-cuenta` (URL que pide Play Console). Lógica en `src/lib/account-deletion.ts`: cancela el PreApproval de MercadoPago (si falla y sigue cobrando, aborta), borra imágenes, `stamp_events` (sin cascade), el negocio/cliente y el usuario de Auth
+- [x] La app NO enlaza a pagar/gestionar plan (Apple 3.1.1 / Google Play Payments): el plan se gestiona solo en la web
 - [x] **App móvil Flutter** — dueño y cliente en una sola app
   - Auth Supabase anónimo (cliente) + email/password (dueño). Dueño solo puede iniciar sesión desde la app (el registro es web-only); un cliente puede registrarse en la app con o sin tener ya un código de tarjeta (`/auth/customer` → escanear QR o crear cuenta y agregar una tarjeta después)
   - Validación de correos temporales/desechables en todo registro (web negocio, activación pública, y ambos flujos de registro de cliente en la app) — ver `src/lib/validations/disposable-email-domains.ts`

@@ -5,8 +5,8 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { SettingsForm } from './settings-form'
 import { AccountForm } from './account-form'
 import { SubscriptionTab } from '@/components/dashboard/subscription-tab'
-import { LocationForm } from '@/components/dashboard/location-form'
 import { GeofenceForm } from './geofence-form'
+import { DeleteAccountForm } from './delete-account-form'
 import { getPlanLimits, getUsageState, getUsagePct } from '@/lib/plan-limits'
 
 type Tab = 'cuenta' | 'suscripcion' | 'uso' | 'scanner'
@@ -23,7 +23,7 @@ export default async function SettingsPage({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: business } = await (supabase as any)
     .from('businesses')
-    .select('id, name, plan, stamp_cooldown_seconds, lat, lng, geo_radius_m, address, category, latitude, longitude, timezone, geofence_enabled, geofence_radius_m, geofence_message, geofence_cooldown_h, quiet_hours_start, quiet_hours_end')
+    .select('id, name, plan, stamp_cooldown_seconds, address, category, latitude, longitude, timezone, geofence_enabled, geofence_radius_m, geofence_message, geofence_cooldown_h, quiet_hours_start, quiet_hours_end')
     .eq('owner_id', user.id)
     .single() as { data: Record<string, any> | null }
 
@@ -118,18 +118,6 @@ export default async function SettingsPage({
           </div>
           <div>
             <h2 className="text-xs font-bold text-muted-foreground mb-4 uppercase tracking-wider">
-              Ubicación del negocio
-            </h2>
-            <div className="bg-card border border-border rounded-2xl p-4">
-              <LocationForm
-                initialLat={(business as any)?.lat ?? null}
-                initialLng={(business as any)?.lng ?? null}
-                initialRadius={(business as any)?.geo_radius_m ?? 200}
-              />
-            </div>
-          </div>
-          <div>
-            <h2 className="text-xs font-bold text-muted-foreground mb-4 uppercase tracking-wider">
               Geofencing — Push automático
             </h2>
             <div className="bg-card border border-border rounded-2xl p-4">
@@ -143,6 +131,14 @@ export default async function SettingsPage({
                 quietEnd={business?.quiet_hours_end ?? 6}
                 timezone={business?.timezone ?? 'America/Bogota'}
               />
+            </div>
+          </div>
+          <div>
+            <h2 className="text-xs font-bold text-red-600 mb-4 uppercase tracking-wider">
+              Zona de peligro
+            </h2>
+            <div className="bg-card border border-red-600/30 rounded-2xl p-4">
+              <DeleteAccountForm />
             </div>
           </div>
         </section>

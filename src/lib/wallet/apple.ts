@@ -48,19 +48,25 @@ export async function generateApplePass(data: ApplePassData): Promise<Buffer> {
   const signerKey = Buffer.from(process.env.APPLE_KEY_BASE64, 'base64')
   const signerKeyPassphrase = process.env.APPLE_CERT_PASSPHRASE ?? ''
 
-  let iconBuffer: Buffer
-  try {
-    iconBuffer = readFileSync(join(process.cwd(), 'public', 'wallet-icon.png'))
-  } catch {
-    // Minimal valid 1x1 PNG fallback
-    iconBuffer = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQI12NgAAIABQAABjE+ibYAAAAASUVORK5CYII=',
-      'base64'
-    )
+  // Iconos del pase en los tamaños que pide Apple (29/58/87 px). Si faltan los archivos,
+  // un PNG mínimo evita que la firma falle.
+  const fallbackPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQI12NgAAIABQAABjE+ibYAAAAASUVORK5CYII=',
+    'base64'
+  )
+  const readPublic = (file: string): Buffer => {
+    try {
+      return readFileSync(join(process.cwd(), 'public', file))
+    } catch {
+      return fallbackPng
+    }
   }
+  const iconBuffer = readPublic('wallet/pass-icon.png')
+  const icon2xBuffer = readPublic('wallet/pass-icon@2x.png')
+  const icon3xBuffer = readPublic('wallet/pass-icon@3x.png')
 
   // Attempt to fetch business logo for the pass
-  let logoBuffer: Buffer = iconBuffer // fallback to icon
+  let logoBuffer: Buffer = icon3xBuffer // fallback to icon
   if (data.logoUrl && isTrustedStorageUrl(data.logoUrl)) {
     try {
       const logoRes = await fetch(data.logoUrl, { signal: AbortSignal.timeout(3000) })
@@ -139,7 +145,8 @@ export async function generateApplePass(data: ApplePassData): Promise<Buffer> {
     {
       'pass.json': Buffer.from(JSON.stringify(passJson)),
       'icon.png': iconBuffer,
-      'icon@2x.png': iconBuffer,
+      'icon@2x.png': icon2xBuffer,
+      'icon@3x.png': icon3xBuffer,
       'logo.png': logoBuffer,
       'logo@2x.png': logoBuffer,
     },

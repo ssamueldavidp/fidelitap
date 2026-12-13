@@ -56,6 +56,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
           NEXT_PUBLIC_APP_URL=http://localhost:3000
           CRON_SECRET=ci-dummy-secret
+          APP_HMAC_SECRET=ci-dummy-hmac-secret-0123456789abcdef
           MP_ACCESS_TOKEN=TEST-dummy
           MP_PUBLIC_KEY=dummy
           RESEND_API_KEY=dummy
@@ -83,7 +84,11 @@ jobs:
           E2E_TEST_EMAIL: owner-pro@demo.co
           E2E_TEST_PASSWORD: Demo1234!
           E2E_TEST_CARD_SLUG: cafe-demo-pro
-        run: pnpm test:e2e
+        run: pnpm test:e2e && echo "E2E_TEST_PASSWORD=$E2E_TEST_PASSWORD" >> "$GITHUB_ENV"
+
+      # Después del smoke: modifica la base (crea tarjetas, clientes, cambia planes).
+      - name: Plan limits and features
+        run: pnpm test:plans
 
       - name: Upload failure screenshots
         if: failure()

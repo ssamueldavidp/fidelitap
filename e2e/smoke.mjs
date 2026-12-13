@@ -114,6 +114,9 @@ try {
   await shot('12-terms')
   logResult('Terms page loads', await page.locator('h1:has-text("Términos")').isVisible().catch(() => false))
 
+  await page.goto(`${BASE}/eliminar-cuenta`, { waitUntil: 'networkidle' })
+  logResult('Delete-account page loads', await page.locator('h1:has-text("Eliminar tu cuenta")').isVisible().catch(() => false))
+
   // ── Register page (must be logged out — separate incognito-style context) ──
   const loggedOutContext = await browser.newContext()
   const loggedOutPage = await loggedOutContext.newPage()

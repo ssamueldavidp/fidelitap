@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LEGAL } from '@/lib/legal'
 
 export const metadata = {
   title: 'Términos y condiciones — FideliTap',
@@ -15,7 +16,7 @@ export default function TermsPage() {
 
         <h1 className="text-3xl font-black mb-2">Términos y condiciones</h1>
         <p className="text-slate-500 text-sm mb-10">
-          Última actualización: [fecha]. Este documento es un borrador inicial y debe ser revisado
+          Última actualización: {LEGAL.lastUpdated}. Este documento es un borrador inicial y debe ser revisado
           por un asesor legal antes de considerarse definitivo o vinculante.
         </p>
 
@@ -118,7 +119,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="text-lg font-bold text-white mb-2">8. Contacto</h2>
-            <p>Para preguntas sobre estos términos, escríbenos a [correo de contacto].</p>
+            <p>Para preguntas sobre estos términos, escríbenos a {LEGAL.contactEmail}.</p>
           </section>
         </div>
 

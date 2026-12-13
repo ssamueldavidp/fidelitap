@@ -84,7 +84,7 @@ jobs:
           E2E_TEST_EMAIL: owner-pro@demo.co
           E2E_TEST_PASSWORD: Demo1234!
           E2E_TEST_CARD_SLUG: cafe-demo-pro
-        run: pnpm test:e2e
+        run: pnpm test:e2e && echo "E2E_TEST_PASSWORD=$E2E_TEST_PASSWORD" >> "$GITHUB_ENV"
 
       # Después del smoke: modifica la base (crea tarjetas, clientes, cambia planes).
       - name: Plan limits and features

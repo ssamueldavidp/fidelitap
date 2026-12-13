@@ -11,9 +11,10 @@ const SB = process.env.NEXT_PUBLIC_SUPABASE_URL
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY
 const CRON = process.env.CRON_SECRET
-const PASSWORD = 'Demo1234!'
+// Contraseña de las cuentas del seed local: se pasa por entorno, nunca en el código.
+const PASSWORD = process.env.E2E_TEST_PASSWORD
 
-if (!SB || !ANON || !SERVICE || !CRON) {
+if (!SB || !ANON || !SERVICE || !CRON || !PASSWORD) {
   console.error('Faltan NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY o CRON_SECRET')
   process.exit(1)
 }

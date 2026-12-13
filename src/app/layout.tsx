@@ -2,12 +2,13 @@ import type { Metadata } from 'next'
 import { DM_Sans, Outfit } from 'next/font/google'
 import { ThemeProvider } from 'next-themes'
 import './globals.css'
+import { siteUrl } from '@/lib/site-url'
 
 const dmSans = DM_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-dm', display: 'swap' })
 const outfit = Outfit({ subsets: ['latin'], weight: ['500', '600', '700', '800'], variable: '--font-outfit', display: 'swap' })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.co'),
+  metadataBase: new URL(siteUrl()),
   title: 'FideliTap — Fidelización digital para tu negocio',
   description:
     'Crea tarjetas de sellos digitales para tu negocio. Tus clientes las guardan en Apple o Google Wallet.',

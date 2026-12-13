@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
+import { siteUrl } from '@/lib/site-url'
 
-const BASE = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.co'
+const BASE = siteUrl()
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = ['', '/register', '/login', '/tiendas', '/ayuda/wallet', '/privacy', '/terms', '/eliminar-cuenta']

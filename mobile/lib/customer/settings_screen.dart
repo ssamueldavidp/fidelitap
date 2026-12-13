@@ -6,6 +6,7 @@ import '../core/theme.dart';
 import '../shared/ui.dart';
 import '../core/theme_controller.dart';
 import '../core/supabase_client.dart';
+import '../shared/account_section.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -115,6 +116,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     icon: const Icon(Icons.logout_rounded, size: 18),
                     label: const Text('Cerrar sesión'),
                   ),
+                  const SizedBox(height: 16),
+                  const AccountLegalSection(isOwner: false),
                 ],
               ),
       ),

@@ -7,6 +7,7 @@ const dmSans = DM_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'
 const outfit = Outfit({ subsets: ['latin'], weight: ['500', '600', '700', '800'], variable: '--font-outfit', display: 'swap' })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.co'),
   title: 'FideliTap — Fidelización digital para tu negocio',
   description:
     'Crea tarjetas de sellos digitales para tu negocio. Tus clientes las guardan en Apple o Google Wallet.',
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
     description: 'Fidelización digital para tu negocio',
     type: 'website',
     locale: 'es_CO',
+    siteName: 'FideliTap',
+    images: [{ url: '/fidelitap-logo.png', width: 1100, height: 480, alt: 'FideliTap' }],
   },
 }
 

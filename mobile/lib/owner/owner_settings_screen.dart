@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../data/mobile_api_client.dart';
-import '../core/env.dart';
 import '../core/supabase_client.dart';
 import '../core/theme_controller.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../core/business_categories.dart';
+import '../shared/account_section.dart';
 import 'campaigns_screen.dart';
 
 class OwnerSettingsScreen extends StatefulWidget {
@@ -160,11 +159,6 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   }
 
   bool get _isPro => ['pro', 'premium'].contains(_plan);
-
-  Future<void> _openPlanManagement() async {
-    final uri = Uri.parse('${Env.apiBaseUrl}/settings?tab=suscripcion');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
 
   Future<void> _logout() async {
     await supabase.auth.signOut();
@@ -351,13 +345,11 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
                 border: Border.all(color: context.colors.border),
               ),
               child: Row(children: [
+                // Sin enlaces de compra: Apple (3.1.1) y Google Play no permiten llevar a pagar
+                // fuera de la tienda. El plan se gestiona en la web.
                 Expanded(
                   child: Text('Plan ${_plan[0].toUpperCase()}${_plan.substring(1)}',
                       style: TextStyle(color: context.colors.textSecondary, fontSize: 13)),
-                ),
-                TextButton(
-                  onPressed: _openPlanManagement,
-                  child: const Text('Gestionar plan →', style: TextStyle(fontSize: 12)),
                 ),
               ]),
             ),
@@ -381,7 +373,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'Con Pro o Premium tu negocio aparece en "Tiendas cercanas" de la app y puedes enviar notificaciones push a tus clientes.',
+                  'Los planes Pro y Premium incluyen aparecer en "Tiendas cercanas" y enviar notificaciones push a tus clientes.',
                   style: TextStyle(color: context.colors.textSecondary, fontSize: 12),
                 ),
               ),
@@ -395,6 +387,8 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
                 label: const Text('Cerrar sesión'),
               ),
             ),
+            const SizedBox(height: 12),
+            const AccountLegalSection(isOwner: true),
             const SizedBox(height: 32),
 
             // ── Feedback ───────────────────────────────────────────────────
@@ -442,10 +436,6 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
             Expanded(
               child: Text('Solo disponible en Plan Pro',
                   style: TextStyle(color: context.colors.textMuted, fontSize: 13)),
-            ),
-            TextButton(
-              onPressed: _openPlanManagement,
-              child: const Text('Actualizar →', style: TextStyle(fontSize: 12)),
             ),
           ]),
         ),

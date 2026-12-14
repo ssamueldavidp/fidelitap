@@ -60,7 +60,15 @@ export const EMAIL_NOT_VERIFIED = 'Verifica tu correo con el código que te envi
 // Shared IP rate limit for the mobile registration/activation/claim routes —
 // the email itself is already gated by emailCodeRateLimit when it's sent;
 // this protects the write endpoints themselves from being hammered directly.
+// Límite general de la API móvil. Si Redis (Upstash) falla, deja pasar y lo
+// registra, igual que rateLimited(): sin esto, una caída de Redis tumba toda la
+// app con un 500 que la app muestra como "Ocurrió un error inesperado".
 export async function checkApiRateLimit(req: NextRequest): Promise<boolean> {
-  const { success } = await apiRateLimit.limit(getIP(req))
-  return success
+  try {
+    const { success } = await apiRateLimit.limit(getIP(req))
+    return success
+  } catch (err) {
+    console.error('[rate-limit] fallo del limitador de la API móvil', err instanceof Error ? err.message : err)
+    return true
+  }
 }

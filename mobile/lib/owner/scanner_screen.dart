@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
@@ -71,7 +72,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             Row(children: [
               Expanded(child: Text('Escanear cliente', style: displayStyle(size: 28, color: c.textPrimary))),
               if (_result != null || _error != null)
-                TextButton.icon(onPressed: _reset, icon: const Icon(Icons.refresh_rounded, size: 18), label: const Text('Nuevo')),
+                TextButton.icon(onPressed: _reset, icon: const Icon(Ph.arrowClockwise, size: 18), label: const Text('Nuevo')),
             ]),
             const SizedBox(height: 4),
             Text('Apunta la cámara al QR de la tarjeta del cliente.', style: TextStyle(color: c.textMuted, fontSize: 14)),
@@ -119,14 +120,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 onSubmitted: (v) => _loading ? null : _stamp(v),
                 decoration: const InputDecoration(
                   hintText: 'Código QR del cliente',
-                  prefixIcon: Icon(Icons.qr_code_rounded),
+                  prefixIcon: Icon(Ph.qrCode),
                 ),
               ),
               if (_error != null) AuthError(_error!),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: _loading ? null : () => _stamp(_codeController.text),
-                icon: const Icon(Icons.add_circle_outline_rounded),
+                icon: const Icon(Ph.plusCircle),
                 label: _loading
                     ? SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: c.onBrand))
                     : const Text('Agregar sello'),
@@ -175,7 +176,7 @@ class _StampResultCard extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.2)),
-              child: const Icon(Icons.check_rounded, color: Colors.white, size: 26),
+              child: const Icon(Ph.check, color: Colors.white, size: 26),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -215,7 +216,7 @@ class _StampResultCard extends StatelessWidget {
         ElevatedButton.icon(
           onPressed: loading ? null : onClaim,
           style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF59E0B), foregroundColor: Colors.white),
-          icon: const Icon(Icons.card_giftcard_rounded),
+          icon: const Icon(Ph.gift),
           label: loading
               ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
               : const Text('Entregar premio'),

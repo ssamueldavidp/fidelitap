@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 
@@ -68,7 +69,7 @@ class AuthScaffold extends StatelessWidget {
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () => Navigator.of(context).maybePop(),
-                      child: SizedBox(width: 44, height: 44, child: Icon(Icons.arrow_back_rounded, color: c.textPrimary, size: 20)),
+                      child: SizedBox(width: 44, height: 44, child: Icon(Ph.arrowLeft, color: c.textPrimary, size: 20)),
                     ),
                   ),
                 const Spacer(),
@@ -104,7 +105,7 @@ class AuthError extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: c.coralSoft, borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
-        Icon(Icons.error_outline_rounded, color: c.coral, size: 20),
+        Icon(Ph.warningCircle, color: c.coral, size: 20),
         const SizedBox(width: 10),
         Expanded(child: Text(message, style: TextStyle(color: c.coral, fontSize: 14, fontWeight: FontWeight.w600))),
       ]),

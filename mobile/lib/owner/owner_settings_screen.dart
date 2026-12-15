@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:geolocator/geolocator.dart';
 import '../data/mobile_api_client.dart';
 import '../core/supabase_client.dart';
@@ -291,7 +292,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
             onPressed: _locating ? null : _useMyLocation,
             icon: _locating
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.my_location, size: 18),
+                : const Icon(Ph.crosshair, size: 18),
             label: const Text('Usar mi ubicación actual'),
           ),
         ],
@@ -396,7 +397,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.check, size: 14, color: Color(0xFF087A47)),
+              const Icon(Ph.check, size: 14, color: Color(0xFF087A47)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(f, style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
@@ -456,7 +457,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
                 ],
               ),
             ),
-            trailing ?? Icon(Icons.chevron_right, color: c.textMuted),
+            trailing ?? Icon(Ph.caretRight, color: c.textMuted),
           ],
         ),
       ),
@@ -504,20 +505,20 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
             _sectionHeader('Negocio'),
             _group([
               _row(
-                Icons.storefront_outlined,
+                Ph.storefront,
                 'Datos del negocio',
                 [_name.text, ?_category].where((t) => t.isNotEmpty).join(' · '),
                 () => _open('Datos del negocio', _businessSection),
               ),
-              _row(Icons.timer_outlined, 'Tiempo entre sellos', _cooldownLabel, () => _open('Tiempo entre sellos', _cooldownSection)),
+              _row(Ph.timer, 'Tiempo entre sellos', _cooldownLabel, () => _open('Tiempo entre sellos', _cooldownSection)),
               _row(
-                Icons.near_me_outlined,
+                Ph.navigationArrow,
                 'Avisos de cercanía',
                 !_isPro ? 'Plan Pro o Premium' : (_geofenceEnabled ? 'Activos · ${_geofenceRadiusM}m' : 'Apagados'),
                 () => _open('Avisos de cercanía', _geofenceSection, saves: _isPro),
               ),
               _row(
-                Icons.campaign_outlined,
+                Ph.megaphone,
                 'Campañas a clientes',
                 _isPro ? 'Envía promociones a tus clientes' : 'Plan Pro o Premium',
                 () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampaignsScreen())),
@@ -529,7 +530,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
               ListenableBuilder(
                 listenable: themeController,
                 builder: (context, _) => _row(
-                  themeController.isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                  themeController.isDark ? Ph.moon : Ph.sun,
                   'Tema oscuro',
                   themeController.isDark ? 'Activado' : 'Desactivado',
                   () => themeController.setDark(!themeController.isDark),
@@ -537,7 +538,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
                 ),
               ),
               _row(
-                Icons.workspace_premium_outlined,
+                Ph.sealCheck,
                 'Plan $planName',
                 'Lo que incluye tu plan',
                 () => _open('Plan $planName', _planSection, saves: false),
@@ -547,7 +548,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
             _sectionHeader('Cuenta'),
             const AccountLegalSection(isOwner: true),
             const SizedBox(height: 16),
-            OutlinedButton.icon(onPressed: _logout, icon: const Icon(Icons.logout, size: 18), label: const Text('Cerrar sesión')),
+            OutlinedButton.icon(onPressed: _logout, icon: const Icon(Ph.signOut, size: 18), label: const Text('Cerrar sesión')),
           ],
         ),
       ),
@@ -564,7 +565,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.lock_outline, size: 16, color: context.colors.textMuted),
+          Icon(Ph.lock, size: 16, color: context.colors.textMuted),
           const SizedBox(width: 8),
           Expanded(
             child: Text('Solo disponible en Plan Pro', style: TextStyle(color: context.colors.textMuted, fontSize: 13)),

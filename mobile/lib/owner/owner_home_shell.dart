@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../shared/ui.dart';
 import 'dashboard_screen.dart';
 import 'scanner_screen.dart';
@@ -25,11 +26,11 @@ class _OwnerHomeShellState extends State<OwnerHomeShell> {
   ];
 
   static const _items = [
-    NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Inicio'),
-    NavItem(icon: Icons.credit_card_outlined, activeIcon: Icons.credit_card_rounded, label: 'Tarjetas'),
-    NavItem(icon: Icons.qr_code_scanner_outlined, activeIcon: Icons.qr_code_scanner_rounded, label: 'Escanear'),
-    NavItem(icon: Icons.people_outline_rounded, activeIcon: Icons.people_rounded, label: 'Clientes'),
-    NavItem(icon: Icons.settings_outlined, activeIcon: Icons.settings_rounded, label: 'Ajustes'),
+    NavItem(icon: Ph.house, activeIcon: PhBold.house, label: 'Inicio'),
+    NavItem(icon: Ph.cardholder, activeIcon: PhBold.cardholder, label: 'Tarjetas'),
+    NavItem(icon: Ph.scan, activeIcon: PhBold.scan, label: 'Escanear'),
+    NavItem(icon: Ph.users, activeIcon: PhBold.users, label: 'Clientes'),
+    NavItem(icon: Ph.gear, activeIcon: PhBold.gear, label: 'Ajustes'),
   ];
 
   @override

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/supabase_client.dart';
 import '../core/auth_error.dart';
@@ -86,7 +87,7 @@ class _EmailCodeDialogState extends State<_EmailCodeDialog> {
             controller: _code,
             keyboardType: TextInputType.number,
             maxLength: 6,
-            decoration: const InputDecoration(hintText: 'Código', prefixIcon: Icon(Icons.pin_outlined)),
+            decoration: const InputDecoration(hintText: 'Código', prefixIcon: Icon(Ph.password)),
           ),
           if (_error != null)
             Text(_error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),

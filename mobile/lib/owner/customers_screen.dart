@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
@@ -70,7 +71,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             padding: const EdgeInsets.fromLTRB(20, 16, 12, 4),
             child: Row(children: [
               Expanded(child: Text('Clientes', style: displayStyle(size: 28, color: colors.textPrimary))),
-              IconButton(onPressed: _load, tooltip: 'Actualizar', icon: Icon(Icons.refresh_rounded, color: colors.textPrimary)),
+              IconButton(onPressed: _load, tooltip: 'Actualizar', icon: Icon(Ph.arrowClockwise, color: colors.textPrimary)),
             ]),
           ),
           Padding(
@@ -85,7 +86,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 boxShadow: colors.shadow,
               ),
               child: Row(children: [
-                Icon(Icons.search_rounded, color: colors.textMuted),
+                Icon(Ph.magnifyingGlass, color: colors.textMuted),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
@@ -141,7 +142,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                   width: 64,
                                   height: 64,
                                   decoration: BoxDecoration(shape: BoxShape.circle, color: colors.brandSoft),
-                                  child: Icon(Icons.people_outline_rounded, size: 30, color: colors.brand),
+                                  child: Icon(Ph.users, size: 30, color: colors.brand),
                                 ),
                                 const SizedBox(height: 14),
                                 Text('Aún no hay clientes', style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 16)),

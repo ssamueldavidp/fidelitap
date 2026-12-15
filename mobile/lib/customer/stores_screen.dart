@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:geolocator/geolocator.dart';
 import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
@@ -132,7 +133,7 @@ class _StoresScreenState extends State<StoresScreen> {
                 Navigator.of(context).pop();
                 _useCurrentLocation();
               },
-              icon: const Icon(Icons.my_location),
+              icon: const Icon(Ph.crosshair),
               label: const Text('Usar mi ubicación actual'),
             ),
             const SizedBox(height: 16),
@@ -147,7 +148,7 @@ class _StoresScreenState extends State<StoresScreen> {
               controller: _cityController,
               decoration: const InputDecoration(
                 hintText: 'Buscar por ciudad o dirección',
-                prefixIcon: Icon(Icons.location_city_outlined),
+                prefixIcon: Icon(Ph.buildings),
               ),
               onSubmitted: _searchCity,
             ),
@@ -199,7 +200,7 @@ class _StoresScreenState extends State<StoresScreen> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(shape: BoxShape.circle, color: colors.brandSoft),
-                      child: Icon(Icons.location_on_rounded, color: colors.brand, size: 22),
+                      child: Icon(Ph.mapPin, color: colors.brand, size: 22),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -212,7 +213,7 @@ class _StoresScreenState extends State<StoresScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: displayStyle(size: 18, color: colors.textPrimary)),
                           ),
-                          Icon(Icons.keyboard_arrow_down_rounded, color: colors.textPrimary, size: 20),
+                          Icon(Ph.caretDown, color: colors.textPrimary, size: 20),
                         ]),
                       ]),
                     ),
@@ -229,7 +230,7 @@ class _StoresScreenState extends State<StoresScreen> {
                   side: BorderSide(color: colors.border),
                   minimumSize: const Size(48, 48),
                 ),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(Ph.arrowClockwise),
               ),
             ]),
           ),
@@ -245,7 +246,7 @@ class _StoresScreenState extends State<StoresScreen> {
                 boxShadow: colors.shadow,
               ),
               child: Row(children: [
-                Icon(Icons.search_rounded, color: colors.textMuted),
+                Icon(Ph.magnifyingGlass, color: colors.textMuted),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
@@ -301,7 +302,7 @@ class _StoresScreenState extends State<StoresScreen> {
                                   width: 64,
                                   height: 64,
                                   decoration: BoxDecoration(shape: BoxShape.circle, color: colors.brandSoft),
-                                  child: Icon(Icons.storefront_outlined, size: 30, color: colors.brand),
+                                  child: Icon(Ph.storefront, size: 30, color: colors.brand),
                                 ),
                                 const SizedBox(height: 14),
                                 Text('No hay tiendas por aquí todavía',

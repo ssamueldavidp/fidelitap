@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../geofence/geofence_repository.dart';
 import '../core/app_colors.dart';
@@ -132,7 +133,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: SwitchListTile(
                         value: themeController.isDark,
                         onChanged: (v) => themeController.setDark(v),
-                        secondary: Icon(themeController.isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined, color: colors.textPrimary),
+                        secondary: Icon(themeController.isDark ? Ph.moon : Ph.sun, color: colors.textPrimary),
                         title: const Text('Tema oscuro', style: TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Text(themeController.isDark ? 'Oscuro activado' : 'Claro activado'),
                         activeThumbColor: colors.brand,
@@ -150,11 +151,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   AppCard(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                     child: Column(children: [
-                      _prefTile('promotions', _promotions, Icons.campaign_outlined, 'Promociones',
+                      _prefTile('promotions', _promotions, Ph.megaphone, 'Promociones',
                           'Ofertas y novedades que envían los negocios'),
-                      _prefTile('reminders', _reminders, Icons.card_giftcard_outlined, 'Sellos y premios',
+                      _prefTile('reminders', _reminders, Ph.gift, 'Sellos y premios',
                           'Cuando te falta poco, tu premio está listo o hace rato no vas'),
-                      _prefTile('proximity', _proximity, Icons.near_me_outlined, 'Cerca de un negocio',
+                      _prefTile('proximity', _proximity, Ph.navigationArrow, 'Cerca de un negocio',
                           'Cuando pasas cerca de un negocio donde tienes tarjeta'),
                     ]),
                   ),
@@ -186,7 +187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: _logout,
-                    icon: const Icon(Icons.logout_rounded, size: 18),
+                    icon: const Icon(Ph.signOut, size: 18),
                     label: const Text('Cerrar sesión'),
                   ),
                   const SizedBox(height: 16),

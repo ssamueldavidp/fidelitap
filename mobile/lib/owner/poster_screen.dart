@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/mobile_api_client.dart';
@@ -235,7 +236,7 @@ class _PosterScreenState extends State<PosterScreen> {
                           : _bgImageUrl == null
                               ? Center(
                                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                    Icon(Icons.upload_outlined, color: colors.textMuted),
+                                    Icon(Ph.uploadSimple, color: colors.textMuted),
                                     const SizedBox(height: 4),
                                     Text('Subir foto de fondo', style: TextStyle(color: colors.textMuted, fontSize: 13)),
                                   ]),
@@ -285,7 +286,7 @@ class _PosterScreenState extends State<PosterScreen> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: _generating ? null : () => _download('png'),
-                    icon: const Icon(Icons.image_outlined),
+                    icon: const Icon(Ph.image),
                     label: _generating
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Text('Descargar PNG'),
@@ -296,7 +297,7 @@ class _PosterScreenState extends State<PosterScreen> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: _generating ? null : () => _download('pdf'),
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    icon: const Icon(Ph.filePdf),
                     label: const Text('Descargar PDF'),
                   ),
                 ),

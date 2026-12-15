@@ -1,5 +1,6 @@
 import '../shared/auth_ui.dart';
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 
@@ -56,13 +57,13 @@ class ChooseScreen extends StatelessWidget {
                 const Spacer(),
                 ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).pushNamed('/auth/customer'),
-                  icon: const Icon(Icons.person_outline_rounded),
+                  icon: const Icon(Ph.user),
                   label: const Text('Soy cliente'),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () => Navigator.of(context).pushNamed('/auth/login'),
-                  icon: const Icon(Icons.storefront_outlined),
+                  icon: const Icon(Ph.storefront),
                   label: const Text('Soy dueño de un negocio'),
                 ),
               ]),

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../data/mobile_api_client.dart';
 import '../core/supabase_client.dart';
@@ -200,13 +201,13 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
             padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
             child: Row(children: [
               Expanded(child: Text('Mis tarjetas', style: displayStyle(size: 28, color: colors.textPrimary))),
-              IconButton(onPressed: _load, tooltip: 'Actualizar', icon: Icon(Icons.refresh_rounded, color: colors.textPrimary)),
+              IconButton(onPressed: _load, tooltip: 'Actualizar', icon: Icon(Ph.arrowClockwise, color: colors.textPrimary)),
               IconButton(
                 onPressed: () => Navigator.of(context).pushNamed('/auth/claim'),
                 tooltip: 'Agregar tarjeta',
-                icon: Icon(Icons.add_circle_outline_rounded, color: colors.textPrimary),
+                icon: Icon(Ph.plusCircle, color: colors.textPrimary),
               ),
-              IconButton(onPressed: _logout, tooltip: 'Cerrar sesión', icon: Icon(Icons.logout_rounded, color: colors.textPrimary)),
+              IconButton(onPressed: _logout, tooltip: 'Cerrar sesión', icon: Icon(Ph.signOut, color: colors.textPrimary)),
             ]),
           ),
           Expanded(child: _content()),
@@ -234,7 +235,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                                 width: 96,
                                 height: 96,
                                 decoration: BoxDecoration(shape: BoxShape.circle, color: context.colors.brandSoft),
-                                child: Icon(Icons.credit_card_rounded, size: 44, color: context.colors.brand),
+                                child: Icon(Ph.cardholder, size: 44, color: context.colors.brand),
                               ),
                             ),
                             const SizedBox(height: 24),
@@ -248,7 +249,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                             const SizedBox(height: 28),
                             ElevatedButton.icon(
                               onPressed: () => Navigator.of(context).pushNamed('/auth/claim'),
-                              icon: const Icon(Icons.qr_code_scanner_rounded),
+                              icon: const Icon(Ph.scan),
                               label: const Text('Escanear QR de un negocio'),
                             ),
                           ],
@@ -412,7 +413,7 @@ class _AppleBadge extends StatelessWidget {
             height: 52,
             decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(999)),
             child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.wallet, color: Colors.white, size: 20),
+              Icon(Ph.wallet, color: Colors.white, size: 20),
               SizedBox(width: 8),
               Text('Agregar a Apple Wallet', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
             ]),

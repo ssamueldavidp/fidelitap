@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../core/email_validation.dart';
 import 'email_verification.dart';
 import '../core/app_colors.dart';
@@ -76,19 +77,19 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
       children: [
           TextField(
             controller: _name,
-            decoration: const InputDecoration(hintText: 'Nombre completo', prefixIcon: Icon(Icons.person_outline)),
+            decoration: const InputDecoration(hintText: 'Nombre completo', prefixIcon: Icon(Ph.user)),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(hintText: 'Email', prefixIcon: Icon(Icons.email_outlined)),
+            decoration: const InputDecoration(hintText: 'Email', prefixIcon: Icon(Ph.envelopeSimple)),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(hintText: 'Celular (opcional)', prefixIcon: Icon(Icons.phone_outlined)),
+            decoration: const InputDecoration(hintText: 'Celular (opcional)', prefixIcon: Icon(Ph.phone)),
           ),
           const SizedBox(height: 16),
           CheckboxListTile(

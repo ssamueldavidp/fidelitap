@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../core/app_colors.dart';
 import 'stamp_icons.dart';
 
@@ -111,7 +112,7 @@ class _StampIconPickerSheetState extends State<StampIconPickerSheet> {
             onChanged: (v) => setState(() => _query = v),
             decoration: InputDecoration(
               hintText: 'Buscar: café, control, uñas…',
-              prefixIcon: const Icon(Icons.search, size: 20),
+              prefixIcon: const Icon(Ph.magnifyingGlass, size: 20),
               filled: true,
               fillColor: colors.surfaceAlt,
               isDense: true,

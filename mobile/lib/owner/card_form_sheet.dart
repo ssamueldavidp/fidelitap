@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
@@ -337,14 +338,14 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
           _label('Sellos para completar'),
           Row(
             children: [
-              _iconBtn(Icons.remove, () => setState(() => _stamps = (_stamps - 1).clamp(2, 50))),
+              _iconBtn(Ph.minus, () => setState(() => _stamps = (_stamps - 1).clamp(2, 50))),
               const SizedBox(width: 16),
               Text(
                 '$_stamps',
                 style: TextStyle(color: context.colors.textPrimary, fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(width: 16),
-              _iconBtn(Icons.add, () => setState(() => _stamps = (_stamps + 1).clamp(2, 50))),
+              _iconBtn(Ph.plus, () => setState(() => _stamps = (_stamps + 1).clamp(2, 50))),
             ],
           ),
           const SizedBox(height: 16),
@@ -352,14 +353,14 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
           _label('Avisar por push cuando falte${_pushThreshold == 1 ? '' : 'n'}: $_pushThreshold sello${_pushThreshold == 1 ? '' : 's'}'),
           Row(
             children: [
-              _iconBtn(Icons.remove, () => setState(() => _pushThreshold = (_pushThreshold - 1).clamp(1, 5))),
+              _iconBtn(Ph.minus, () => setState(() => _pushThreshold = (_pushThreshold - 1).clamp(1, 5))),
               const SizedBox(width: 16),
               Text(
                 '$_pushThreshold',
                 style: TextStyle(color: context.colors.textPrimary, fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(width: 16),
-              _iconBtn(Icons.add, () => setState(() => _pushThreshold = (_pushThreshold + 1).clamp(1, 5))),
+              _iconBtn(Ph.plus, () => setState(() => _pushThreshold = (_pushThreshold + 1).clamp(1, 5))),
             ],
           ),
           Padding(
@@ -435,7 +436,7 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
                       ),
                     )
                   : null,
-              icon: const Icon(Icons.add, size: 18),
+              icon: const Icon(Ph.plus, size: 18),
               label: const Text('Agregar nivel'),
               style: TextButton.styleFrom(foregroundColor: const Color(0xFF087A47)),
             ),
@@ -490,7 +491,7 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
                               ],
                             ),
                           ),
-                          if (selected) Icon(Icons.check_circle_rounded, color: context.colors.brand, size: 20),
+                          if (selected) Icon(Ph.checkCircle, color: context.colors.brand, size: 20),
                         ],
                       ),
                     ],
@@ -569,7 +570,7 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    _logoUrl != null ? Icons.check_circle_outline : Icons.upload_outlined,
+                    _logoUrl != null ? Ph.checkCircle : Ph.uploadSimple,
                     color: _logoUrl != null ? const Color(0xFF087A47) : context.colors.textMuted,
                     size: 20,
                   ),
@@ -612,7 +613,7 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
                       const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     else
                       Icon(
-                        _bgImageUrl != null ? Icons.check_circle_outline : Icons.upload_outlined,
+                        _bgImageUrl != null ? Ph.checkCircle : Ph.uploadSimple,
                         color: _bgImageUrl != null ? const Color(0xFF087A47) : context.colors.textMuted,
                         size: 20,
                       ),
@@ -900,7 +901,7 @@ class _RewardTileState extends State<_RewardTile> {
                   widget.entry.stamps = (widget.entry.stamps - 1).clamp(1, 200);
                   widget.onChanged();
                 }),
-                child: Icon(Icons.remove_circle_outline, color: context.colors.textMuted, size: 18),
+                child: Icon(Ph.minusCircle, color: context.colors.textMuted, size: 18),
               ),
               const SizedBox(width: 4),
               InkWell(
@@ -908,7 +909,7 @@ class _RewardTileState extends State<_RewardTile> {
                   widget.entry.stamps = (widget.entry.stamps + 1).clamp(1, 200);
                   widget.onChanged();
                 }),
-                child: Icon(Icons.add_circle_outline, color: context.colors.textMuted, size: 18),
+                child: Icon(Ph.plusCircle, color: context.colors.textMuted, size: 18),
               ),
             ],
           ),
@@ -916,7 +917,7 @@ class _RewardTileState extends State<_RewardTile> {
             const SizedBox(width: 4),
             InkWell(
               onTap: widget.onRemove,
-              child: Icon(Icons.close, color: context.colors.textMuted, size: 18),
+              child: Icon(Ph.x, color: context.colors.textMuted, size: 18),
             ),
           ],
         ],

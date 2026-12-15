@@ -328,6 +328,21 @@ class MobileApiClient {
   String get _base => Env.apiBaseUrl;
   String get _supabaseBase => Env.supabaseUrl;
 
+  /// Decodifica la respuesta JSON. Si el servidor devuelve algo que no es JSON
+  /// (p. ej. un 500 en texto plano), devuelve un mapa con `error` en vez de
+  /// lanzar una excepción que la UI mostraría como "error inesperado".
+  Map<String, dynamic> _decode(http.Response res) {
+    try {
+      final data = jsonDecode(res.body);
+      if (data is Map<String, dynamic>) return data;
+    } on FormatException {
+      // cae al mensaje genérico
+    }
+    return {
+      'error': 'El servidor no respondió como esperábamos (código ${res.statusCode}). Intenta de nuevo en un momento.',
+    };
+  }
+
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
         'Authorization':
@@ -345,7 +360,7 @@ class MobileApiClient {
       headers: _headers,
       body: jsonEncode(body),
     );
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    return _decode(res);
   }
 
   Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async {
@@ -354,7 +369,7 @@ class MobileApiClient {
       headers: _headers,
       body: jsonEncode(body),
     );
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    return _decode(res);
   }
 
   Future<Map<String, dynamic>> delete(String path, [Map<String, dynamic>? body]) async {
@@ -375,7 +390,7 @@ class MobileApiClient {
       headers: _headers,
       body: jsonEncode(body),
     );
-    return jsonDecode(res.body) as Map<String, dynamic>;
+    return _decode(res);
   }
 
   Future<String> uploadLogo(List<int> bytes, String mimeType) =>

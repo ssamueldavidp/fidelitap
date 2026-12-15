@@ -8,11 +8,19 @@ import '../shared/stamp_icon_picker.dart';
 
 // Ícono del sello: catálogo compartido con la web (shared/stamp_icons.dart).
 
-
 const _accentColors = [
-  '#1d4ed8', '#0f766e', '#7c3aed', '#dc2626',
-  '#d97706', '#16a34a', '#db2777', '#0ea5e9',
-  '#111827', '#f97316', '#be185d', '#059669',
+  '#1d4ed8',
+  '#0f766e',
+  '#7c3aed',
+  '#dc2626',
+  '#d97706',
+  '#16a34a',
+  '#db2777',
+  '#0ea5e9',
+  '#111827',
+  '#f97316',
+  '#be185d',
+  '#059669',
 ];
 
 const _styles = [
@@ -26,14 +34,14 @@ const _styles = [
 class CardFormSheet extends StatefulWidget {
   final LoyaltyCardModel? existing;
   final VoidCallback onSaved;
-  const CardFormSheet({super.key, this.existing, required this.onSaved});
+  final int initialTab;
+  const CardFormSheet({super.key, this.existing, required this.onSaved, this.initialTab = 0});
 
   @override
   State<CardFormSheet> createState() => _CardFormSheetState();
 }
 
-class _CardFormSheetState extends State<CardFormSheet>
-    with SingleTickerProviderStateMixin {
+class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProviderStateMixin {
   final _name = TextEditingController();
   final _benefit = TextEditingController();
   final _hexInput = TextEditingController();
@@ -52,6 +60,7 @@ class _CardFormSheetState extends State<CardFormSheet>
   DateTime? _expiresAt;
   List<_RewardEntry> _rewards = [_RewardEntry(stamps: 5, label: '', color: '#00C896')];
   bool _saving = false;
+  late int _tab = widget.initialTab;
   bool _uploadingBg = false;
   String? _error;
 
@@ -81,9 +90,7 @@ class _CardFormSheetState extends State<CardFormSheet>
         _expiresAt = DateTime.tryParse(c.expiresAt!);
       }
       if (c.rewards.isNotEmpty) {
-        _rewards = c.rewards
-            .map((r) => _RewardEntry(stamps: r.stampsRequired, label: r.rewardLabel, color: r.color))
-            .toList();
+        _rewards = c.rewards.map((r) => _RewardEntry(stamps: r.stampsRequired, label: r.rewardLabel, color: r.color)).toList();
       }
       if (_bgType == 'image') _bgTabController.index = 1;
     }
@@ -108,9 +115,15 @@ class _CardFormSheetState extends State<CardFormSheet>
     setState(() => _uploadingBg = true);
     try {
       final url = await _api.uploadBackground(bytes, mimeType);
-      setState(() { _bgImageUrl = url; _uploadingBg = false; });
+      setState(() {
+        _bgImageUrl = url;
+        _uploadingBg = false;
+      });
     } catch (e) {
-      setState(() { _error = 'Error al subir foto de fondo'; _uploadingBg = false; });
+      setState(() {
+        _error = 'Error al subir foto de fondo';
+        _uploadingBg = false;
+      });
     }
   }
 
@@ -128,22 +141,33 @@ class _CardFormSheetState extends State<CardFormSheet>
     }
   }
 
-  List<Map<String, dynamic>> get _rewardsJson => _rewards
-      .map((r) => {'stamps_required': r.stamps, 'reward_label': r.label, 'color': r.color})
-      .toList();
+  List<Map<String, dynamic>> get _rewardsJson =>
+      _rewards.map((r) => {'stamps_required': r.stamps, 'reward_label': r.label, 'color': r.color}).toList();
 
   Future<void> _save() async {
     final name = _name.text.trim();
     final benefit = _benefit.text.trim();
-    if (name.isEmpty) { setState(() => _error = 'Ingresa un nombre'); return; }
-    if (benefit.isEmpty) { setState(() => _error = 'Ingresa el premio base'); return; }
+    if (name.isEmpty) {
+      setState(() => _error = 'Ingresa un nombre');
+      return;
+    }
+    if (benefit.isEmpty) {
+      setState(() => _error = 'Ingresa el premio base');
+      return;
+    }
     if (_multiRewards) {
       for (final r in _rewards) {
-        if (r.label.isEmpty) { setState(() => _error = 'Todos los niveles necesitan descripción'); return; }
+        if (r.label.isEmpty) {
+          setState(() => _error = 'Todos los niveles necesitan descripción');
+          return;
+        }
       }
     }
 
-    setState(() { _saving = true; _error = null; });
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
 
     final body = {
       'name': name,
@@ -172,12 +196,21 @@ class _CardFormSheetState extends State<CardFormSheet>
         res = await _api.post('/api/mobile/cards', body);
       }
       if (res.containsKey('error')) {
-        setState(() { _error = res['error'] as String? ?? 'Error al guardar'; _saving = false; });
+        setState(() {
+          _error = res['error'] as String? ?? 'Error al guardar';
+          _saving = false;
+        });
         return;
       }
-      if (mounted) { Navigator.pop(context); widget.onSaved(); }
+      if (mounted) {
+        Navigator.pop(context);
+        widget.onSaved();
+      }
     } catch (e) {
-      setState(() { _error = 'Error al guardar'; _saving = false; });
+      setState(() {
+        _error = 'Error al guardar';
+        _saving = false;
+      });
     }
   }
 
@@ -199,10 +232,7 @@ class _CardFormSheetState extends State<CardFormSheet>
               margin: const EdgeInsets.only(top: 12, bottom: 4),
               width: 40,
               height: 4,
-              decoration: BoxDecoration(
-                color: context.colors.divider,
-                borderRadius: BorderRadius.circular(2),
-              ),
+              decoration: BoxDecoration(color: context.colors.divider, borderRadius: BorderRadius.circular(2)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
@@ -218,7 +248,10 @@ class _CardFormSheetState extends State<CardFormSheet>
                     height: 44,
                     child: ElevatedButton(
                       onPressed: _saving ? null : _save,
-                      style: ElevatedButton.styleFrom(minimumSize: const Size(110, 44), padding: const EdgeInsets.symmetric(horizontal: 22)),
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(110, 44),
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                      ),
                       child: _saving
                           ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: context.colors.onBrand))
                           : const Text('Guardar'),
@@ -230,284 +263,60 @@ class _CardFormSheetState extends State<CardFormSheet>
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(_error!, style: TextStyle(color: context.colors.coral, fontSize: 13, fontWeight: FontWeight.w600)),
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: context.colors.coral, fontSize: 13, fontWeight: FontWeight.w600),
+                ),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [context.colors.brandSoft, context.colors.surfaceAlt],
+                      ),
+                      border: Border.all(color: context.colors.border),
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 250),
+                        child: WalletPreviewCard(
+                          businessName: '',
+                          name: _name.text,
+                          benefitDescription: _benefit.text,
+                          stampsRequired: _stamps,
+                          stampIcon: _icon,
+                          color: hexToColor(_color),
+                          cardStyle: _style,
+                          bgMode: _bgMode,
+                          bgType: _bgType,
+                          bgImageUrl: _bgImageUrl,
+                          logoUrl: _logoUrl,
+                          filledStamps: (_stamps * 0.6).ceil().clamp(0, _stamps),
+                          compact: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _tabBar(),
             Expanded(
               child: ListView(
                 controller: controller,
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(28),
-                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [context.colors.brandSoft, context.colors.surfaceAlt]),
-                      border: Border.all(color: context.colors.border),
-                    ),
-                    child: WalletPreviewCard(
-                    businessName: '',
-                    name: _name.text,
-                    benefitDescription: _benefit.text,
-                    stampsRequired: _stamps,
-                    stampIcon: _icon,
-                    color: hexToColor(_color),
-                    cardStyle: _style,
-                    bgMode: _bgMode,
-                    bgType: _bgType,
-                    bgImageUrl: _bgImageUrl,
-                    logoUrl: _logoUrl,
-                    filledStamps: (_stamps * 0.6).ceil().clamp(0, _stamps),
-                  ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  _label('Estilo de tarjeta'),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.25,
-                    children: _styles.map((st) {
-                      final selected = _style == st.value;
-                      return InkWell(
-                        onTap: () => setState(() => _style = st.value),
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: selected ? context.colors.brand : context.colors.border, width: selected ? 2 : 1),
-                            color: selected ? context.colors.brandSoft : context.colors.surface,
-                          ),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Expanded(child: _StyleThumb(style: st.value, color: hexToColor(_color))),
-                            const SizedBox(height: 6),
-                            Row(children: [
-                              Expanded(
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(st.label, style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 13)),
-                                  Text(st.desc, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.colors.textMuted, fontSize: 10)),
-                                ]),
-                              ),
-                              if (selected) Icon(Icons.check_circle_rounded, color: context.colors.brand, size: 20),
-                            ]),
-                          ]),
-                        ),
-                      );
-                    }).toList(),
-                  ),
+                  ..._tabContent(context),
                   const SizedBox(height: 20),
-
-                  _label('Nombre de la tarjeta'),
-                  _field(_name, 'ej. Tarjeta Café'),
-                  const SizedBox(height: 16),
-
-                  _label('Sellos para completar'),
-                  Row(
-                    children: [
-                      _iconBtn(Icons.remove, () => setState(() => _stamps = (_stamps - 1).clamp(2, 50))),
-                      const SizedBox(width: 16),
-                      Text('$_stamps', style: TextStyle(color: context.colors.textPrimary, fontSize: 22, fontWeight: FontWeight.w700)),
-                      const SizedBox(width: 16),
-                      _iconBtn(Icons.add, () => setState(() => _stamps = (_stamps + 1).clamp(2, 50))),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  _label('Avisar por push cuando falte${_pushThreshold == 1 ? '' : 'n'}: $_pushThreshold sello${_pushThreshold == 1 ? '' : 's'}'),
-                  Row(
-                    children: [
-                      _iconBtn(Icons.remove, () => setState(() => _pushThreshold = (_pushThreshold - 1).clamp(1, 5))),
-                      const SizedBox(width: 16),
-                      Text('$_pushThreshold', style: TextStyle(color: context.colors.textPrimary, fontSize: 22, fontWeight: FontWeight.w700)),
-                      const SizedBox(width: 16),
-                      _iconBtn(Icons.add, () => setState(() => _pushThreshold = (_pushThreshold + 1).clamp(1, 5))),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text('Solo aplica si tu plan incluye notificaciones push (Pro/Premium).',
-                        style: TextStyle(color: context.colors.textMuted, fontSize: 11)),
-                  ),
-                  const SizedBox(height: 16),
-
-                  _label('Ícono del sello'),
-                  StampIconField(value: _icon, onChanged: (v) => setState(() => _icon = v)),
-                  const SizedBox(height: 16),
-
-                  _label('Color del acento'),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _accentColors.map((hex) {
-                      final selected = _color == hex;
-                      final parsed = int.tryParse('FF${hex.replaceAll('#', '')}', radix: 16) ?? 0xFF00C896;
-                      return GestureDetector(
-                        onTap: () => setState(() => _color = hex),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: Color(parsed),
-                            shape: BoxShape.circle,
-                            border: selected ? Border.all(color: context.colors.textPrimary, width: 2.5) : null,
-                            boxShadow: selected ? [BoxShadow(color: context.colors.textPrimary.withValues(alpha: 0.3), blurRadius: 4)] : null,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _hexInput,
-                    onChanged: (v) {
-                      if (RegExp(r'^#[0-9A-Fa-f]{0,6}$').hasMatch(v)) setState(() => _color = v);
-                    },
-                    style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontFamily: 'monospace'),
-                    decoration: InputDecoration(
-                      hintText: '#1d4ed8',
-                      hintStyle: TextStyle(color: context.colors.textMuted, fontFamily: 'monospace'),
-                      isDense: true,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  if (_style == CardStyle.clean) ...[
-                    _label('Modo'),
-                    Row(children: [
-                      _seg('Claro', _bgMode == 'light', () => setState(() => _bgMode = 'light')),
-                      _seg('Oscuro', _bgMode == 'dark', () => setState(() => _bgMode = 'dark'))
-                    ]),
-                    const SizedBox(height: 16),
-                  ],
-
-                  _label('Foto de fondo (opcional)'),
-                  Row(children: [
-                      _seg('Color', _bgType == 'solid', () => setState(() => _bgType = 'solid')),
-                      _seg('Foto', _bgType == 'image', () => setState(() => _bgType = 'image'))
-                    ]),
-                  if (_bgType == 'image') ...[
-                    const SizedBox(height: 8),
-                    GestureDetector(
-                      onTap: _uploadingBg ? null : _pickBackground,
-                      child: Container(
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: context.colors.surfaceAlt,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: _bgImageUrl != null ? const Color(0xFF087A47).withValues(alpha: 0.3) : context.colors.border),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (_uploadingBg)
-                              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            else
-                              Icon(_bgImageUrl != null ? Icons.check_circle_outline : Icons.upload_outlined,
-                                  color: _bgImageUrl != null ? const Color(0xFF087A47) : context.colors.textMuted, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              _bgImageUrl != null ? 'Foto subida ✓ — toca para cambiar' : 'Subir foto de fondo',
-                              style: TextStyle(color: _bgImageUrl != null ? const Color(0xFF087A47) : context.colors.textMuted, fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-
-                  _label('Logo del negocio (opcional)'),
-                  GestureDetector(
-                    onTap: _pickLogo,
-                    child: Container(
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: context.colors.surfaceAlt,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _logoUrl != null ? const Color(0xFF087A47).withValues(alpha: 0.3) : context.colors.border,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            _logoUrl != null ? Icons.check_circle_outline : Icons.upload_outlined,
-                            color: _logoUrl != null ? const Color(0xFF087A47) : context.colors.textMuted,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _logoUrl != null ? 'Logo subido ✓ — toca para cambiar' : 'Subir logo (PNG, JPG, WebP)',
-                            style: TextStyle(
-                              color: _logoUrl != null ? const Color(0xFF087A47) : context.colors.textMuted,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  _label('Premio (nivel base)'),
-                  _field(_benefit, 'ej. Café gratis'),
-                  const SizedBox(height: 20),
-
-                  _toggleRow(
-                    '🏆  Multi-nivel de premios',
-                    'Recompensas en distintos puntos del camino',
-                    _multiRewards,
-                    (v) => setState(() => _multiRewards = v),
-                  ),
-                  if (_multiRewards) ...[
-                    const SizedBox(height: 12),
-                    ..._rewards.asMap().entries.map((e) => _RewardTile(
-                          entry: e.value,
-                          index: e.key,
-                          onChanged: () => setState(() {}),
-                          onRemove: _rewards.length > 1
-                              ? () => setState(() => _rewards.removeAt(e.key))
-                              : null,
-                        )),
-                    TextButton.icon(
-                      onPressed: _rewards.length < 5
-                          ? () => setState(() => _rewards.add(_RewardEntry(
-                                stamps: (_rewards.last.stamps + 5).clamp(1, 200),
-                                label: '',
-                                color: _accentColors[_rewards.length % _accentColors.length],
-                              )))
-                          : null,
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Agregar nivel'),
-                      style: TextButton.styleFrom(foregroundColor: const Color(0xFF087A47)),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-
-                  _toggleRow(
-                    '📅  Vigencia',
-                    _hasExpiry && _expiresAt != null
-                        ? 'Vence el ${_expiresAt!.day}/${_expiresAt!.month}/${_expiresAt!.year}'
-                        : 'Sin fecha de vencimiento',
-                    _hasExpiry,
-                    (v) async {
-                      if (v) {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: DateTime.now().add(const Duration(days: 365)),
-                          firstDate: DateTime.now().add(const Duration(days: 1)),
-                          lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
-                        );
-                        if (picked != null) setState(() { _hasExpiry = true; _expiresAt = picked; });
-                      } else {
-                        setState(() { _hasExpiry = false; _expiresAt = null; });
-                      }
-                    },
-                  ),
+                  if (_tab < _tabs.length - 1)
+                    OutlinedButton(onPressed: () => setState(() => _tab++), child: Text('Siguiente: ${_tabs[_tab + 1]}')),
                 ],
               ),
             ),
@@ -517,77 +326,425 @@ class _CardFormSheetState extends State<CardFormSheet>
     );
   }
 
+  List<Widget> _tabContent(BuildContext context) {
+    switch (_tab) {
+      case 0:
+        return [
+          _label('Nombre de la tarjeta'),
+          _field(_name, 'ej. Tarjeta Café'),
+          const SizedBox(height: 16),
+
+          _label('Sellos para completar'),
+          Row(
+            children: [
+              _iconBtn(Icons.remove, () => setState(() => _stamps = (_stamps - 1).clamp(2, 50))),
+              const SizedBox(width: 16),
+              Text(
+                '$_stamps',
+                style: TextStyle(color: context.colors.textPrimary, fontSize: 22, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 16),
+              _iconBtn(Icons.add, () => setState(() => _stamps = (_stamps + 1).clamp(2, 50))),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          _label('Avisar por push cuando falte${_pushThreshold == 1 ? '' : 'n'}: $_pushThreshold sello${_pushThreshold == 1 ? '' : 's'}'),
+          Row(
+            children: [
+              _iconBtn(Icons.remove, () => setState(() => _pushThreshold = (_pushThreshold - 1).clamp(1, 5))),
+              const SizedBox(width: 16),
+              Text(
+                '$_pushThreshold',
+                style: TextStyle(color: context.colors.textPrimary, fontSize: 22, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 16),
+              _iconBtn(Icons.add, () => setState(() => _pushThreshold = (_pushThreshold + 1).clamp(1, 5))),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Solo aplica si tu plan incluye notificaciones push (Pro/Premium).',
+              style: TextStyle(color: context.colors.textMuted, fontSize: 11),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          const SizedBox(height: 8),
+          _toggleRow(
+            '📅  Vigencia',
+            _hasExpiry && _expiresAt != null
+                ? 'Vence el ${_expiresAt!.day}/${_expiresAt!.month}/${_expiresAt!.year}'
+                : 'Sin fecha de vencimiento',
+            _hasExpiry,
+            (v) async {
+              if (v) {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: DateTime.now().add(const Duration(days: 365)),
+                  firstDate: DateTime.now().add(const Duration(days: 1)),
+                  lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+                );
+                if (picked != null) {
+                  setState(() {
+                    _hasExpiry = true;
+                    _expiresAt = picked;
+                  });
+                }
+              } else {
+                setState(() {
+                  _hasExpiry = false;
+                  _expiresAt = null;
+                });
+              }
+            },
+          ),
+        ];
+      case 1:
+        return [
+          _label('Premio (nivel base)'),
+          _field(_benefit, 'ej. Café gratis'),
+          const SizedBox(height: 20),
+
+          _toggleRow(
+            '🏆  Multi-nivel de premios',
+            'Recompensas en distintos puntos del camino',
+            _multiRewards,
+            (v) => setState(() => _multiRewards = v),
+          ),
+          if (_multiRewards) ...[
+            const SizedBox(height: 12),
+            ..._rewards.asMap().entries.map(
+              (e) => _RewardTile(
+                entry: e.value,
+                index: e.key,
+                onChanged: () => setState(() {}),
+                onRemove: _rewards.length > 1 ? () => setState(() => _rewards.removeAt(e.key)) : null,
+              ),
+            ),
+            TextButton.icon(
+              onPressed: _rewards.length < 5
+                  ? () => setState(
+                      () => _rewards.add(
+                        _RewardEntry(
+                          stamps: (_rewards.last.stamps + 5).clamp(1, 200),
+                          label: '',
+                          color: _accentColors[_rewards.length % _accentColors.length],
+                        ),
+                      ),
+                    )
+                  : null,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Agregar nivel'),
+              style: TextButton.styleFrom(foregroundColor: const Color(0xFF087A47)),
+            ),
+          ],
+          const SizedBox(height: 8),
+        ];
+      case 2:
+        return [
+          _label('Estilo de tarjeta'),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.25,
+            children: _styles.map((st) {
+              final selected = _style == st.value;
+              return InkWell(
+                onTap: () => setState(() => _style = st.value),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: selected ? context.colors.brand : context.colors.border, width: selected ? 2 : 1),
+                    color: selected ? context.colors.brandSoft : context.colors.surface,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _StyleThumb(style: st.value, color: hexToColor(_color)),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  st.label,
+                                  style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 13),
+                                ),
+                                Text(
+                                  st.desc,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: context.colors.textMuted, fontSize: 10),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (selected) Icon(Icons.check_circle_rounded, color: context.colors.brand, size: 20),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 20),
+
+          if (_style == CardStyle.clean) ...[
+            _label('Modo'),
+            Row(
+              children: [
+                _seg('Claro', _bgMode == 'light', () => setState(() => _bgMode = 'light')),
+                _seg('Oscuro', _bgMode == 'dark', () => setState(() => _bgMode = 'dark')),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+        ];
+      case 3:
+        return [
+          _label('Color del acento'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _accentColors.map((hex) {
+              final selected = _color == hex;
+              final parsed = int.tryParse('FF${hex.replaceAll('#', '')}', radix: 16) ?? 0xFF00C896;
+              return GestureDetector(
+                onTap: () => setState(() => _color = hex),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: Color(parsed),
+                    shape: BoxShape.circle,
+                    border: selected ? Border.all(color: context.colors.textPrimary, width: 2.5) : null,
+                    boxShadow: selected ? [BoxShadow(color: context.colors.textPrimary.withValues(alpha: 0.3), blurRadius: 4)] : null,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _hexInput,
+            onChanged: (v) {
+              if (RegExp(r'^#[0-9A-Fa-f]{0,6}$').hasMatch(v)) setState(() => _color = v);
+            },
+            style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontFamily: 'monospace'),
+            decoration: InputDecoration(
+              hintText: '#1d4ed8',
+              hintStyle: TextStyle(color: context.colors.textMuted, fontFamily: 'monospace'),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          _label('Ícono del sello'),
+          StampIconField(value: _icon, onChanged: (v) => setState(() => _icon = v)),
+          const SizedBox(height: 16),
+
+          _label('Logo del negocio (opcional)'),
+          GestureDetector(
+            onTap: _pickLogo,
+            child: Container(
+              height: 56,
+              decoration: BoxDecoration(
+                color: context.colors.surfaceAlt,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _logoUrl != null ? const Color(0xFF087A47).withValues(alpha: 0.3) : context.colors.border),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    _logoUrl != null ? Icons.check_circle_outline : Icons.upload_outlined,
+                    color: _logoUrl != null ? const Color(0xFF087A47) : context.colors.textMuted,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    _logoUrl != null ? 'Logo subido ✓ — toca para cambiar' : 'Subir logo (PNG, JPG, WebP)',
+                    style: TextStyle(color: _logoUrl != null ? const Color(0xFF087A47) : context.colors.textMuted, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ];
+      case 4:
+      default:
+        return [
+          _label('Foto de fondo (opcional)'),
+          Row(
+            children: [
+              _seg('Color', _bgType == 'solid', () => setState(() => _bgType = 'solid')),
+              _seg('Foto', _bgType == 'image', () => setState(() => _bgType = 'image')),
+            ],
+          ),
+          if (_bgType == 'image') ...[
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: _uploadingBg ? null : _pickBackground,
+              child: Container(
+                height: 56,
+                decoration: BoxDecoration(
+                  color: context.colors.surfaceAlt,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _bgImageUrl != null ? const Color(0xFF087A47).withValues(alpha: 0.3) : context.colors.border),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (_uploadingBg)
+                      const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    else
+                      Icon(
+                        _bgImageUrl != null ? Icons.check_circle_outline : Icons.upload_outlined,
+                        color: _bgImageUrl != null ? const Color(0xFF087A47) : context.colors.textMuted,
+                        size: 20,
+                      ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _bgImageUrl != null ? 'Foto subida ✓ — toca para cambiar' : 'Subir foto de fondo',
+                      style: TextStyle(color: _bgImageUrl != null ? const Color(0xFF087A47) : context.colors.textMuted, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+        ];
+    }
+  }
+
+  static const _tabs = ['Información', 'Premios', 'Estilo', 'Marca', 'Fondo'];
+
+  Widget _tabBar() {
+    final c = context.colors;
+    return SizedBox(
+      height: 52,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+        itemCount: _tabs.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final sel = i == _tab;
+          return GestureDetector(
+            onTap: () => setState(() => _tab = i),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: sel ? c.brand : c.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: sel ? c.brand : c.border),
+              ),
+              child: Text(
+                '${i + 1}. ${_tabs[i]}',
+                style: TextStyle(color: sel ? c.onBrand : c.textSecondary, fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(text,
-            style: TextStyle(color: context.colors.textSecondary, fontSize: 14, fontWeight: FontWeight.w700)),
-      );
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(
+      text,
+      style: TextStyle(color: context.colors.textSecondary, fontSize: 14, fontWeight: FontWeight.w700),
+    ),
+  );
 
   Widget _seg(String label, bool selected, VoidCallback onTap) => Expanded(
-        child: Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: Material(
-            color: selected ? context.colors.brand : context.colors.surface,
-            shape: StadiumBorder(side: BorderSide(color: selected ? Colors.transparent : context.colors.border)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: onTap,
-              child: SizedBox(
-                height: 44,
-                child: Center(
-                  child: Text(label,
-                      style: TextStyle(color: selected ? context.colors.onBrand : context.colors.textPrimary, fontWeight: FontWeight.w800, fontSize: 14)),
+    child: Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: selected ? context.colors.brand : context.colors.surface,
+        shape: StadiumBorder(side: BorderSide(color: selected ? Colors.transparent : context.colors.border)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: selected ? context.colors.onBrand : context.colors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
                 ),
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _field(TextEditingController ctrl, String hint) => TextField(
-        controller: ctrl,
-        onChanged: (_) => setState(() {}),
-        style: TextStyle(color: context.colors.textPrimary),
-        decoration: InputDecoration(hintText: hint),
-      );
+    controller: ctrl,
+    onChanged: (_) => setState(() {}),
+    style: TextStyle(color: context.colors.textPrimary),
+    decoration: InputDecoration(hintText: hint),
+  );
 
   Widget _iconBtn(IconData icon, VoidCallback onTap) => Material(
-        color: context.colors.brandSoft,
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: SizedBox(width: 44, height: 44, child: Icon(icon, color: context.colors.brand, size: 22)),
-        ),
-      );
+    color: context.colors.brandSoft,
+    shape: const CircleBorder(),
+    child: InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: SizedBox(width: 44, height: 44, child: Icon(icon, color: context.colors.brand, size: 22)),
+    ),
+  );
 
-  Widget _toggleRow(String title, String subtitle, bool value, void Function(bool) onChanged) =>
-      Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-        margin: const EdgeInsets.only(bottom: 8),
-        decoration: BoxDecoration(
-          color: context.colors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: context.colors.border),
+  Widget _toggleRow(String title, String subtitle, bool value, void Function(bool) onChanged) => Container(
+    padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+    margin: const EdgeInsets.only(bottom: 8),
+    decoration: BoxDecoration(
+      color: context.colors.surface,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: context.colors.border),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+              const SizedBox(height: 2),
+              Text(subtitle, style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
+            ],
+          ),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: TextStyle(color: context.colors.textPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
-                const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
-              ]),
-            ),
-            Switch(
-              value: value,
-              onChanged: onChanged,
-              activeThumbColor: Colors.white,
-              activeTrackColor: context.colors.brand,
-            ),
-          ],
-        ),
-      );
+        Switch(value: value, onChanged: onChanged, activeThumbColor: Colors.white, activeTrackColor: context.colors.brand),
+      ],
+    ),
+  );
 }
 
 /// Miniatura ilustrativa de cada estilo de tarjeta.
@@ -596,10 +753,17 @@ class _StyleThumb extends StatelessWidget {
   final CardStyle style;
   final Color color;
 
-  Widget _dots(Color on, Color off) => Row(children: [
-        for (var i = 0; i < 4; i++)
-          Container(width: 12, height: 12, margin: const EdgeInsets.only(right: 5), decoration: BoxDecoration(shape: BoxShape.circle, color: i < 2 ? on : off)),
-      ]);
+  Widget _dots(Color on, Color off) => Row(
+    children: [
+      for (var i = 0; i < 4; i++)
+        Container(
+          width: 12,
+          height: 12,
+          margin: const EdgeInsets.only(right: 5),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: i < 2 ? on : off),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -640,10 +804,18 @@ class _StyleThumb extends StatelessWidget {
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [bg1, bg2]),
         border: border,
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Container(width: 34, height: 5, decoration: BoxDecoration(color: bar, borderRadius: BorderRadius.circular(3))),
-        _dots(on, off),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            width: 34,
+            height: 5,
+            decoration: BoxDecoration(color: bar, borderRadius: BorderRadius.circular(3)),
+          ),
+          _dots(on, off),
+        ],
+      ),
     );
   }
 }
@@ -661,12 +833,7 @@ class _RewardTile extends StatefulWidget {
   final VoidCallback onChanged;
   final VoidCallback? onRemove;
 
-  const _RewardTile({
-    required this.entry,
-    required this.index,
-    required this.onChanged,
-    this.onRemove,
-  });
+  const _RewardTile({required this.entry, required this.index, required this.onChanged, this.onRemove});
 
   @override
   State<_RewardTile> createState() => _RewardTileState();
@@ -703,18 +870,20 @@ class _RewardTileState extends State<_RewardTile> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: barColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(6),
+            decoration: BoxDecoration(color: barColor.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
+            child: Text(
+              '${widget.entry.stamps}✦',
+              style: TextStyle(color: barColor, fontWeight: FontWeight.w700, fontSize: 12),
             ),
-            child: Text('${widget.entry.stamps}✦',
-                style: TextStyle(color: barColor, fontWeight: FontWeight.w700, fontSize: 12)),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: _ctrl,
-              onChanged: (v) { widget.entry.label = v; widget.onChanged(); },
+              onChanged: (v) {
+                widget.entry.label = v;
+                widget.onChanged();
+              },
               style: TextStyle(color: context.colors.textPrimary, fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Premio nivel ${widget.index + 1}',
@@ -727,12 +896,18 @@ class _RewardTileState extends State<_RewardTile> {
           Row(
             children: [
               InkWell(
-                onTap: () => setState(() { widget.entry.stamps = (widget.entry.stamps - 1).clamp(1, 200); widget.onChanged(); }),
+                onTap: () => setState(() {
+                  widget.entry.stamps = (widget.entry.stamps - 1).clamp(1, 200);
+                  widget.onChanged();
+                }),
                 child: Icon(Icons.remove_circle_outline, color: context.colors.textMuted, size: 18),
               ),
               const SizedBox(width: 4),
               InkWell(
-                onTap: () => setState(() { widget.entry.stamps = (widget.entry.stamps + 1).clamp(1, 200); widget.onChanged(); }),
+                onTap: () => setState(() {
+                  widget.entry.stamps = (widget.entry.stamps + 1).clamp(1, 200);
+                  widget.onChanged();
+                }),
                 child: Icon(Icons.add_circle_outline, color: context.colors.textMuted, size: 18),
               ),
             ],

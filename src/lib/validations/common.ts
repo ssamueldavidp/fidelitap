@@ -1,3 +1,4 @@
+import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { z } from 'zod'
 import { isDisposableEmailDomain } from './disposable-email-domains'
 
@@ -26,7 +27,7 @@ export const cardDesignSchema = z.object({
   bg_type: z.enum(['solid', 'gradient', 'image']),
   bg_value: z.string().min(1),
   bg_image_url: z.string().url().nullish(),
-  stamp_icon: z.string().emoji('Debe ser un emoji').min(1).max(2),
+  stamp_icon: z.string().refine(isValidStampIconValue, 'Ícono inválido'),
   font: z.enum(['default', 'rounded', 'mono']),
 })
 

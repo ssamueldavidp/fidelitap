@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import type { AppIcon as LucideIcon } from '@/components/ui/icons'
 import { ArrowLeft, Camera, Check, Trash2, Plus, Sun, Moon, Sparkles, Gift, CalendarDays, Palette, Image as ImageIcon, Layers } from '@/components/ui/icons'
 import { WalletPreview } from '@/components/cards/wallet-preview'
+import { StampIconPicker } from '@/components/cards/stamp-icon-picker'
 import { createCardAction, updateCardAction } from '@/app/(dashboard)/cards/actions'
 import type { LoyaltyCard, CardDesignConfig } from '@/types/database'
 import type { CardStyle } from '@/components/cards/wallet-preview'
@@ -25,11 +26,6 @@ const PALETTE = [
   '#DC2626', '#111827', '#16A34A', '#7C3AED',
 ]
 
-const EMOJIS = [
-  '☕','🍕','🌮','🍔','🎂','✂️','🛍️','💈','🍦','🥐',
-  '🍣','🎯','💪','📚','🌸','🎵','🍷','🧁','🏋️','🎨',
-  '🐾','🧘','🚀','⭐','🍫','🥗','🎮','🏥','🐕','🌿',
-]
 
 const STYLES: { key: CardStyle; label: string; desc: string }[] = [
   { key: 'clean',     label: 'Clean',     desc: 'Loyalz · Minimal' },
@@ -53,7 +49,7 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
   const [benefit,         setBenefit]       = useState(card?.benefit_description ?? '')
   const [stampsRequired,  setStampsRequired]= useState(card?.stamps_required ?? 8)
   const [pushThreshold,   setPushThreshold] = useState(card?.push_notify_threshold ?? 1)
-  const [stampIcon,       setStampIcon]     = useState(existingDesign?.stamp_icon ?? '☕')
+  const [stampIcon,       setStampIcon]     = useState(existingDesign?.stamp_icon ?? 'ph:coffee')
   const [color,           setColor]         = useState(existingDesign?.color ?? '#087A47')
   const [cardStyle,       setCardStyle]     = useState<CardStyle>(existingDesign?.style ?? 'clean')
   const [bgMode,          setBgMode]        = useState<'light' | 'dark'>(existingDesign?.bg_mode ?? 'light')
@@ -320,22 +316,7 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
               </Field>
 
               <Field label="Ícono del sello">
-                <div className="grid max-h-40 grid-cols-6 gap-2 overflow-y-auto pr-1 sm:grid-cols-8 md:grid-cols-6">
-                  {EMOJIS.map(emoji => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      onClick={() => setStampIcon(emoji)}
-                      aria-label={`Ícono ${emoji}`}
-                      aria-pressed={stampIcon === emoji}
-                      className={`flex aspect-square items-center justify-center rounded-2xl border-2 text-xl transition-colors ${
-                        stampIcon === emoji ? 'border-primary bg-accent' : 'border-transparent bg-muted hover:border-foreground/15'
-                      }`}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
+                <StampIconPicker value={stampIcon} onChange={setStampIcon} />
               </Field>
 
               <Field label="Logo del negocio (opcional)">

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Search, Gift } from '@/components/ui/icons'
+import { StampIcon } from '@/components/cards/stamp-icon'
 import { createServiceClient } from '@/lib/supabase/service'
 import { queryDirectory } from '@/lib/directory'
 import { BUSINESS_CATEGORIES } from '@/lib/business-categories'
@@ -85,7 +86,7 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
         ) : (
           <div className="flex flex-col gap-3">
             {stores.map((s) => {
-              const icon = (s.primary_card.design_config?.stamp_icon as string | undefined) ?? '🏪'
+              const icon = (s.primary_card.design_config?.stamp_icon as string | undefined) ?? 'ph:shopping-bag'
               const expires = s.primary_card.expires_at ? new Date(s.primary_card.expires_at) : null
               const daysLeft = expires ? Math.ceil((expires.getTime() - Date.now()) / 86_400_000) : null
               return (
@@ -98,7 +99,7 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
                     {s.avatar_url
                       // eslint-disable-next-line @next/next/no-img-element
                       ? <img src={resolveStorageUrl(s.avatar_url) ?? undefined} alt="" className="w-full h-full object-cover" />
-                      : icon}
+                      : <StampIcon value={icon} size={26} className="text-foreground" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold truncate">{s.name}</p>

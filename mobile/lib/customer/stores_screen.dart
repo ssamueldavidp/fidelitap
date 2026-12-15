@@ -6,6 +6,7 @@ import '../core/theme.dart';
 import '../shared/ui.dart';
 import '../core/business_categories.dart';
 import '../shared/wallet_preview_card.dart';
+import '../shared/stamp_icons.dart';
 import '../auth/activate_card_screen.dart';
 
 /// Tiendas cercanas — a Pro+ perk for businesses (see
@@ -378,7 +379,7 @@ class _StoreTile extends StatelessWidget {
     final expiresAt = store.expiresAt != null ? DateTime.tryParse(store.expiresAt!) : null;
     final daysLeft = expiresAt?.difference(DateTime.now()).inDays;
     final isUrgent = daysLeft != null && daysLeft <= 7;
-    final icon = store.designConfig['stamp_icon'] as String? ?? '🏪';
+    final icon = store.designConfig['stamp_icon'] as String? ?? 'ph:shopping-bag';
     final total = store.stampsRequired.clamp(1, 8);
 
     return AppCard(
@@ -449,7 +450,7 @@ class _StoreTile extends StatelessWidget {
                     gradient: LinearGradient(colors: [accent, darker]),
                     border: Border.all(color: colors.surface, width: 4),
                   ),
-                  child: Text(icon, style: const TextStyle(fontSize: 22)),
+                  child: StampIcon(icon, size: 24, color: Colors.white),
                 ),
               ),
               const SizedBox(width: 14),

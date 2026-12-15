@@ -4,12 +4,10 @@ import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/wallet_preview_card.dart';
+import '../shared/stamp_icon_picker.dart';
 
-// Matches src/components/cards/card-editor.tsx's EMOJIS/PALETTE exactly, so
-// a card looks the same regardless of which client created it.
-const _icons = ['☕','🍕','🌮','🍔','🎂','✂️','🛍️','💈','🍦','🥐',
-                 '🍣','🎯','💪','📚','🌸','🎵','🍷','🧁','🏋️','🎨',
-                 '🐾','🧘','🚀','⭐','🍫','🥗','🎮','🏥','🐕','🌿'];
+// Ícono del sello: catálogo compartido con la web (shared/stamp_icons.dart).
+
 
 const _accentColors = [
   '#1d4ed8', '#0f766e', '#7c3aed', '#dc2626',
@@ -41,7 +39,7 @@ class _CardFormSheetState extends State<CardFormSheet>
   final _hexInput = TextEditingController();
 
   int _stamps = 8;
-  String _icon = '⭐';
+  String _icon = 'ph:coffee';
   String _color = '#00C896';
   CardStyle _style = CardStyle.clean;
   String _bgMode = 'light';
@@ -336,28 +334,7 @@ class _CardFormSheetState extends State<CardFormSheet>
                   const SizedBox(height: 16),
 
                   _label('Ícono del sello'),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _icons.map((ic) => GestureDetector(
-                      onTap: () => setState(() => _icon = ic),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: _icon == ic
-                              ? const Color(0xFF087A47).withValues(alpha: 0.2)
-                              : context.colors.surfaceAlt,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: _icon == ic ? const Color(0xFF087A47) : Colors.transparent,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Center(child: Text(ic, style: const TextStyle(fontSize: 20))),
-                      ),
-                    )).toList(),
-                  ),
+                  StampIconField(value: _icon, onChanged: (v) => setState(() => _icon = v)),
                   const SizedBox(height: 16),
 
                   _label('Color del acento'),

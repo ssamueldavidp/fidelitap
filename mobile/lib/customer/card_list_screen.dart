@@ -291,7 +291,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                                         benefitDescription:
                                             lc['benefit_description'] as String? ?? '',
                                         stampsRequired: lc['stamps_required'] as int? ?? 1,
-                                        stampIcon: design['stamp_icon'] as String? ?? '⭐',
+                                        stampIcon: design['stamp_icon'] as String? ?? 'ph:star',
                                         color: cardColor,
                                         cardStyle: cardStyleFromString(design['style'] as String?),
                                         bgMode: design['bg_mode'] as String? ?? 'light',

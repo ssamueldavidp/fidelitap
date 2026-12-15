@@ -89,7 +89,7 @@ class LoyaltyCardModel {
         stampsRequired: j['stamps_required'] as int,
         benefitDescription: j['benefit_description'] as String,
         pushNotifyThreshold: (j['push_notify_threshold'] as int?) ?? 1,
-        stampIcon: (j['stamp_icon'] as String?) ?? '⭐',
+        stampIcon: (j['stamp_icon'] as String?) ?? 'ph:star',
         color: (j['color'] as String?) ?? '#00C896',
         style: (j['style'] as String?) ?? 'clean',
         bgMode: (j['bg_mode'] as String?) ?? 'light',

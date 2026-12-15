@@ -1,4 +1,5 @@
 import React from 'react'
+import { stampIconDef } from '@/lib/stamp-icons'
 
 export interface PosterData {
   businessName: string
@@ -22,6 +23,17 @@ const GREY    = '#9CA3AF'
 const GREY2   = '#4B5563'
 const GOLD    = '#F59E0B'
 
+// satori dibuja el SVG del ícono de línea; los emojis de tarjetas viejas se dejan como texto.
+function PosterStampIcon({ value }: { value: string }) {
+  const def = stampIconDef(value)
+  if (!def) return <span style={{ display: 'flex' }}>{value}</span>
+  return (
+    <svg width={16} height={16} viewBox="0 0 256 256" fill="#FFFFFF">
+      <path d={def.d} />
+    </svg>
+  )
+}
+
 function StampRow({ total, icon }: { total: number; icon: string }) {
   const count = Math.min(total, 12)
   return (
@@ -41,7 +53,7 @@ function StampRow({ total, icon }: { total: number; icon: string }) {
             opacity: 0.5,
           }}
         >
-          {icon}
+          <PosterStampIcon value={icon} />
         </div>
       ))}
     </div>

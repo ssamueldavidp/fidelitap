@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../shared/ui.dart';
 import '../shared/wallet_preview_card.dart' show hexToColor;
 import 'card_form_sheet.dart';
+import '../shared/stamp_icons.dart';
 import 'poster_screen.dart';
 
 class CardsScreen extends StatefulWidget {
@@ -201,7 +202,7 @@ class _CardTile extends StatelessWidget {
                     height: 44,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(15)),
-                    child: Text(card.stampIcon, style: const TextStyle(fontSize: 22)),
+                    child: StampIcon(card.stampIcon, size: 24, color: const Color(0xFF087A47)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

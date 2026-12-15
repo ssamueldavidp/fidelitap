@@ -140,3 +140,10 @@ export function stampIconDef(value: string | null | undefined): StampIconDef | n
 export function isKnownStampIcon(value: string): boolean {
   return stampIconDef(value) !== null
 }
+
+/** Acepta un ícono de línea conocido (`ph:<clave>`) o un emoji corto de tarjetas existentes. */
+export function isValidStampIconValue(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length === 0) return false
+  if (value.startsWith(STAMP_PREFIX)) return isKnownStampIcon(value)
+  return value.length <= 16 && !/[<>"'&\s]/.test(value)
+}

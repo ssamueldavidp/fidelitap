@@ -151,7 +151,11 @@ class StampIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final def = stampIconDef(value);
-    if (def == null) return Text(value, style: TextStyle(fontSize: size * 0.9));
+    if (def == null) {
+      // Clave desconocida (versión vieja de la app): estrella; si no, el emoji de tarjetas viejas.
+      if (value.startsWith(kStampPrefix)) return StampIcon('ph:star', size: size, color: color);
+      return Text(value, style: TextStyle(fontSize: size * 0.9));
+    }
     final c = color ?? IconTheme.of(context).color ?? Colors.black;
     return SvgPicture.string(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="${def.d}"/></svg>',

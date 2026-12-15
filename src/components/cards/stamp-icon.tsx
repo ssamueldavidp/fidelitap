@@ -20,7 +20,7 @@ export function StampIcon({
   if (!def) {
     return (
       <span className={className} style={{ fontSize: size * 0.9, lineHeight: 1, ...style }} aria-hidden>
-        {value || '⭐'}
+        {value && !value.startsWith('ph:') ? value : '⭐'}
       </span>
     )
   }

@@ -20,7 +20,7 @@ interface RewardRow {
 }
 
 const PALETTE = [
-  '#0A9F5B', '#FF6B3D', '#6D4AE8', '#2563EB',
+  '#087A47', '#FF6B3D', '#6D4AE8', '#2563EB',
   '#F59E0B', '#0F766E', '#DB2777', '#0EA5E9',
   '#DC2626', '#111827', '#16A34A', '#7C3AED',
 ]
@@ -54,7 +54,7 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
   const [stampsRequired,  setStampsRequired]= useState(card?.stamps_required ?? 8)
   const [pushThreshold,   setPushThreshold] = useState(card?.push_notify_threshold ?? 1)
   const [stampIcon,       setStampIcon]     = useState(existingDesign?.stamp_icon ?? '☕')
-  const [color,           setColor]         = useState(existingDesign?.color ?? '#0A9F5B')
+  const [color,           setColor]         = useState(existingDesign?.color ?? '#087A47')
   const [cardStyle,       setCardStyle]     = useState<CardStyle>(existingDesign?.style ?? 'clean')
   const [bgMode,          setBgMode]        = useState<'light' | 'dark'>(existingDesign?.bg_mode ?? 'light')
   const [bgType,          setBgType]        = useState<'solid' | 'image'>(existingDesign?.bg_type === 'image' ? 'image' : 'solid')
@@ -312,7 +312,7 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
                     type="text"
                     value={color}
                     onChange={e => { if (/^#[0-9A-Fa-f]{0,6}$/.test(e.target.value)) setColor(e.target.value) }}
-                    placeholder="#0A9F5B"
+                    placeholder="#087A47"
                     aria-label="Color en hexadecimal"
                     className="h-12 w-full rounded-2xl border border-border bg-muted px-4 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                   />
@@ -421,7 +421,7 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
               type="submit"
               form="card-form"
               disabled={isPending}
-              className="h-[52px] w-full rounded-full bg-gradient-to-br from-[#0A9F5B] to-[#087A47] text-[15px] font-extrabold text-white shadow-[0_12px_26px_rgba(10,159,91,0.4)] transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none"
+              className="h-[52px] w-full rounded-full bg-[#087A47] hover:bg-[#07643A] text-[15px] font-extrabold text-white shadow-[0_12px_26px_rgba(8,122,71,0.4)] transition-transform hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none"
             >
               {isPending ? 'Guardando...' : isEdit ? 'Guardar cambios' : 'Crear tarjeta'}
             </button>

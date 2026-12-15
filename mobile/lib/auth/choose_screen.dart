@@ -1,3 +1,4 @@
+import '../shared/auth_ui.dart';
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
@@ -22,7 +23,7 @@ class ChooseScreen extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF0FB36A), Color(0xFF087A47), Color(0xFF055B35)],
+                  colors: [Color(0xFF0A9454), Color(0xFF087A47), Color(0xFF064D2E)],
                 ),
               ),
               child: Stack(children: [
@@ -31,11 +32,7 @@ class ChooseScreen extends StatelessWidget {
                 SafeArea(
                   child: Column(children: [
                     const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
-                      child: Image.asset('assets/images/logo.png', height: 30, semanticLabel: 'Fidelitap'),
-                    ),
+                    const FidelitapLogo(height: 34, onBrand: true),
                     const Expanded(child: _CardStack()),
                   ]),
                 ),
@@ -132,7 +129,7 @@ class _MiniCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = dark ? Colors.white : const Color(0xFF12161C);
-    final accent = dark ? Colors.white : const Color(0xFF0A9F5B);
+    final accent = dark ? Colors.white : const Color(0xFF087A47);
     return Container(
       width: width,
       padding: const EdgeInsets.all(16),

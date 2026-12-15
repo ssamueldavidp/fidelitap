@@ -22,7 +22,7 @@ export function CtaSection() {
 
       <footer className="lp-foot">
         <div className="lp-foot-in">
-          <Image src="/fidelitap-logo.png" alt="Fidelitap" width={101} height={44} />
+          <Image src="/brand/fidelitap-logo.svg" alt="Fidelitap" width={121} height={35} unoptimized />
           <nav className="lp-foot-links" aria-label="Pie de página">
             <Link href="#como-funciona">Cómo funciona</Link>
             <Link href="/login">Iniciar sesión</Link>

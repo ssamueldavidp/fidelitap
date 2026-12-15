@@ -346,11 +346,11 @@ class _CardFormSheetState extends State<CardFormSheet>
                         height: 44,
                         decoration: BoxDecoration(
                           color: _icon == ic
-                              ? const Color(0xFF0A9F5B).withValues(alpha: 0.2)
+                              ? const Color(0xFF087A47).withValues(alpha: 0.2)
                               : context.colors.surfaceAlt,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: _icon == ic ? const Color(0xFF0A9F5B) : Colors.transparent,
+                            color: _icon == ic ? const Color(0xFF087A47) : Colors.transparent,
                             width: 1.5,
                           ),
                         ),
@@ -420,7 +420,7 @@ class _CardFormSheetState extends State<CardFormSheet>
                         decoration: BoxDecoration(
                           color: context.colors.surfaceAlt,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: _bgImageUrl != null ? const Color(0xFF0A9F5B).withValues(alpha: 0.3) : context.colors.border),
+                          border: Border.all(color: _bgImageUrl != null ? const Color(0xFF087A47).withValues(alpha: 0.3) : context.colors.border),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -429,11 +429,11 @@ class _CardFormSheetState extends State<CardFormSheet>
                               const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             else
                               Icon(_bgImageUrl != null ? Icons.check_circle_outline : Icons.upload_outlined,
-                                  color: _bgImageUrl != null ? const Color(0xFF0A9F5B) : context.colors.textMuted, size: 20),
+                                  color: _bgImageUrl != null ? const Color(0xFF087A47) : context.colors.textMuted, size: 20),
                             const SizedBox(width: 8),
                             Text(
                               _bgImageUrl != null ? 'Foto subida ✓ — toca para cambiar' : 'Subir foto de fondo',
-                              style: TextStyle(color: _bgImageUrl != null ? const Color(0xFF0A9F5B) : context.colors.textMuted, fontSize: 13),
+                              style: TextStyle(color: _bgImageUrl != null ? const Color(0xFF087A47) : context.colors.textMuted, fontSize: 13),
                             ),
                           ],
                         ),
@@ -451,7 +451,7 @@ class _CardFormSheetState extends State<CardFormSheet>
                         color: context.colors.surfaceAlt,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: _logoUrl != null ? const Color(0xFF0A9F5B).withValues(alpha: 0.3) : context.colors.border,
+                          color: _logoUrl != null ? const Color(0xFF087A47).withValues(alpha: 0.3) : context.colors.border,
                         ),
                       ),
                       child: Row(
@@ -459,14 +459,14 @@ class _CardFormSheetState extends State<CardFormSheet>
                         children: [
                           Icon(
                             _logoUrl != null ? Icons.check_circle_outline : Icons.upload_outlined,
-                            color: _logoUrl != null ? const Color(0xFF0A9F5B) : context.colors.textMuted,
+                            color: _logoUrl != null ? const Color(0xFF087A47) : context.colors.textMuted,
                             size: 20,
                           ),
                           const SizedBox(width: 8),
                           Text(
                             _logoUrl != null ? 'Logo subido ✓ — toca para cambiar' : 'Subir logo (PNG, JPG, WebP)',
                             style: TextStyle(
-                              color: _logoUrl != null ? const Color(0xFF0A9F5B) : context.colors.textMuted,
+                              color: _logoUrl != null ? const Color(0xFF087A47) : context.colors.textMuted,
                               fontSize: 13,
                             ),
                           ),
@@ -506,7 +506,7 @@ class _CardFormSheetState extends State<CardFormSheet>
                           : null,
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Agregar nivel'),
-                      style: TextButton.styleFrom(foregroundColor: const Color(0xFF0A9F5B)),
+                      style: TextButton.styleFrom(foregroundColor: const Color(0xFF087A47)),
                     ),
                   ],
                   const SizedBox(height: 8),

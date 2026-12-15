@@ -86,7 +86,7 @@ class AppColors extends ThemeExtension<AppColors> {
     textMuted: Color(0xFF5B6676),
     border: Color(0x14121620),
     divider: Color(0x14121620),
-    brand: Color(0xFF0A8F52),
+    brand: Color(0xFF087A47),
     brandSoft: Color(0xFFE3F6EC),
     onBrand: Colors.white,
     sky: Color(0xFF2563EB),

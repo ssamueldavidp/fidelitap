@@ -373,7 +373,7 @@ class _StoreTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final accent = hexToColor(store.designConfig['color'] as String? ?? '#0A9F5B');
+    final accent = hexToColor(store.designConfig['color'] as String? ?? '#087A47');
     final darker = Color.lerp(accent, Colors.black, 0.35)!;
     final expiresAt = store.expiresAt != null ? DateTime.tryParse(store.expiresAt!) : null;
     final daysLeft = expiresAt?.difference(DateTime.now()).inDays;

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_CO',
     siteName: 'FideliTap',
-    images: [{ url: '/fidelitap-logo.png', width: 1100, height: 480, alt: 'FideliTap' }],
+    images: [{ url: '/fidelitap-logo.png', width: 1100, height: 318, alt: 'Fidelitap' }],
   },
 }
 

@@ -358,7 +358,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
               ..._planFeatures.map((f) => Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Icon(Icons.check, size: 14, color: Color(0xFF0A9F5B)),
+                      const Icon(Icons.check, size: 14, color: Color(0xFF087A47)),
                       const SizedBox(width: 6),
                       Expanded(child: Text(f, style: TextStyle(color: context.colors.textSecondary, fontSize: 12))),
                     ]),
@@ -400,7 +400,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
             if (_success != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text(_success!, style: const TextStyle(color: Color(0xFF0A9F5B))),
+                child: Text(_success!, style: const TextStyle(color: Color(0xFF087A47))),
               ),
 
             // ── Guardar ────────────────────────────────────────────────────

@@ -8,7 +8,7 @@ interface PlanUsageProps {
 }
 
 const BAR_COLOR: Record<UsageState, string> = {
-  ok: 'from-[#34D399] to-[#0A9F5B]',
+  ok: 'from-[#34D399] to-[#087A47]',
   warning: 'from-[#FFB020] to-[#FF7A45]',
   full: 'from-[#FF7A45] to-[#E8452C]',
 }

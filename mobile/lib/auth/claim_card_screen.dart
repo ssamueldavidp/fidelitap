@@ -91,7 +91,7 @@ class _ClaimCardScreenState extends State<ClaimCardScreen> {
                   : Container(
                       color: c.surfaceAlt,
                       child: const Center(
-                          child: CircularProgressIndicator(color: Color(0xFF0A9F5B)))),
+                          child: CircularProgressIndicator(color: Color(0xFF087A47)))),
             ),
           ),
           const SizedBox(height: 24),

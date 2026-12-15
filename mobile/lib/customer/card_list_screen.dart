@@ -161,7 +161,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                           rewardLabel,
                           style: TextStyle(
                             fontSize: 11,
-                            color: done ? const Color(0xFF0A9F5B) : barColor,
+                            color: done ? const Color(0xFF087A47) : barColor,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -175,7 +175,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                       value: progress,
                       backgroundColor: Colors.white.withValues(alpha: 0.08),
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        done ? const Color(0xFF0A9F5B) : barColor,
+                        done ? const Color(0xFF087A47) : barColor,
                       ),
                       minHeight: 4,
                     ),
@@ -219,12 +219,12 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF0A9F5B)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF087A47)))
           : _error != null
               ? Center(child: Text('Error: $_error'))
               : RefreshIndicator(
                   onRefresh: _load,
-                  color: const Color(0xFF0A9F5B),
+                  color: const Color(0xFF087A47),
                   child: _cards.isEmpty
                       ? ListView(
                           padding: const EdgeInsets.fromLTRB(28, 56, 28, 120),

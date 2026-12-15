@@ -178,7 +178,7 @@ class _Header extends StatelessWidget {
         alignment: Alignment.center,
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(colors: [Color(0xFF34D399), Color(0xFF0A9F5B)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          gradient: LinearGradient(colors: [Color(0xFF34D399), Color(0xFF087A47)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         ),
         child: Text(name.isEmpty ? 'F' : name.characters.first.toUpperCase(), style: displayStyle(size: 20, color: Colors.white)),
       ),

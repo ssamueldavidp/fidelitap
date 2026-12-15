@@ -94,7 +94,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
   }
 
   Color _statusColor(String s) => switch (s) {
-        'sent' => const Color(0xFF0A9F5B),
+        'sent' => const Color(0xFF087A47),
         'scheduled' => const Color(0xFFFBBF24),
         'failed' => const Color(0xFFEF4444),
         _ => context.colors.textMuted,
@@ -113,7 +113,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Notificaciones a clientes')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF0A9F5B)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF087A47)))
           : _data == null
               ? Center(child: Text(_error ?? 'Error', style: TextStyle(color: colors.textMuted)))
               : !_data!.eligible
@@ -160,7 +160,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                       ],
                       if (_success != null) ...[
                         const SizedBox(height: 8),
-                        Text(_success!, style: const TextStyle(color: Color(0xFF0A9F5B))),
+                        Text(_success!, style: const TextStyle(color: Color(0xFF087A47))),
                       ],
                       const SizedBox(height: 12),
                       ElevatedButton.icon(

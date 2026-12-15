@@ -3,7 +3,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bell, BellOff } from 'lucide-react'
+import { Bell, BellOff } from '@/components/ui/icons'
 
 interface PushOptInProps {
   customerCardId: string

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useFormState, useFormStatus } from 'react-dom'
-import { AlertCircle, Loader2, Trash2 } from 'lucide-react'
+import { AlertCircle, Loader2, Trash2 } from '@/components/ui/icons'
 import { deleteAccountAction } from './delete-account-actions'
 
 function SubmitButton({ disabled }: { disabled: boolean }) {

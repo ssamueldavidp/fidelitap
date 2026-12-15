@@ -7,6 +7,7 @@ import '../shared/ui.dart';
 import '../core/theme_controller.dart';
 import '../core/supabase_client.dart';
 import '../shared/account_section.dart';
+import '../data/mobile_api_client.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -20,6 +21,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Set<String> _disabled = {};
   bool _loading = true;
 
+  // Preferencias guardadas en el servidor (customers.notify_*). Por defecto todo activo.
+  bool _promotions = true;
+  bool _reminders = true;
+  bool _proximity = true;
+  bool _prefsLoaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -31,11 +38,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final prefs = await SharedPreferences.getInstance();
     final disabledList = prefs.getStringList('disabled_geofences') ?? [];
     final businesses = await GeofenceRepository().fetchEligibleBusinesses();
+    Map<String, dynamic>? notif;
+    try {
+      final res = await MobileApiClient().get('/api/mobile/customer/notifications');
+      if (res is Map<String, dynamic> && res['promotions'] is bool) notif = res;
+    } catch (_) {
+      // Sin conexión: se muestran los valores por defecto y no se bloquea la pantalla.
+    }
+    if (!mounted) return;
     setState(() {
       _businesses = businesses;
       _disabled = disabledList.toSet();
+      if (notif != null) {
+        _promotions = notif['promotions'] as bool;
+        _reminders = notif['reminders'] as bool;
+        _proximity = notif['proximity'] as bool;
+        _prefsLoaded = true;
+      }
       _loading = false;
     });
+  }
+
+  /// Guarda una preferencia de avisos. Si el servidor falla, vuelve al valor anterior.
+  Future<void> _setPref(String key, bool value) async {
+    final before = {'promotions': _promotions, 'reminders': _reminders, 'proximity': _proximity};
+    void apply(Map<String, bool> v) {
+      _promotions = v['promotions']!;
+      _reminders = v['reminders']!;
+      _proximity = v['proximity']!;
+    }
+    setState(() => apply({...before, key: value}));
+    try {
+      final res = await MobileApiClient().patch('/api/mobile/customer/notifications', {key: value});
+      if (res['error'] != null) throw Exception(res['error']);
+      _prefsLoaded = true;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => apply(before));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.')),
+      );
+    }
+  }
+
+  Widget _prefTile(String key, bool value, IconData icon, String title, String subtitle) {
+    final colors = context.colors;
+    return SwitchListTile(
+      value: value,
+      onChanged: (v) => _setPref(key, v),
+      secondary: Icon(icon, color: colors.textPrimary),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(subtitle),
+      activeThumbColor: colors.brand,
+    );
   }
 
   Future<void> _toggle(String businessId, bool enabled) async {
@@ -85,16 +140,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  SectionHeader('Notificaciones de proximidad'),
+                  SectionHeader('Notificaciones'),
                   const SizedBox(height: 8),
                   Text(
-                    'Te avisamos cuando estés cerca de un negocio y te falten sellos (negocios con plan Pro).',
+                    'Tú decides qué avisos recibes. Puedes cambiarlo cuando quieras.',
                     style: TextStyle(color: colors.textMuted, fontSize: 13, height: 1.4),
                   ),
                   const SizedBox(height: 14),
-                  if (_businesses.isEmpty)
-                    AppCard(child: Text('No hay negocios Pro+ para configurar.', style: TextStyle(color: colors.textMuted)))
-                  else
+                  AppCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                    child: Column(children: [
+                      _prefTile('promotions', _promotions, Icons.campaign_outlined, 'Promociones',
+                          'Ofertas y novedades que envían los negocios'),
+                      _prefTile('reminders', _reminders, Icons.card_giftcard_outlined, 'Sellos y premios',
+                          'Cuando te falta poco, tu premio está listo o hace rato no vas'),
+                      _prefTile('proximity', _proximity, Icons.near_me_outlined, 'Cerca de un negocio',
+                          'Cuando pasas cerca de un negocio donde tienes tarjeta'),
+                    ]),
+                  ),
+                  if (!_prefsLoaded) ...[
+                    const SizedBox(height: 8),
+                    Text('No pudimos cargar tus preferencias. Se guardarán cuando cambies una.',
+                        style: TextStyle(color: colors.textMuted, fontSize: 12)),
+                  ],
+                  if (_proximity && _businesses.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    SectionHeader('Avisos de cercanía por negocio'),
+                    const SizedBox(height: 12),
                     AppCard(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                       child: Column(children: [
@@ -108,6 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                       ]),
                     ),
+                  ],
                   const SizedBox(height: 28),
                   SectionHeader('Cuenta'),
                   const SizedBox(height: 12),

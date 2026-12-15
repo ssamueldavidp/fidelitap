@@ -17,7 +17,7 @@ import {
   ScanLine,
   Check,
   Sparkles,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 
 const card = 'rounded-[28px] border border-border bg-card shadow-card'
 const rise = 'animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both'

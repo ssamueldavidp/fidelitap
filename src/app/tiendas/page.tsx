@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Search, Gift } from 'lucide-react'
+import { Search, Gift } from '@/components/ui/icons'
 import { createServiceClient } from '@/lib/supabase/service'
 import { queryDirectory } from '@/lib/directory'
 import { BUSINESS_CATEGORIES } from '@/lib/business-categories'

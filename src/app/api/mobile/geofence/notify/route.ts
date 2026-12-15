@@ -48,7 +48,15 @@ export async function POST(req: NextRequest) {
   if (!biz.geofence_enabled) return NextResponse.json({ skipped: 'disabled' })
   if (isQuietHours(biz)) return NextResponse.json({ skipped: 'quiet_hours' })
 
-  // 2. Find customer_card for this user + business
+  // 2. El cliente pudo apagar los avisos de cercanía en Perfil → Notificaciones
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: me } = await (db.from('customers') as any)
+    .select('notify_proximity')
+    .eq('auth_user_id', user.id)
+    .maybeSingle() as { data: { notify_proximity: boolean } | null }
+  if (me && me.notify_proximity === false) return NextResponse.json({ skipped: 'customer_opt_out' })
+
+  // 3. Find customer_card for this user + business
   const { data: cards } = await db
     .from('customer_cards')
     .select('id, loyalty_cards(businesses(id))')

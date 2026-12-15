@@ -11,29 +11,56 @@ export type { PushPayload }
 // Re-export for callers that previously imported isPushEligible from this file
 export { isPushEligible }
 
+/**
+ * Tipo de aviso, para respetar lo que el cliente eligió en Perfil → Notificaciones.
+ *  - promotions: campañas del negocio
+ *  - reminders:  progreso de sellos, premio listo y recordatorio de 14 días
+ */
+export type PushKind = 'promotions' | 'reminders'
+
+const PREF_COLUMN: Record<PushKind, 'notify_promotions' | 'notify_reminders'> = {
+  promotions: 'notify_promotions',
+  reminders: 'notify_reminders',
+}
+
 // Sends to both delivery channels for a set of customer_ids: FCM device
-// tokens (mobile app) and browser Web Push subscriptions (opted in from the
-// public activation success screen, no app installed). Deactivates any
-// subscription the push service reports as gone. Returns the combined count.
+// tokens (mobile app, keyed by the customer's auth user) and browser Web Push
+// subscriptions (opted in from the public activation success screen, no app
+// installed). Skips customers who turned off this kind of notice. Deactivates
+// any subscription the push service reports as gone. Returns the combined count.
 async function sendToCustomers(
   service: ServiceClient,
   customerIds: string[],
-  payload: PushPayload
+  payload: PushPayload,
+  kind: PushKind
 ): Promise<number> {
   if (customerIds.length === 0) return 0
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: allowedRows } = await (service as any)
+    .from('customers')
+    .select('id, auth_user_id')
+    .in('id', customerIds)
+    .eq(PREF_COLUMN[kind], true)
+  const allowed = (allowedRows ?? []) as { id: string; auth_user_id: string | null }[]
+  if (allowed.length === 0) return 0
+
+  const allowedIds = allowed.map((c) => c.id)
+  const authUserIds = allowed.map((c) => c.auth_user_id).filter((v): v is string => !!v)
+
   const [tokenRes, subRes] = await Promise.all([
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (service as any).from('device_tokens').select('expo_token').in('customer_id', customerIds),
+    authUserIds.length > 0
+      ? service.from('device_tokens').select('fcm_token').in('user_id', authUserIds)
+      : Promise.resolve({ data: [] as { fcm_token: string }[] }),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (service as any)
       .from('push_subscriptions')
       .select('id, endpoint, p256dh, auth')
-      .in('customer_id', customerIds)
+      .in('customer_id', allowedIds)
       .eq('active', true),
   ])
 
-  const tokens = ((tokenRes.data ?? []) as { expo_token: string }[]).map((r) => r.expo_token)
+  const tokens = ((tokenRes.data ?? []) as { fcm_token: string }[]).map((r) => r.fcm_token)
   const fcmSent = tokens.length > 0 ? await sendPushToTokens(tokens, payload) : 0
 
   const subs = (subRes.data ?? []) as { id: string; endpoint: string; p256dh: string; auth: string }[]
@@ -53,7 +80,8 @@ async function sendToCustomers(
 export async function sendPushToCustomerCard(
   _serviceClient: ServiceClient,
   customerCardId: string,
-  payload: PushPayload
+  payload: PushPayload,
+  kind: PushKind = 'reminders'
 ): Promise<number> {
   const service = createServiceClient()
 
@@ -66,7 +94,7 @@ export async function sendPushToCustomerCard(
 
   if (!cc?.customer_id) return 0
 
-  return sendToCustomers(service, [cc.customer_id], payload)
+  return sendToCustomers(service, [cc.customer_id], payload, kind)
 }
 
 /**
@@ -107,7 +135,7 @@ export async function sendCampaignPush(
 
   const customerIds = Array.from(new Set(cardRows.map((r) => r.customer_id as string)))
 
-  return sendToCustomers(service, customerIds, { title: params.title, body: params.body })
+  return sendToCustomers(service, customerIds, { title: params.title, body: params.body }, 'promotions')
 }
 
 /**
@@ -116,10 +144,11 @@ export async function sendCampaignPush(
  */
 export async function sendPushToCustomer(
   customerId: string,
-  payload: PushPayload
+  payload: PushPayload,
+  kind: PushKind = 'reminders'
 ): Promise<void> {
   const service = createServiceClient()
-  await sendToCustomers(service, [customerId], payload)
+  await sendToCustomers(service, [customerId], payload, kind)
 }
 
 /**
@@ -143,5 +172,5 @@ export async function sendPushToBusinessCustomers(
 
   const customerIds = Array.from(new Set(cardRows.map((r) => r.customer_id as string)))
 
-  return sendToCustomers(service, customerIds, payload)
+  return sendToCustomers(service, customerIds, payload, 'promotions')
 }

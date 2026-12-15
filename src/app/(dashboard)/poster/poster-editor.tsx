@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition, useCallback } from 'react'
-import { Download, RefreshCw } from 'lucide-react'
+import { Download, RefreshCw } from '@/components/ui/icons'
 import { savePosterSettingsAction } from './actions'
 
 interface Card {

@@ -2,7 +2,7 @@
 
 import { useFormState, useFormStatus } from 'react-dom'
 import { saveGeofenceAction } from './actions'
-import { Lock, Radio } from 'lucide-react'
+import { Lock, Radio } from '@/components/ui/icons'
 
 function SubmitButton() {
   const { pending } = useFormStatus()

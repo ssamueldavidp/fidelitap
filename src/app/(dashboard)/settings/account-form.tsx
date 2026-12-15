@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useFormState, useFormStatus } from 'react-dom'
 import { saveAccountAction } from './actions'
-import { MapPin, Building2, Tag, Check, AlertCircle, Loader2 } from 'lucide-react'
+import { MapPin, Building2, Tag, Check, AlertCircle, Loader2 } from '@/components/ui/icons'
 import { BUSINESS_CATEGORIES } from '@/lib/business-categories'
 
 function SubmitButton() {

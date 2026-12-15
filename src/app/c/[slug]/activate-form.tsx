@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Shield, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react'
+import { Shield, RefreshCw, ChevronDown, ChevronUp } from '@/components/ui/icons'
 import { activateCardAction, recoverCardAction } from './actions'
 import { SuccessScreen } from './success-screen'
 import { EmailCodeField } from './email-code-field'

@@ -39,7 +39,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   int _quietHoursEnd = 6;
 
   static const _cooldownOptions = [
-    (label: 'Sin cooldown', value: 0),
+    (label: 'Sin espera', value: 0),
     (label: '1 minuto', value: 60),
     (label: '5 minutos', value: 300),
     (label: '15 minutos', value: 900),
@@ -65,11 +65,15 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
     _name.dispose();
     _address.dispose();
     _geofenceMessageCtrl.dispose();
+    _rev.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final s = await MobileApiClient().getSettings();
       setState(() {
@@ -90,12 +94,19 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
         _loading = false;
       });
     } catch (e) {
-      setState(() { _error = 'Error al cargar ajustes'; _loading = false; });
+      setState(() {
+        _error = 'Error al cargar ajustes';
+        _loading = false;
+      });
     }
   }
 
   Future<void> _save() async {
-    setState(() { _saving = true; _error = null; _success = null; });
+    setState(() {
+      _saving = true;
+      _error = null;
+      _success = null;
+    });
     try {
       final body = <String, dynamic>{
         'name': _name.text.trim(),
@@ -107,39 +118,57 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
       if (_isPro) {
         body['geofence_enabled'] = _geofenceEnabled;
         body['geofence_radius_m'] = _geofenceRadiusM;
-        body['geofence_message'] = _geofenceMessageCtrl.text.trim().isEmpty
-            ? null
-            : _geofenceMessageCtrl.text.trim();
+        body['geofence_message'] = _geofenceMessageCtrl.text.trim().isEmpty ? null : _geofenceMessageCtrl.text.trim();
         body['geofence_cooldown_h'] = _geofenceCooldownH;
         body['quiet_hours_start'] = _quietHoursStart;
         body['quiet_hours_end'] = _quietHoursEnd;
       }
       final res = await MobileApiClient().patch('/api/mobile/settings', body);
       if (res.containsKey('error')) {
-        setState(() { _error = res['error'] as String? ?? 'Error al guardar'; _saving = false; });
+        setState(() {
+          _error = res['error'] as String? ?? 'Error al guardar';
+          _saving = false;
+        });
         return;
       }
-      setState(() { _success = 'Ajustes guardados'; _saving = false; });
+      setState(() {
+        _success = 'Ajustes guardados';
+        _saving = false;
+      });
     } catch (e) {
-      setState(() { _error = 'Error de conexión'; _saving = false; });
+      setState(() {
+        _error = 'Error de conexión';
+        _saving = false;
+      });
     }
   }
 
   Future<void> _useMyLocation() async {
-    setState(() { _locating = true; _error = null; });
+    setState(() {
+      _locating = true;
+      _error = null;
+    });
     try {
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        setState(() { _error = 'Activa el permiso de ubicación para fijar la ubicación de tu negocio'; _locating = false; });
+        setState(() {
+          _error = 'Activa el permiso de ubicación para fijar la ubicación de tu negocio';
+          _locating = false;
+        });
         return;
       }
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-      setState(() { _lat = pos.latitude; _lng = pos.longitude; _locating = false; });
+      final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
+      setState(() {
+        _lat = pos.latitude;
+        _lng = pos.longitude;
+        _locating = false;
+      });
     } catch (e) {
-      setState(() { _error = 'No se pudo obtener la ubicación'; _locating = false; });
+      setState(() {
+        _error = 'No se pudo obtener la ubicación';
+        _locating = false;
+      });
     }
   }
 
@@ -152,8 +181,11 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
     );
     if (picked != null) {
       setState(() {
-        if (isStart) { _quietHoursStart = picked.hour; }
-        else { _quietHoursEnd = picked.hour; }
+        if (isStart) {
+          _quietHoursStart = picked.hour;
+        } else {
+          _quietHoursEnd = picked.hour;
+        }
       });
     }
   }
@@ -166,297 +198,393 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   }
 
   @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _rev.value++;
+  }
+
+  final _rev = ValueNotifier<int>(0);
+
+  String get _cooldownLabel => _cooldownOptions.firstWhere((o) => o.value == _cooldown, orElse: () => _cooldownOptions.first).label;
+
+  void _open(String title, List<Widget> Function() content, {bool saves = true}) {
+    setState(() {
+      _error = null;
+      _success = null;
+    });
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ValueListenableBuilder<int>(
+          valueListenable: _rev,
+          builder: (ctx, _, _) => Scaffold(
+            appBar: AppBar(title: Text(title)),
+            body: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                children: [
+                  ...content(),
+                  if (saves) ...[
+                    const SizedBox(height: 24),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+                      ),
+                    if (_success != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(_success!, style: const TextStyle(color: Color(0xFF087A47))),
+                      ),
+                    ElevatedButton(
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Text('Guardar'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _businessSection() => [
+    _field('Nombre del negocio', _name),
+    const SizedBox(height: 12),
+    _field('Dirección', _address),
+    const SizedBox(height: 12),
+    DropdownButtonFormField<String>(
+      initialValue: _category,
+      decoration: _inputDeco('Categoría'),
+      items: businessCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+      onChanged: (v) => setState(() => _category = v),
+    ),
+    const SizedBox(height: 12),
+    Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.colors.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: context.colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _lat != null && _lng != null
+                ? 'Ubicación fijada: ${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}'
+                : 'Sin ubicación GPS todavía',
+            style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _isPro
+                ? 'Se usa para ordenarte por cercanía en "Tiendas cercanas" y para las alertas de proximidad. Guarda los cambios al terminar.'
+                : 'Solo se usa con plan Pro o Premium (Tiendas cercanas y alertas de proximidad).',
+            style: TextStyle(color: context.colors.textMuted, fontSize: 12),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _locating ? null : _useMyLocation,
+            icon: _locating
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.my_location, size: 18),
+            label: const Text('Usar mi ubicación actual'),
+          ),
+        ],
+      ),
+    ),
+  ];
+
+  List<Widget> _cooldownSection() => [
+    Text(
+      'Cuánto debe esperar un cliente para recibir otro sello en la misma tarjeta. Evita sellos repetidos por error.',
+      style: TextStyle(color: context.colors.textMuted, fontSize: 13),
+    ),
+    const SizedBox(height: 16),
+    DropdownButtonFormField<int>(
+      initialValue: _cooldown,
+      decoration: _inputDeco('Tiempo entre sellos'),
+      items: _cooldownOptions.map((o) => DropdownMenuItem(value: o.value, child: Text(o.label))).toList(),
+      onChanged: (v) => setState(() => _cooldown = v ?? 0),
+    ),
+  ];
+
+  List<Widget> _geofenceSection() => [
+    if (!_isPro)
+      _proBadge()
+    else ...[
+      SwitchListTile(
+        value: _geofenceEnabled,
+        onChanged: (v) => setState(() => _geofenceEnabled = v),
+        title: const Text('Activar notificaciones al acercarse'),
+        subtitle: const Text('El cliente recibe un push al entrar al radio'),
+        contentPadding: EdgeInsets.zero,
+      ),
+      if (_geofenceEnabled) ...[
+        const SizedBox(height: 16),
+        Text('Radio de detección', style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [100, 300, 500]
+              .map(
+                (r) => ChoiceChip(
+                  label: Text('${r}m'),
+                  selected: _geofenceRadiusM == r,
+                  onSelected: (_) => setState(() => _geofenceRadiusM = r),
+                ),
+              )
+              .toList(),
+        ),
+        const SizedBox(height: 16),
+        TextField(controller: _geofenceMessageCtrl, decoration: _inputDeco('Mensaje personalizado (opcional)'), maxLength: 120),
+        const SizedBox(height: 16),
+        Text('Sin notificaciones de noche', style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(onPressed: () => _pickTime(true), child: Text('Desde ${_fmt(_quietHoursStart)}')),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton(onPressed: () => _pickTime(false), child: Text('Hasta ${_fmt(_quietHoursEnd)}')),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<int>(
+          initialValue: _geoCooldownOptions.any((o) => o.value == _geofenceCooldownH) ? _geofenceCooldownH : 24,
+          decoration: _inputDeco('Tiempo entre notificaciones'),
+          items: _geoCooldownOptions.map((o) => DropdownMenuItem(value: o.value, child: Text(o.label))).toList(),
+          onChanged: (v) => setState(() => _geofenceCooldownH = v ?? 24),
+        ),
+      ],
+    ],
+  ];
+
+  List<Widget> _planSection() => [
+    Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.colors.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: context.colors.border),
+      ),
+      child: Row(
+        children: [
+          // Sin enlaces de compra: Apple (3.1.1) y Google Play no permiten llevar a pagar
+          // fuera de la tienda. El plan se gestiona en la web.
+          Expanded(
+            child: Text(
+              'Plan ${_plan[0].toUpperCase()}${_plan.substring(1)}',
+              style: TextStyle(color: context.colors.textSecondary, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    ),
+    if (_planFeatures.isNotEmpty) ...[
+      const SizedBox(height: 10),
+      ..._planFeatures.map(
+        (f) => Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.check, size: 14, color: Color(0xFF087A47)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(f, style: TextStyle(color: context.colors.textSecondary, fontSize: 12)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+    if (!_isPro) ...[
+      const SizedBox(height: 10),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: const Color(0xFFFBBF24).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
+        child: Text(
+          'Los planes Pro y Premium incluyen aparecer en "Tiendas cercanas" y enviar notificaciones push a tus clientes.',
+          style: TextStyle(color: context.colors.textSecondary, fontSize: 12),
+        ),
+      ),
+    ],
+  ];
+
+  Widget _row(IconData icon, String title, String subtitle, VoidCallback onTap, {Widget? trailing}) {
+    final c = context.colors;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: c.border),
+              ),
+              child: Icon(icon, size: 20, color: c.textPrimary),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: 15),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            trailing ?? Icon(Icons.chevron_right, color: c.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _group(List<Widget> rows) {
+    final c = context.colors;
+    final children = <Widget>[];
+    for (var i = 0; i < rows.length; i++) {
+      if (i > 0) children.add(Divider(height: 1, indent: 70, color: c.divider));
+      children.add(rows[i]);
+    }
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(children: children),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final planName = '${_plan[0].toUpperCase()}${_plan.substring(1)}';
 
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 20),
               child: Text('Ajustes', style: displayStyle(size: 28, color: context.colors.textPrimary)),
             ),
-            // ── Datos del negocio ──────────────────────────────────────────
-            _sectionHeader('Datos del negocio'),
-            _field('Nombre del negocio', _name),
-            const SizedBox(height: 12),
-            _field('Dirección', _address),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              decoration: _inputDeco('Categoría'),
-              items: businessCategories
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                  .toList(),
-              onChanged: (v) => setState(() => _category = v),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: context.colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.colors.border),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                  _lat != null && _lng != null
-                      ? 'Ubicación fijada: ${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}'
-                      : 'Sin ubicación GPS todavía',
-                  style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _isPro
-                      ? 'Se usa para ordenarte por cercanía en "Tiendas cercanas" y para las alertas de proximidad. Guarda los cambios al terminar.'
-                      : 'Solo se usa con plan Pro o Premium (Tiendas cercanas y alertas de proximidad).',
-                  style: TextStyle(color: context.colors.textMuted, fontSize: 12),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: _locating ? null : _useMyLocation,
-                  icon: _locating
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.my_location, size: 18),
-                  label: const Text('Usar mi ubicación actual'),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 24),
-
-            // ── Cooldown de sellos ─────────────────────────────────────────
-            _sectionHeader('Cooldown de sellos'),
-            DropdownButtonFormField<int>(
-              initialValue: _cooldown,
-              decoration: _inputDeco('Tiempo entre sellos'),
-              items: _cooldownOptions
-                  .map((o) => DropdownMenuItem(value: o.value, child: Text(o.label)))
-                  .toList(),
-              onChanged: (v) => setState(() => _cooldown = v ?? 0),
-            ),
-            const SizedBox(height: 24),
-
-            // ── Notificaciones de proximidad ───────────────────────────────
-            _sectionHeader('Notificaciones de proximidad'),
-            if (!_isPro)
-              _proBadge()
-            else ...[
-              SwitchListTile(
-                value: _geofenceEnabled,
-                onChanged: (v) => setState(() => _geofenceEnabled = v),
-                title: const Text('Activar notificaciones al acercarse'),
-                subtitle: const Text('El cliente recibe un push al entrar al radio'),
-                contentPadding: EdgeInsets.zero,
-              ),
-              if (_geofenceEnabled) ...[
-                const SizedBox(height: 16),
-                Text('Radio de detección',
-                    style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [100, 300, 500].map((r) => ChoiceChip(
-                    label: Text('${r}m'),
-                    selected: _geofenceRadiusM == r,
-                    onSelected: (_) => setState(() => _geofenceRadiusM = r),
-                  )).toList(),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _geofenceMessageCtrl,
-                  decoration: _inputDeco('Mensaje personalizado (opcional)'),
-                  maxLength: 120,
-                ),
-                const SizedBox(height: 16),
-                Text('Sin notificaciones de noche',
-                    style: TextStyle(fontSize: 13, color: context.colors.textSecondary)),
-                const SizedBox(height: 8),
-                Row(children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _pickTime(true),
-                      child: Text('Desde ${_fmt(_quietHoursStart)}'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _pickTime(false),
-                      child: Text('Hasta ${_fmt(_quietHoursEnd)}'),
-                    ),
-                  ),
-                ]),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<int>(
-                  initialValue: _geoCooldownOptions.any((o) => o.value == _geofenceCooldownH)
-                      ? _geofenceCooldownH
-                      : 24,
-                  decoration: _inputDeco('Tiempo entre notificaciones'),
-                  items: _geoCooldownOptions
-                      .map((o) => DropdownMenuItem(value: o.value, child: Text(o.label)))
-                      .toList(),
-                  onChanged: (v) => setState(() => _geofenceCooldownH = v ?? 24),
-                ),
-              ],
-            ],
-            const SizedBox(height: 32),
-
-            // ── Marketing ──────────────────────────────────────────────────
-            _sectionHeader('Marketing'),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.campaign_outlined),
-              title: const Text('Notificaciones a clientes'),
-              subtitle: Text(_isPro ? 'Envía promociones a tus clientes' : 'Disponible en plan Pro o Premium'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CampaignsScreen()),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // ── Apariencia ─────────────────────────────────────────────────
-            _sectionHeader('Apariencia'),
-            ListenableBuilder(
-              listenable: themeController,
-              builder: (context, _) => SwitchListTile(
-                value: themeController.isDark,
-                onChanged: (v) => themeController.setDark(v),
-                contentPadding: EdgeInsets.zero,
-                secondary: Icon(themeController.isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
-                title: const Text('Tema oscuro'),
-                subtitle: Text(themeController.isDark ? 'Oscuro activado' : 'Claro activado'),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // ── Cuenta ─────────────────────────────────────────────────────
-            _sectionHeader('Cuenta'),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: context.colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.colors.border),
-              ),
-              child: Row(children: [
-                // Sin enlaces de compra: Apple (3.1.1) y Google Play no permiten llevar a pagar
-                // fuera de la tienda. El plan se gestiona en la web.
-                Expanded(
-                  child: Text('Plan ${_plan[0].toUpperCase()}${_plan.substring(1)}',
-                      style: TextStyle(color: context.colors.textSecondary, fontSize: 13)),
-                ),
-              ]),
-            ),
-            if (_planFeatures.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              ..._planFeatures.map((f) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Icon(Icons.check, size: 14, color: Color(0xFF087A47)),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(f, style: TextStyle(color: context.colors.textSecondary, fontSize: 12))),
-                    ]),
-                  )),
-            ],
-            if (!_isPro) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFBBF24).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'Los planes Pro y Premium incluyen aparecer en "Tiendas cercanas" y enviar notificaciones push a tus clientes.',
-                  style: TextStyle(color: context.colors.textSecondary, fontSize: 12),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _logout,
-                icon: const Icon(Icons.logout, size: 18),
-                label: const Text('Cerrar sesión'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            const AccountLegalSection(isOwner: true),
-            const SizedBox(height: 32),
-
-            // ── Feedback ───────────────────────────────────────────────────
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(_error!, style: const TextStyle(color: Colors.redAccent)),
               ),
-            if (_success != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(_success!, style: const TextStyle(color: Color(0xFF087A47))),
+            _sectionHeader('Negocio'),
+            _group([
+              _row(
+                Icons.storefront_outlined,
+                'Datos del negocio',
+                [_name.text, ?_category].where((t) => t.isNotEmpty).join(' · '),
+                () => _open('Datos del negocio', _businessSection),
               ),
-
-            // ── Guardar ────────────────────────────────────────────────────
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        width: 18, height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Guardar'),
+              _row(Icons.timer_outlined, 'Tiempo entre sellos', _cooldownLabel, () => _open('Tiempo entre sellos', _cooldownSection)),
+              _row(
+                Icons.near_me_outlined,
+                'Avisos de cercanía',
+                !_isPro ? 'Plan Pro o Premium' : (_geofenceEnabled ? 'Activos · ${_geofenceRadiusM}m' : 'Apagados'),
+                () => _open('Avisos de cercanía', _geofenceSection, saves: _isPro),
               ),
-            ),
+              _row(
+                Icons.campaign_outlined,
+                'Campañas a clientes',
+                _isPro ? 'Envía promociones a tus clientes' : 'Plan Pro o Premium',
+                () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampaignsScreen())),
+              ),
+            ]),
+            const SizedBox(height: 24),
+            _sectionHeader('App'),
+            _group([
+              ListenableBuilder(
+                listenable: themeController,
+                builder: (context, _) => _row(
+                  themeController.isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                  'Tema oscuro',
+                  themeController.isDark ? 'Activado' : 'Desactivado',
+                  () => themeController.setDark(!themeController.isDark),
+                  trailing: Switch(value: themeController.isDark, onChanged: (v) => themeController.setDark(v)),
+                ),
+              ),
+              _row(
+                Icons.workspace_premium_outlined,
+                'Plan $planName',
+                'Lo que incluye tu plan',
+                () => _open('Plan $planName', _planSection, saves: false),
+              ),
+            ]),
+            const SizedBox(height: 24),
+            _sectionHeader('Cuenta'),
+            const AccountLegalSection(isOwner: true),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(onPressed: _logout, icon: const Icon(Icons.logout, size: 18), label: const Text('Cerrar sesión')),
           ],
         ),
-      ),
       ),
     );
   }
 
   Widget _proBadge() => Builder(
-        builder: (context) => Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: context.colors.surfaceAlt,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: context.colors.border),
+    builder: (context) => Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.colors.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: context.colors.border),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.lock_outline, size: 16, color: context.colors.textMuted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('Solo disponible en Plan Pro', style: TextStyle(color: context.colors.textMuted, fontSize: 13)),
           ),
-          child: Row(children: [
-            Icon(Icons.lock_outline, size: 16, color: context.colors.textMuted),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('Solo disponible en Plan Pro',
-                  style: TextStyle(color: context.colors.textMuted, fontSize: 13)),
-            ),
-          ]),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   Widget _sectionHeader(String text) => Builder(
-        builder: (context) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(text.toUpperCase(),
-              style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w700,
-                  color: context.colors.textMuted, letterSpacing: 1.2)),
-        ),
-      );
+    builder: (context) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: context.colors.textMuted, letterSpacing: 1.2),
+      ),
+    ),
+  );
 
-  Widget _field(String label, TextEditingController ctrl) => TextField(
-        controller: ctrl,
-        decoration: _inputDeco(label),
-      );
+  Widget _field(String label, TextEditingController ctrl) => TextField(controller: ctrl, decoration: _inputDeco(label));
 
-  InputDecoration _inputDeco(String label) => InputDecoration(
-        labelText: label,
-              );
+  InputDecoration _inputDeco(String label) => InputDecoration(labelText: label);
 }

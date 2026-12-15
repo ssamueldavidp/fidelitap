@@ -374,7 +374,7 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
 
           const SizedBox(height: 8),
           _toggleRow(
-            '📅  Vigencia',
+            'Vigencia',
             _hasExpiry && _expiresAt != null
                 ? 'Vence el ${_expiresAt!.day}/${_expiresAt!.month}/${_expiresAt!.year}'
                 : 'Sin fecha de vencimiento',
@@ -409,7 +409,7 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
           const SizedBox(height: 20),
 
           _toggleRow(
-            '🏆  Multi-nivel de premios',
+            'Multi-nivel de premios',
             'Recompensas en distintos puntos del camino',
             _multiRewards,
             (v) => setState(() => _multiRewards = v),

@@ -110,27 +110,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           wide: true,
                         ),
                         const SizedBox(height: 28),
-                        const SectionHeader('Accesos rápidos'),
-                        const SizedBox(height: 14),
                         SizedBox(
-                          height: 108,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            clipBehavior: Clip.none,
-                            children: [
-                              _QuickAction(icon: Ph.scan, label: 'Dar sello', fg: c.onBrand, solid: c.brand, soft: c.brandSoft, onTap: () => widget.onOpenTab?.call(2)),
-                              _QuickAction(icon: Ph.plusCircle, label: 'Nueva tarjeta', fg: Colors.white, solid: c.sun, soft: c.sunSoft, onTap: () => widget.onOpenTab?.call(1)),
-                              _QuickAction(
+                          height: 58,
+                          child: ElevatedButton.icon(
+                            onPressed: () => widget.onOpenTab?.call(2),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: c.textPrimary,
+                              foregroundColor: c.bg,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                              textStyle: displayStyle(size: 18, color: c.bg),
+                            ),
+                            icon: const Icon(Ph.scan, color: Color(0xFF34D399)),
+                            label: const Text('Dar sello'),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 100,
+                          child: Row(children: [
+                            Expanded(child: _QuickAction(icon: Ph.plusCircle, label: 'Nueva tarjeta', fg: c.textPrimary, solid: c.surface, soft: c.surface, onTap: () => widget.onOpenTab?.call(1))),
+                            Expanded(
+                              child: _QuickAction(
                                 icon: Ph.megaphone,
                                 label: 'Notificar',
-                                fg: Colors.white,
-                                solid: c.coral,
-                                soft: c.coralSoft,
+                                fg: c.textPrimary,
+                                solid: c.surface,
+                                soft: c.surface,
                                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampaignsScreen())),
                               ),
-                              _QuickAction(icon: Ph.qrCode, label: 'Cartel QR', fg: Colors.white, solid: c.lilac, soft: c.lilacSoft, onTap: () => widget.onOpenTab?.call(1)),
-                            ],
-                          ),
+                            ),
+                            Expanded(child: _QuickAction(icon: Ph.qrCode, label: 'Cartel QR', fg: c.textPrimary, solid: c.surface, soft: c.surface, onTap: () => widget.onOpenTab?.call(1), last: true)),
+                          ]),
                         ),
                         const SizedBox(height: 28),
                         SectionHeader('Actividad reciente', action: 'Ver clientes', onAction: () => widget.onOpenTab?.call(3)),
@@ -265,8 +275,8 @@ class _KpiTile extends StatelessWidget {
     final iconBox = Container(
       width: 40,
       height: 40,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-      child: Icon(icon, color: fg, size: 22),
+      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.border, width: 1.2)),
+      child: Icon(icon, color: c.textPrimary, size: 21),
     );
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -290,7 +300,8 @@ class _KpiTile extends StatelessWidget {
 }
 
 class _QuickAction extends StatelessWidget {
-  const _QuickAction({required this.icon, required this.label, required this.fg, required this.solid, required this.soft, required this.onTap});
+  const _QuickAction({required this.icon, required this.label, required this.fg, required this.solid, required this.soft, required this.onTap, this.last = false});
+  final bool last;
   final IconData icon;
   final String label;
   final Color fg;
@@ -302,21 +313,21 @@ class _QuickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(right: 12),
+      padding: EdgeInsets.only(right: last ? 0 : 10),
       child: Material(
-        color: soft,
-        borderRadius: BorderRadius.circular(22),
+        color: c.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: c.border)),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           child: SizedBox(
-            width: 112,
+            width: double.infinity,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: solid),
-                child: Icon(icon, color: fg, size: 22),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.border, width: 1.2)),
+                child: Icon(icon, color: c.textPrimary, size: 22),
               ),
               const SizedBox(height: 10),
               Text(label, style: TextStyle(color: c.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),

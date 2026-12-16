@@ -8,7 +8,7 @@ import '../core/app_colors.dart';
 import '../shared/wallet_preview_card.dart';
 
 const _bgColors = [
-  '#0B0B0B', '#1d4ed8', '#0f766e', '#7c3aed',
+  '#0B0B0B', '#087A47', '#1d4ed8', '#0f766e', '#7c3aed',
   '#dc2626', '#d97706', '#16a34a', '#db2777',
 ];
 
@@ -35,6 +35,9 @@ class _PosterScreenState extends State<PosterScreen> {
   String _bgColor = '#0B0B0B';
   String? _bgImageUrl;
   String _orientation = 'vertical';
+  Uint8List? _preview;
+  bool _previewLoading = false;
+  bool _dirty = false;
 
   @override
   void initState() {
@@ -63,6 +66,7 @@ class _PosterScreenState extends State<PosterScreen> {
         _bgType = settings.bgImageUrl != null ? 'photo' : 'color';
         _loading = false;
       });
+      _refreshPreview();
     } catch (e) {
       setState(() { _error = 'Error al cargar ajustes del cartel'; _loading = false; });
     }
@@ -77,7 +81,7 @@ class _PosterScreenState extends State<PosterScreen> {
     setState(() => _uploadingBg = true);
     try {
       final url = await _api.uploadPosterBackground(bytes, mimeType);
-      setState(() { _bgImageUrl = url; _bgType = 'photo'; _uploadingBg = false; });
+      setState(() { _bgImageUrl = url; _bgType = 'photo'; _uploadingBg = false; _dirty = true; });
     } catch (e) {
       setState(() { _error = 'Error al subir la foto de fondo'; _uploadingBg = false; });
     }
@@ -100,7 +104,8 @@ class _PosterScreenState extends State<PosterScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ajustes guardados')));
       }
-      setState(() => _saving = false);
+      setState(() { _saving = false; _dirty = false; });
+      _refreshPreview();
     } catch (e) {
       setState(() { _error = 'Error al guardar'; _saving = false; });
     }
@@ -130,17 +135,120 @@ class _PosterScreenState extends State<PosterScreen> {
     }
   }
 
+  Future<void> _refreshPreview() async {
+    setState(() => _previewLoading = true);
+    try {
+      final bytes = await _api.downloadPoster(widget.cardId, format: 'png', orientation: _orientation);
+      if (!mounted) return;
+      setState(() { _preview = Uint8List.fromList(bytes); _previewLoading = false; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { _previewLoading = false; _error = 'No se pudo cargar la vista previa del cartel'; });
+    }
+  }
+
+  void _openFullScreen() {
+    final img = _preview;
+    if (img == null) return;
+    Navigator.of(context).push(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (ctx) => Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          title: Text(widget.cardName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          actions: [
+            IconButton(
+              tooltip: 'Compartir',
+              icon: const Icon(Ph.paperPlaneTilt),
+              onPressed: () => SharePlus.instance.share(ShareParams(
+                files: [XFile.fromData(img, mimeType: 'image/png', name: 'cartel_${widget.cardId}.png')],
+                text: 'Cartel para ${widget.cardName}',
+              )),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: InteractiveViewer(
+            maxScale: 5,
+            child: Center(child: Image.memory(img, fit: BoxFit.contain)),
+          ),
+        ),
+      ),
+    ));
+  }
+
+  Widget _previewCard(AppColors colors) {
+    final vertical = _orientation == 'vertical';
+    return Column(children: [
+      GestureDetector(
+        onTap: _openFullScreen,
+        child: Container(
+          height: vertical ? 420 : 250,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: colors.surfaceAlt,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: colors.border),
+          ),
+          padding: const EdgeInsets.all(14),
+          child: Stack(alignment: Alignment.center, children: [
+            if (_preview != null)
+              Opacity(
+                opacity: _previewLoading ? 0.4 : 1,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.memory(_preview!, fit: BoxFit.contain, gaplessPlayback: true),
+                ),
+              ),
+            if (_previewLoading) const CircularProgressIndicator(strokeWidth: 2),
+            if (_preview == null && !_previewLoading)
+              Text('Sin vista previa', style: TextStyle(color: colors.textMuted)),
+            if (_preview != null)
+              Positioned(
+                right: 6,
+                bottom: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.65), borderRadius: BorderRadius.circular(999)),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Ph.arrowSquareOut, size: 14, color: Colors.white),
+                    SizedBox(width: 6),
+                    Text('Ver grande', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      ),
+      if (_dirty) ...[
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: _saving ? null : _save,
+            icon: const Icon(Ph.arrowClockwise),
+            label: const Text('Aplicar cambios al cartel'),
+          ),
+        ),
+      ],
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Scaffold(
-      appBar: AppBar(title: const Text('Plantilla / Cartel')),
+      appBar: AppBar(title: const Text('Cartel con QR')),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: Color(0xFF087A47)))
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text('Personaliza y descarga el cartel para imprimir en tu negocio.',
+                _previewCard(colors),
+                const SizedBox(height: 8),
+                Text('Imprímelo y ponlo en tu caja. Tus clientes escanean el QR y reciben su tarjeta. También puedes mostrarlo en pantalla completa.',
                     style: TextStyle(color: colors.textSecondary, fontSize: 13)),
                 const SizedBox(height: 20),
 
@@ -159,6 +267,7 @@ class _PosterScreenState extends State<PosterScreen> {
                 _label(colors, 'Texto del premio en el cartel'),
                 TextField(
                   controller: _rewardCtrl,
+                  onChanged: (_) { if (!_dirty) setState(() => _dirty = true); },
                   maxLength: 120,
                   style: TextStyle(color: colors.textPrimary),
                   decoration: InputDecoration(
@@ -175,7 +284,7 @@ class _PosterScreenState extends State<PosterScreen> {
                 Row(children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => setState(() => _bgType = 'color'),
+                      onPressed: () => setState(() { _bgType = 'color'; _dirty = true; }),
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: _bgType == 'color' ? const Color(0xFF087A47) : colors.border),
                         foregroundColor: _bgType == 'color' ? const Color(0xFF087A47) : colors.textMuted,
@@ -186,7 +295,7 @@ class _PosterScreenState extends State<PosterScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => setState(() => _bgType = 'photo'),
+                      onPressed: () => setState(() { _bgType = 'photo'; _dirty = true; }),
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: _bgType == 'photo' ? const Color(0xFF087A47) : colors.border),
                         foregroundColor: _bgType == 'photo' ? const Color(0xFF087A47) : colors.textMuted,
@@ -204,7 +313,7 @@ class _PosterScreenState extends State<PosterScreen> {
                     children: _bgColors.map((hex) {
                       final selected = _bgColor == hex;
                       return GestureDetector(
-                        onTap: () => setState(() => _bgColor = hex),
+                        onTap: () => setState(() { _bgColor = hex; _dirty = true; }),
                         child: Container(
                           width: 36,
                           height: 36,
@@ -250,7 +359,7 @@ class _PosterScreenState extends State<PosterScreen> {
                 Row(children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => setState(() => _orientation = 'vertical'),
+                      onPressed: () { setState(() => _orientation = 'vertical'); _refreshPreview(); },
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: _orientation == 'vertical' ? const Color(0xFF087A47) : colors.border),
                         foregroundColor: _orientation == 'vertical' ? const Color(0xFF087A47) : colors.textMuted,
@@ -261,7 +370,7 @@ class _PosterScreenState extends State<PosterScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => setState(() => _orientation = 'horizontal'),
+                      onPressed: () { setState(() => _orientation = 'horizontal'); _refreshPreview(); },
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: _orientation == 'horizontal' ? const Color(0xFF087A47) : colors.border),
                         foregroundColor: _orientation == 'horizontal' ? const Color(0xFF087A47) : colors.textMuted,

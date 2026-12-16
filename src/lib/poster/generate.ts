@@ -14,7 +14,12 @@ const interBold = fs.readFileSync(
   path.join(process.cwd(), 'src/lib/poster/fonts/Inter-Bold.woff')
 )
 
+const outfitBold = fs.readFileSync(
+  path.join(process.cwd(), 'src/lib/poster/fonts/Outfit-Bold.woff')
+)
+
 const FONTS = [
+  { name: 'Outfit', data: outfitBold.buffer.slice(outfitBold.byteOffset, outfitBold.byteOffset + outfitBold.byteLength) as ArrayBuffer, weight: 700 as const, style: 'normal' as const },
   { name: 'Inter', data: interRegular.buffer.slice(interRegular.byteOffset, interRegular.byteOffset + interRegular.byteLength) as ArrayBuffer, weight: 400 as const, style: 'normal' as const },
   { name: 'Inter', data: interBold.buffer.slice(interBold.byteOffset, interBold.byteOffset + interBold.byteLength) as ArrayBuffer, weight: 700 as const, style: 'normal' as const },
 ]

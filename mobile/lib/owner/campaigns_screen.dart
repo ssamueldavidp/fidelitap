@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
@@ -94,7 +95,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
   }
 
   Color _statusColor(String s) => switch (s) {
-        'sent' => const Color(0xFF0A9F5B),
+        'sent' => const Color(0xFF087A47),
         'scheduled' => const Color(0xFFFBBF24),
         'failed' => const Color(0xFFEF4444),
         _ => context.colors.textMuted,
@@ -113,7 +114,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Notificaciones a clientes')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF0A9F5B)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF087A47)))
           : _data == null
               ? Center(child: Text(_error ?? 'Error', style: TextStyle(color: colors.textMuted)))
               : !_data!.eligible
@@ -146,7 +147,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: _pickSchedule,
-                        icon: const Icon(Icons.schedule, size: 18),
+                        icon: const Icon(Ph.clock, size: 18),
                         label: Text(_scheduledAt == null
                             ? 'Enviar ahora (toca para programar)'
                             : 'Programada: ${_scheduledAt!.day}/${_scheduledAt!.month}/${_scheduledAt!.year} '
@@ -160,12 +161,12 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                       ],
                       if (_success != null) ...[
                         const SizedBox(height: 8),
-                        Text(_success!, style: const TextStyle(color: Color(0xFF0A9F5B))),
+                        Text(_success!, style: const TextStyle(color: Color(0xFF087A47))),
                       ],
                       const SizedBox(height: 12),
                       ElevatedButton.icon(
                         onPressed: _sending ? null : _send,
-                        icon: const Icon(Icons.send),
+                        icon: const Icon(Ph.paperPlaneTilt),
                         label: _sending
                             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                             : Text(_scheduledAt == null ? 'Enviar campaña' : 'Programar campaña'),
@@ -209,7 +210,7 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.campaign_outlined, size: 48, color: colors.textMuted),
+            Icon(Ph.megaphone, size: 48, color: colors.textMuted),
             const SizedBox(height: 12),
             Text('Las campañas push están disponibles en los planes Pro y Premium.',
                 textAlign: TextAlign.center, style: TextStyle(color: colors.textPrimary, fontSize: 15)),

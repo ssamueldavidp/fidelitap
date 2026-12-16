@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { CheckCircle2, AlertTriangle, XCircle, Loader2, Check } from 'lucide-react'
+import { CheckCircle2, AlertTriangle, XCircle, Loader2, Check } from '@/components/ui/icons'
 import { getPlanFeatures, isProPlan } from '@/lib/plan-features'
 import type { PlanSlug } from '@/lib/plan-limits'
 

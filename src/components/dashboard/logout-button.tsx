@@ -1,6 +1,6 @@
 'use client'
 
-import { LogOut } from 'lucide-react'
+import { LogOut } from '@/components/ui/icons'
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 

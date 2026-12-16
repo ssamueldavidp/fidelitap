@@ -1,4 +1,5 @@
 import { isOptionalTrustedStorageUrl } from '@/lib/trusted-url'
+import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { NextRequest, NextResponse } from 'next/server'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -50,7 +51,7 @@ export async function GET(req: NextRequest) {
       logo_url: c.logo_url ?? null,
       expires_at: c.expires_at ?? null,
       max_uses_per_customer: c.max_uses_per_customer ?? null,
-      stamp_icon: (cfg.stamp_icon as string) ?? '⭐',
+      stamp_icon: (cfg.stamp_icon as string) ?? 'ph:star',
       color: (cfg.color as string) ?? '#00C896',
       style: (cfg.style as string) ?? 'clean',
       bg_mode: (cfg.bg_mode as string) ?? 'light',
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
     stamps_required,
     benefit_description,
     push_notify_threshold = 1,
-    stamp_icon = '⭐',
+    stamp_icon = 'ph:star',
     color = '#00C896',
     style = 'clean',
     bg_mode = 'light',
@@ -100,7 +101,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Texto demasiado largo' }, { status: 400 })
   if (typeof bg_value === 'string' && bg_value.length > 64)
     return NextResponse.json({ error: 'bg_value inválido' }, { status: 400 })
-  if (typeof stamp_icon !== 'string' || stamp_icon.length > 16)
+  if (!isValidStampIconValue(stamp_icon))
     return NextResponse.json({ error: 'Ícono inválido' }, { status: 400 })
 
   const stampsNum = Number(stamps_required)

@@ -19,7 +19,7 @@ export const COLORS = {
   text: '#12161C',
   muted: '#5B6676',
   line: '#E6EAF1',
-  brand: '#0A9F5B',
+  brand: '#087A47',
   brandDark: '#087A47',
   brandDeep: '#055B35',
   brandSoft: '#E3F6EC',
@@ -55,7 +55,7 @@ export function EmailLayout({
               <Img
                 src={`${appUrl}/fidelitap-logo.png`}
                 alt="fidelitap"
-                width="120"
+                width="150"
                 style={{ display: 'inline-block', height: 'auto', fontFamily: FONT, fontWeight: 800, fontSize: '26px', color: COLORS.brandDark }}
               />
             </Link>

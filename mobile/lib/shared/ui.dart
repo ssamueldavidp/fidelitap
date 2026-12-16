@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 
@@ -140,7 +141,7 @@ class FloatingNavBar extends StatelessWidget {
     required this.index,
     required this.onChanged,
     this.centerIndex,
-    this.centerIcon = Icons.qr_code_scanner_rounded,
+    this.centerIcon = Ph.scan,
   });
 
   final List<NavItem> items;
@@ -203,7 +204,7 @@ class FloatingNavBar extends StatelessWidget {
                         colors: [Color(0xFF12C06F), Color(0xFF087A47)],
                       ),
                       border: Border.all(color: c.bg, width: 5),
-                      boxShadow: [BoxShadow(color: const Color(0xFF0A9F5B).withValues(alpha: 0.45), blurRadius: 24, offset: const Offset(0, 12))],
+                      boxShadow: [BoxShadow(color: const Color(0xFF087A47).withValues(alpha: 0.45), blurRadius: 24, offset: const Offset(0, 12))],
                     ),
                     child: Icon(centerIcon, color: Colors.white, size: 28),
                   ),

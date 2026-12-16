@@ -95,7 +95,7 @@ export function CardDrawer({
             name={card.name}
             benefitDescription={card.benefit_description}
             stampsRequired={card.stamps_required}
-            stampIcon={design.stamp_icon ?? '⭐'}
+            stampIcon={design.stamp_icon ?? 'ph:star'}
             color={design.color ?? '#00C896'}
             cardStyle={design.style ?? 'clean'}
             bgMode={design.bg_mode ?? 'light'}

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/ui.dart';
 import '../shared/wallet_preview_card.dart' show hexToColor;
 import 'card_form_sheet.dart';
+import '../shared/stamp_icons.dart';
 import 'poster_screen.dart';
 
 class CardsScreen extends StatefulWidget {
@@ -83,7 +85,7 @@ class _CardsScreenState extends State<CardsScreen> {
         foregroundColor: c.onBrand,
         elevation: 6,
         shape: const StadiumBorder(),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(Ph.plus),
         label: const Text('Nueva tarjeta', style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
@@ -96,7 +98,7 @@ class _CardsScreenState extends State<CardsScreen> {
               IconButton(
                 onPressed: _load,
                 tooltip: 'Actualizar',
-                icon: Icon(Icons.refresh_rounded, color: c.textPrimary),
+                icon: Icon(Ph.arrowClockwise, color: c.textPrimary),
               ),
             ]),
           ),
@@ -131,7 +133,7 @@ class _CardsScreenState extends State<CardsScreen> {
               width: 72,
               height: 72,
               decoration: BoxDecoration(shape: BoxShape.circle, color: c.brandSoft),
-              child: Icon(Icons.credit_card_rounded, size: 32, color: c.brand),
+              child: Icon(Ph.cardholder, size: 32, color: c.brand),
             ),
             const SizedBox(height: 16),
             Text('Aún no tienes tarjetas', style: displayStyle(size: 20, color: c.textPrimary)),
@@ -201,7 +203,7 @@ class _CardTile extends StatelessWidget {
                     height: 44,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(15)),
-                    child: Text(card.stampIcon, style: const TextStyle(fontSize: 22)),
+                    child: StampIcon(card.stampIcon, size: 24, color: const Color(0xFF087A47)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -222,7 +224,7 @@ class _CardTile extends StatelessWidget {
                       PopupMenuItem(
                         value: 'edit',
                         child: Row(children: [
-                          Icon(Icons.edit_outlined, size: 18, color: ctx.colors.textPrimary),
+                          Icon(Ph.pencilSimple, size: 18, color: ctx.colors.textPrimary),
                           const SizedBox(width: 8),
                           Text('Editar', style: TextStyle(color: ctx.colors.textPrimary)),
                         ]),
@@ -230,7 +232,7 @@ class _CardTile extends StatelessWidget {
                       PopupMenuItem(
                         value: 'poster',
                         child: Row(children: [
-                          Icon(Icons.image_outlined, size: 18, color: ctx.colors.textPrimary),
+                          Icon(Ph.image, size: 18, color: ctx.colors.textPrimary),
                           const SizedBox(width: 8),
                           Text('Plantilla / Cartel', style: TextStyle(color: ctx.colors.textPrimary)),
                         ]),
@@ -238,13 +240,13 @@ class _CardTile extends StatelessWidget {
                       const PopupMenuItem(
                         value: 'delete',
                         child: Row(children: [
-                          Icon(Icons.delete_outline, size: 18, color: Color(0xFFEF4444)),
+                          Icon(Ph.trash, size: 18, color: Color(0xFFEF4444)),
                           SizedBox(width: 8),
                           Text('Eliminar', style: TextStyle(color: Color(0xFFEF4444))),
                         ]),
                       ),
                     ],
-                    icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+                    icon: const Icon(Ph.dotsThreeVertical, color: Colors.white),
                   ),
                 ]),
                 const SizedBox(height: 14),

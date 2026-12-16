@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlanLimits, isAtLimit } from '@/lib/plan-limits'
@@ -13,7 +14,7 @@ const cardFormSchema = z.object({
   benefit_description: z.string().min(2, 'Mínimo 2 caracteres').max(100, 'Máximo 100 caracteres').trim(),
   stamps_required: z.coerce.number().int().min(2, 'Mínimo 2 sellos').max(20, 'Máximo 20 sellos'),
   push_notify_threshold: z.coerce.number().int().min(1).max(5).default(1),
-  stamp_icon: z.string().min(1, 'Selecciona un ícono'),
+  stamp_icon: z.string().min(1, 'Selecciona un ícono').refine(isValidStampIconValue, 'Ícono inválido'),
   bg_type: z.enum(['solid', 'image']),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Color inválido'),
   style: z.enum(['clean', 'modern', 'luxury', 'editorial', 'minimal']).default('clean'),

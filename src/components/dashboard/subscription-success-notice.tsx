@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { CheckCircle2, Loader2, X } from 'lucide-react'
+import { CheckCircle2, Loader2, X } from '@/components/ui/icons'
 
 type Phase = 'hidden' | 'activating' | 'done' | 'slow'
 

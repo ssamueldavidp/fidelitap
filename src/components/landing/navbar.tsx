@@ -13,7 +13,7 @@ export function Navbar() {
     <nav className="lp-nav" aria-label="Principal">
       <div className="lp-nav-in">
         <Link href="/" className="lp-logo" aria-label="Fidelitap, inicio">
-          <Image src="/fidelitap-logo.png" alt="Fidelitap" width={106} height={46} priority />
+          <Image src="/brand/fidelitap-logo.svg" alt="Fidelitap" width={128} height={37} priority unoptimized />
         </Link>
 
         <div className="lp-links">

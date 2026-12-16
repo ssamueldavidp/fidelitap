@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/auth_ui.dart';
@@ -23,7 +24,7 @@ class CustomerEntryScreen extends StatelessWidget {
       subtitle: 'Si un negocio ya te dio su QR, escanéalo para activar tu tarjeta. Si no, crea tu cuenta y agrega una más adelante.',
       children: [
         _OptionTile(
-          icon: Icons.qr_code_scanner_rounded,
+          icon: Ph.scan,
           tone: c.brand,
           soft: c.brandSoft,
           title: 'Sí, escanearlo',
@@ -32,7 +33,7 @@ class CustomerEntryScreen extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         _OptionTile(
-          icon: Icons.person_add_alt_1_rounded,
+          icon: Ph.userPlus,
           tone: c.lilac,
           soft: c.lilacSoft,
           title: 'No, quiero registrarme',
@@ -82,7 +83,7 @@ class _OptionTile extends StatelessWidget {
             Text(subtitle, style: TextStyle(fontSize: 13, color: c.textMuted, height: 1.3)),
           ]),
         ),
-        Icon(Icons.chevron_right_rounded, color: c.textMuted),
+        Icon(Ph.caretRight, color: c.textMuted),
       ]),
     );
   }

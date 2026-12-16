@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/supabase_client.dart';
 import '../core/auth_error.dart';
@@ -58,7 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
           autofillHints: const [AutofillHints.email],
           decoration: const InputDecoration(
             hintText: 'Correo electrónico',
-            prefixIcon: Icon(Icons.email_outlined),
+            prefixIcon: Icon(Ph.envelopeSimple),
           ),
         ),
         const SizedBox(height: 14),
@@ -69,10 +70,10 @@ class _LoginScreenState extends State<LoginScreen> {
           onSubmitted: (_) => _loading ? null : _login(),
           decoration: InputDecoration(
             hintText: 'Contraseña',
-            prefixIcon: const Icon(Icons.lock_outline_rounded),
+            prefixIcon: const Icon(Ph.lock),
             suffixIcon: IconButton(
               tooltip: _obscure ? 'Mostrar contraseña' : 'Ocultar contraseña',
-              icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+              icon: Icon(_obscure ? Ph.eyeSlash : Ph.eye),
               onPressed: () => setState(() => _obscure = !_obscure),
             ),
           ),
@@ -101,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(shape: BoxShape.circle, color: c.coralSoft),
-              child: Icon(Icons.storefront_outlined, color: c.coral),
+              child: Icon(Ph.storefront, color: c.coral),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -114,7 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ]),
             ),
-            Icon(Icons.open_in_new_rounded, color: c.textMuted, size: 18),
+            Icon(Ph.arrowSquareOut, color: c.textMuted, size: 18),
           ]),
         ),
       ],

@@ -2,6 +2,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { StampIcon } from './stamp-icon'
 
 export type CardStyle = 'clean' | 'modern' | 'luxury' | 'editorial' | 'minimal'
 
@@ -32,7 +33,7 @@ function hexToRgb(hex: string): string {
 
 function LogoImage({ src, fallback, isSm }: { src: string; fallback: string; isSm: boolean }) {
   const [failed, setFailed] = useState(false)
-  if (failed) return <span className={isSm ? 'text-xl' : 'text-3xl'}>{fallback}</span>
+  if (failed) return <StampIcon value={fallback} size={isSm ? 20 : 30} color="#fff" />
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt="" className="w-full h-full object-cover" onError={() => setFailed(true)} />
@@ -259,7 +260,7 @@ export function WalletPreview({
         >
           {logoUrl
             ? <LogoImage src={logoUrl} fallback={stampIcon} isSm={isSm} />
-            : <span className={isSm ? 'text-xl' : 'text-3xl'}>{stampIcon}</span>
+            : <StampIcon value={stampIcon} size={isSm ? 20 : 30} color="#fff" />
           }
         </div>
       </div>
@@ -280,7 +281,9 @@ export function WalletPreview({
                     : { background: vis.stampEmptyBg, border: vis.stampEmptyBorder, opacity: 0.45, filter: 'grayscale(1)' }
                 }
               >
-                {active ? stampIcon : (isSm ? '' : stampIcon)}
+                {active
+                  ? <StampIcon value={stampIcon} size={isSm ? 11 : 22} color="#fff" />
+                  : (isSm ? null : <StampIcon value={stampIcon} size={20} color={vis.subtleColor} />)}
               </div>
             )
           })}

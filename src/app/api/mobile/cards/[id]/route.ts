@@ -1,4 +1,5 @@
 import { isOptionalTrustedStorageUrl } from '@/lib/trusted-url'
+import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { NextRequest, NextResponse } from 'next/server'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -98,7 +99,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   // Merge design_config — only override keys that were explicitly provided
   const designUpdate: Record<string, Json | undefined> = { ...existingConfig }
-  if (stamp_icon !== undefined) designUpdate.stamp_icon = stamp_icon as Json
+  if (stamp_icon !== undefined) {
+    if (!isValidStampIconValue(stamp_icon)) return NextResponse.json({ error: 'Ícono inválido' }, { status: 400 })
+    designUpdate.stamp_icon = stamp_icon as Json
+  }
   if (color !== undefined) designUpdate.color = color as Json
   if (style !== undefined) designUpdate.style = style as Json
   if (bg_mode !== undefined) designUpdate.bg_mode = bg_mode as Json

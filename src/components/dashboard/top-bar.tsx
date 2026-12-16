@@ -13,7 +13,7 @@ export function TopBar({ businessName, userEmail }: TopBarProps) {
       <div className="flex items-center gap-3">
         <ThemeToggle />
         <div className="flex items-center gap-2.5 rounded-full border border-border bg-muted py-1.5 pl-1.5 pr-4">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#34D399] to-[#0A9F5B] font-display font-bold text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#34D399] to-[#087A47] font-display font-bold text-white">
             {businessName.trim().charAt(0).toUpperCase() || 'F'}
           </span>
           <span className="max-w-[160px] truncate text-sm font-bold">{businessName}</span>

@@ -17,7 +17,7 @@ import {
   ScanLine,
   Check,
   Sparkles,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 
 const card = 'rounded-[28px] border border-border bg-card shadow-card'
 const rise = 'animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both'
@@ -163,7 +163,7 @@ export default async function DashboardPage() {
           </Link>
           <Link
             href="/scanner"
-            className="inline-flex h-[52px] items-center gap-2 rounded-full bg-gradient-to-br from-[#0A9F5B] to-[#087A47] px-6 text-[15px] font-extrabold text-white shadow-[0_12px_26px_rgba(10,159,91,0.4)] transition-transform hover:-translate-y-0.5"
+            className="inline-flex h-[52px] items-center gap-2 rounded-full bg-[#087A47] hover:bg-[#07643A] px-6 text-[15px] font-extrabold text-white shadow-[0_12px_26px_rgba(8,122,71,0.4)] transition-transform hover:-translate-y-0.5"
           >
             <ScanLine size={18} strokeWidth={2.2} /> Escanear QR
           </Link>
@@ -305,7 +305,7 @@ export default async function DashboardPage() {
                   <div
                     className={`w-full max-w-[56px] origin-bottom rounded-t-2xl rounded-b-lg bar-grow ${
                       d.isToday
-                        ? 'bg-gradient-to-b from-[#34D399] to-[#0A9F5B]'
+                        ? 'bg-gradient-to-b from-[#34D399] to-[#087A47]'
                         : d.count === 0
                           ? 'bg-border'
                           : 'bg-accent'

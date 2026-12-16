@@ -76,7 +76,7 @@ export async function GET(
     const posterData = {
       businessName: biz.name,
       cardName: card.name,
-      stampIcon: (card.design_config?.stamp_icon as string) ?? "⭐",
+      stampIcon: (card.design_config?.stamp_icon as string) ?? "ph:star",
       rewardText: card.poster_reward_text ?? '',
       stampsRequired: card.stamps_required,
       qrDataUrl,

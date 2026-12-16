@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/app_colors.dart';
 import '../core/env.dart';
@@ -36,7 +37,7 @@ class AccountLegalSection extends StatelessWidget {
             context: context,
             builder: (_) => _DeleteAccountDialog(isOwner: isOwner),
           ),
-          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+          icon: const Icon(Ph.trash, size: 18, color: Colors.redAccent),
           label: Text(
             isOwner ? 'Eliminar cuenta del negocio' : 'Eliminar mi cuenta',
             style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600),

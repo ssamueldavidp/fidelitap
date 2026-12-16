@@ -80,6 +80,15 @@ flutter:
     - assets/images/
     - assets/wallet/
 
+  # Íconos de línea Phosphor (MIT), ver lib/core/ph_icons.dart.
+  fonts:
+    - family: PhosphorLight
+      fonts:
+        - asset: assets/fonts/Phosphor-Light.ttf
+    - family: PhosphorBold
+      fonts:
+        - asset: assets/fonts/Phosphor-Bold.ttf
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
@@ -116,18 +125,18 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: "assets/brand/icon.png"
-  adaptive_icon_background: "#0A9F5B"
+  adaptive_icon_background: "#087A47"
   adaptive_icon_foreground: "assets/brand/icon_foreground.png"
   web:
     generate: true
     image_path: "assets/brand/icon.png"
-    background_color: "#0A9F5B"
-    theme_color: "#0A9F5B"
+    background_color: "#087A47"
+    theme_color: "#087A47"
 
 flutter_native_splash:
-  color: "#0A9F5B"
+  color: "#087A47"
   image: assets/brand/splash.png
   android_12:
-    color: "#0A9F5B"
+    color: "#087A47"
     image: assets/brand/splash.png
   web: false

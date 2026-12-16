@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
@@ -81,7 +82,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         Row(children: [
                           Expanded(
                             child: _KpiTile(
-                              icon: Icons.people_outline_rounded,
+                              icon: Ph.users,
                               value: '${m?['activos'] ?? 0}',
                               label: 'Clientes activos',
                               fg: c.sky,
@@ -91,7 +92,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _KpiTile(
-                              icon: Icons.card_giftcard_rounded,
+                              icon: Ph.gift,
                               value: '${m?['canjes_totales'] ?? 0}',
                               label: 'Premios canjeados',
                               fg: c.sun,
@@ -101,7 +102,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ]),
                         const SizedBox(height: 12),
                         _KpiTile(
-                          icon: Icons.trending_up_rounded,
+                          icon: Ph.trendUp,
                           value: '${m?['retencion_pct'] ?? 0}%',
                           label: 'Clientes que regresan en 30 días',
                           fg: c.lilac,
@@ -109,27 +110,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           wide: true,
                         ),
                         const SizedBox(height: 28),
-                        const SectionHeader('Accesos rápidos'),
-                        const SizedBox(height: 14),
                         SizedBox(
-                          height: 108,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            clipBehavior: Clip.none,
-                            children: [
-                              _QuickAction(icon: Icons.qr_code_scanner_rounded, label: 'Dar sello', fg: c.onBrand, solid: c.brand, soft: c.brandSoft, onTap: () => widget.onOpenTab?.call(2)),
-                              _QuickAction(icon: Icons.add_card_rounded, label: 'Nueva tarjeta', fg: Colors.white, solid: c.sun, soft: c.sunSoft, onTap: () => widget.onOpenTab?.call(1)),
-                              _QuickAction(
-                                icon: Icons.campaign_outlined,
+                          height: 58,
+                          child: ElevatedButton.icon(
+                            onPressed: () => widget.onOpenTab?.call(2),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: c.textPrimary,
+                              foregroundColor: c.bg,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                              textStyle: displayStyle(size: 18, color: c.bg),
+                            ),
+                            icon: const Icon(Ph.scan, color: Color(0xFF34D399)),
+                            label: const Text('Dar sello'),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 100,
+                          child: Row(children: [
+                            Expanded(child: _QuickAction(icon: Ph.plusCircle, label: 'Nueva tarjeta', fg: c.textPrimary, solid: c.surface, soft: c.surface, onTap: () => widget.onOpenTab?.call(1))),
+                            Expanded(
+                              child: _QuickAction(
+                                icon: Ph.megaphone,
                                 label: 'Notificar',
-                                fg: Colors.white,
-                                solid: c.coral,
-                                soft: c.coralSoft,
+                                fg: c.textPrimary,
+                                solid: c.surface,
+                                soft: c.surface,
                                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampaignsScreen())),
                               ),
-                              _QuickAction(icon: Icons.qr_code_2_rounded, label: 'Cartel QR', fg: Colors.white, solid: c.lilac, soft: c.lilacSoft, onTap: () => widget.onOpenTab?.call(1)),
-                            ],
-                          ),
+                            ),
+                            Expanded(child: _QuickAction(icon: Ph.qrCode, label: 'Cartel QR', fg: c.textPrimary, solid: c.surface, soft: c.surface, onTap: () => widget.onOpenTab?.call(1), last: true)),
+                          ]),
                         ),
                         const SizedBox(height: 28),
                         SectionHeader('Actividad reciente', action: 'Ver clientes', onAction: () => widget.onOpenTab?.call(3)),
@@ -141,7 +152,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 width: 48,
                                 height: 48,
                                 decoration: BoxDecoration(shape: BoxShape.circle, color: c.brandSoft),
-                                child: Icon(Icons.auto_awesome_rounded, color: c.brand),
+                                child: Icon(Ph.sparkle, color: c.brand),
                               ),
                               const SizedBox(height: 12),
                               Text('Aún no hay actividad', style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: 15)),
@@ -178,7 +189,7 @@ class _Header extends StatelessWidget {
         alignment: Alignment.center,
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(colors: [Color(0xFF34D399), Color(0xFF0A9F5B)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          gradient: LinearGradient(colors: [Color(0xFF34D399), Color(0xFF087A47)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         ),
         child: Text(name.isEmpty ? 'F' : name.characters.first.toUpperCase(), style: displayStyle(size: 20, color: Colors.white)),
       ),
@@ -197,7 +208,7 @@ class _Header extends StatelessWidget {
           onTap: onNotifications,
           child: Tooltip(
             message: 'Notificaciones a tus clientes',
-            child: SizedBox(width: 48, height: 48, child: Icon(Icons.notifications_none_rounded, color: c.textPrimary, size: 24)),
+            child: SizedBox(width: 48, height: 48, child: Icon(Ph.bell, color: c.textPrimary, size: 24)),
           ),
         ),
       ),
@@ -264,8 +275,8 @@ class _KpiTile extends StatelessWidget {
     final iconBox = Container(
       width: 40,
       height: 40,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-      child: Icon(icon, color: fg, size: 22),
+      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.border, width: 1.2)),
+      child: Icon(icon, color: c.textPrimary, size: 21),
     );
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -289,7 +300,8 @@ class _KpiTile extends StatelessWidget {
 }
 
 class _QuickAction extends StatelessWidget {
-  const _QuickAction({required this.icon, required this.label, required this.fg, required this.solid, required this.soft, required this.onTap});
+  const _QuickAction({required this.icon, required this.label, required this.fg, required this.solid, required this.soft, required this.onTap, this.last = false});
+  final bool last;
   final IconData icon;
   final String label;
   final Color fg;
@@ -301,21 +313,21 @@ class _QuickAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(right: 12),
+      padding: EdgeInsets.only(right: last ? 0 : 10),
       child: Material(
-        color: soft,
-        borderRadius: BorderRadius.circular(22),
+        color: c.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: c.border)),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           child: SizedBox(
-            width: 112,
+            width: double.infinity,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: solid),
-                child: Icon(icon, color: fg, size: 22),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.border, width: 1.2)),
+                child: Icon(icon, color: c.textPrimary, size: 22),
               ),
               const SizedBox(height: 10),
               Text(label, style: TextStyle(color: c.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
@@ -377,7 +389,7 @@ class _ErrorState extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.cloud_off_rounded, size: 44, color: c.textMuted),
+          Icon(Ph.cloudSlash, size: 44, color: c.textMuted),
           const SizedBox(height: 12),
           Text('No se pudo cargar tu resumen', style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
           const SizedBox(height: 16),

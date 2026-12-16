@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:geolocator/geolocator.dart';
 import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
@@ -6,6 +7,7 @@ import '../core/theme.dart';
 import '../shared/ui.dart';
 import '../core/business_categories.dart';
 import '../shared/wallet_preview_card.dart';
+import '../shared/stamp_icons.dart';
 import '../auth/activate_card_screen.dart';
 
 /// Tiendas cercanas — a Pro+ perk for businesses (see
@@ -131,7 +133,7 @@ class _StoresScreenState extends State<StoresScreen> {
                 Navigator.of(context).pop();
                 _useCurrentLocation();
               },
-              icon: const Icon(Icons.my_location),
+              icon: const Icon(Ph.crosshair),
               label: const Text('Usar mi ubicación actual'),
             ),
             const SizedBox(height: 16),
@@ -146,7 +148,7 @@ class _StoresScreenState extends State<StoresScreen> {
               controller: _cityController,
               decoration: const InputDecoration(
                 hintText: 'Buscar por ciudad o dirección',
-                prefixIcon: Icon(Icons.location_city_outlined),
+                prefixIcon: Icon(Ph.buildings),
               ),
               onSubmitted: _searchCity,
             ),
@@ -198,7 +200,7 @@ class _StoresScreenState extends State<StoresScreen> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(shape: BoxShape.circle, color: colors.brandSoft),
-                      child: Icon(Icons.location_on_rounded, color: colors.brand, size: 22),
+                      child: Icon(Ph.mapPin, color: colors.brand, size: 22),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -211,7 +213,7 @@ class _StoresScreenState extends State<StoresScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: displayStyle(size: 18, color: colors.textPrimary)),
                           ),
-                          Icon(Icons.keyboard_arrow_down_rounded, color: colors.textPrimary, size: 20),
+                          Icon(Ph.caretDown, color: colors.textPrimary, size: 20),
                         ]),
                       ]),
                     ),
@@ -228,7 +230,7 @@ class _StoresScreenState extends State<StoresScreen> {
                   side: BorderSide(color: colors.border),
                   minimumSize: const Size(48, 48),
                 ),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(Ph.arrowClockwise),
               ),
             ]),
           ),
@@ -244,7 +246,7 @@ class _StoresScreenState extends State<StoresScreen> {
                 boxShadow: colors.shadow,
               ),
               child: Row(children: [
-                Icon(Icons.search_rounded, color: colors.textMuted),
+                Icon(Ph.magnifyingGlass, color: colors.textMuted),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
@@ -300,7 +302,7 @@ class _StoresScreenState extends State<StoresScreen> {
                                   width: 64,
                                   height: 64,
                                   decoration: BoxDecoration(shape: BoxShape.circle, color: colors.brandSoft),
-                                  child: Icon(Icons.storefront_outlined, size: 30, color: colors.brand),
+                                  child: Icon(Ph.storefront, size: 30, color: colors.brand),
                                 ),
                                 const SizedBox(height: 14),
                                 Text('No hay tiendas por aquí todavía',
@@ -373,12 +375,12 @@ class _StoreTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final accent = hexToColor(store.designConfig['color'] as String? ?? '#0A9F5B');
+    final accent = hexToColor(store.designConfig['color'] as String? ?? '#087A47');
     final darker = Color.lerp(accent, Colors.black, 0.35)!;
     final expiresAt = store.expiresAt != null ? DateTime.tryParse(store.expiresAt!) : null;
     final daysLeft = expiresAt?.difference(DateTime.now()).inDays;
     final isUrgent = daysLeft != null && daysLeft <= 7;
-    final icon = store.designConfig['stamp_icon'] as String? ?? '🏪';
+    final icon = store.designConfig['stamp_icon'] as String? ?? 'ph:shopping-bag';
     final total = store.stampsRequired.clamp(1, 8);
 
     return AppCard(
@@ -449,7 +451,7 @@ class _StoreTile extends StatelessWidget {
                     gradient: LinearGradient(colors: [accent, darker]),
                     border: Border.all(color: colors.surface, width: 4),
                   ),
-                  child: Text(icon, style: const TextStyle(fontSize: 22)),
+                  child: StampIcon(icon, size: 24, color: Colors.white),
                 ),
               ),
               const SizedBox(width: 14),

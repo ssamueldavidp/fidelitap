@@ -10,7 +10,7 @@ import {
   Image,
   Megaphone,
   Settings,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
@@ -42,7 +42,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
             className={cn(
               'flex items-center gap-3 px-4 py-3 rounded-2xl text-[15px] font-semibold transition-colors',
               isActive
-                ? 'bg-gradient-to-br from-[#0A9F5B] to-[#087A47] text-white shadow-[0_10px_22px_rgba(10,159,91,0.35)]'
+                ? 'bg-[#087A47] hover:bg-[#07643A] text-white shadow-[0_10px_22px_rgba(8,122,71,0.35)]'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
             )}
           >

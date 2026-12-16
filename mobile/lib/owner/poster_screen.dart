@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../data/mobile_api_client.dart';
@@ -135,7 +136,7 @@ class _PosterScreenState extends State<PosterScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Plantilla / Cartel')),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF0A9F5B)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF087A47)))
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
@@ -176,8 +177,8 @@ class _PosterScreenState extends State<PosterScreen> {
                     child: OutlinedButton(
                       onPressed: () => setState(() => _bgType = 'color'),
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: _bgType == 'color' ? const Color(0xFF0A9F5B) : colors.border),
-                        foregroundColor: _bgType == 'color' ? const Color(0xFF0A9F5B) : colors.textMuted,
+                        side: BorderSide(color: _bgType == 'color' ? const Color(0xFF087A47) : colors.border),
+                        foregroundColor: _bgType == 'color' ? const Color(0xFF087A47) : colors.textMuted,
                       ),
                       child: const Text('Color'),
                     ),
@@ -187,8 +188,8 @@ class _PosterScreenState extends State<PosterScreen> {
                     child: OutlinedButton(
                       onPressed: () => setState(() => _bgType = 'photo'),
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: _bgType == 'photo' ? const Color(0xFF0A9F5B) : colors.border),
-                        foregroundColor: _bgType == 'photo' ? const Color(0xFF0A9F5B) : colors.textMuted,
+                        side: BorderSide(color: _bgType == 'photo' ? const Color(0xFF087A47) : colors.border),
+                        foregroundColor: _bgType == 'photo' ? const Color(0xFF087A47) : colors.textMuted,
                       ),
                       child: const Text('Foto'),
                     ),
@@ -235,7 +236,7 @@ class _PosterScreenState extends State<PosterScreen> {
                           : _bgImageUrl == null
                               ? Center(
                                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                    Icon(Icons.upload_outlined, color: colors.textMuted),
+                                    Icon(Ph.uploadSimple, color: colors.textMuted),
                                     const SizedBox(height: 4),
                                     Text('Subir foto de fondo', style: TextStyle(color: colors.textMuted, fontSize: 13)),
                                   ]),
@@ -251,8 +252,8 @@ class _PosterScreenState extends State<PosterScreen> {
                     child: OutlinedButton(
                       onPressed: () => setState(() => _orientation = 'vertical'),
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: _orientation == 'vertical' ? const Color(0xFF0A9F5B) : colors.border),
-                        foregroundColor: _orientation == 'vertical' ? const Color(0xFF0A9F5B) : colors.textMuted,
+                        side: BorderSide(color: _orientation == 'vertical' ? const Color(0xFF087A47) : colors.border),
+                        foregroundColor: _orientation == 'vertical' ? const Color(0xFF087A47) : colors.textMuted,
                       ),
                       child: const Text('Vertical'),
                     ),
@@ -262,8 +263,8 @@ class _PosterScreenState extends State<PosterScreen> {
                     child: OutlinedButton(
                       onPressed: () => setState(() => _orientation = 'horizontal'),
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: _orientation == 'horizontal' ? const Color(0xFF0A9F5B) : colors.border),
-                        foregroundColor: _orientation == 'horizontal' ? const Color(0xFF0A9F5B) : colors.textMuted,
+                        side: BorderSide(color: _orientation == 'horizontal' ? const Color(0xFF087A47) : colors.border),
+                        foregroundColor: _orientation == 'horizontal' ? const Color(0xFF087A47) : colors.textMuted,
                       ),
                       child: const Text('Horizontal'),
                     ),
@@ -285,7 +286,7 @@ class _PosterScreenState extends State<PosterScreen> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: _generating ? null : () => _download('png'),
-                    icon: const Icon(Icons.image_outlined),
+                    icon: const Icon(Ph.image),
                     label: _generating
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Text('Descargar PNG'),
@@ -296,7 +297,7 @@ class _PosterScreenState extends State<PosterScreen> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: _generating ? null : () => _download('pdf'),
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    icon: const Icon(Ph.filePdf),
                     label: const Text('Descargar PDF'),
                   ),
                 ),

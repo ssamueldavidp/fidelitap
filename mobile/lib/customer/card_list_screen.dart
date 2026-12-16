@@ -3,13 +3,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../data/mobile_api_client.dart';
-import '../core/supabase_client.dart';
 import '../core/notification_service.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/wallet_preview_card.dart';
+import '../shared/stamp_icons.dart';
 
 class CardListScreen extends StatefulWidget {
   const CardListScreen({super.key});
@@ -61,11 +62,6 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
       if (!mounted || silent) return; // un fallo de red en el refresco silencioso no pisa lo que ya se ve
       setState(() { _error = e.toString(); _loading = false; });
     }
-  }
-
-  Future<void> _logout() async {
-    await supabase.auth.signOut();
-    if (mounted) Navigator.of(context).pushReplacementNamed('/');
   }
 
   Future<void> _addToWallet(String customerCardId, String cardName, {required bool apple}) async {
@@ -156,12 +152,12 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                         ),
                       ),
                       Row(children: [
-                        if (done) const Text('✅ ', style: TextStyle(fontSize: 10)),
+                        if (done) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Ph.checkCircle, size: 12, color: Color(0xFF087A47))),
                         Text(
                           rewardLabel,
                           style: TextStyle(
                             fontSize: 11,
-                            color: done ? const Color(0xFF0A9F5B) : barColor,
+                            color: done ? const Color(0xFF087A47) : barColor,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -175,7 +171,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                       value: progress,
                       backgroundColor: Colors.white.withValues(alpha: 0.08),
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        done ? const Color(0xFF0A9F5B) : barColor,
+                        done ? const Color(0xFF087A47) : barColor,
                       ),
                       minHeight: 4,
                     ),
@@ -190,6 +186,237 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
   }
 
   @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _rev.value++;
+  }
+
+  final _rev = ValueNotifier<int>(0);
+  String _filter = 'all';
+
+  static bool _hasReward(Map<String, dynamic> c) {
+    final st = c['status'] as String? ?? 'active';
+    return st == 'ready_to_claim';
+  }
+
+  static bool _expiresSoon(Map<String, dynamic> c) {
+    final lc = c['loyalty_cards'] as Map<String, dynamic>? ?? {};
+    final exp = DateTime.tryParse(lc['expires_at'] as String? ?? '');
+    return exp != null && exp.difference(DateTime.now()).inDays <= 30;
+  }
+
+  List<dynamic> get _visible => switch (_filter) {
+        'reward' => _cards.where((c) => _hasReward(c as Map<String, dynamic>)).toList(),
+        'soon' => _cards.where((c) => _expiresSoon(c as Map<String, dynamic>)).toList(),
+        _ => _cards,
+      };
+
+  Widget _filters() {
+    final c = context.colors;
+    final rewards = _cards.where((x) => _hasReward(x as Map<String, dynamic>)).length;
+    final soon = _cards.where((x) => _expiresSoon(x as Map<String, dynamic>)).length;
+    final items = [
+      ('all', 'Todas · ${_cards.length}'),
+      ('reward', 'Con premio · $rewards'),
+      ('soon', soon > 0 ? 'Por vencer · $soon' : 'Por vencer'),
+    ];
+    return SizedBox(
+      height: 50,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        children: [
+          for (final it in items)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onTap: () => setState(() => _filter = it.$1),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _filter == it.$1 ? c.brand : c.surface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: _filter == it.$1 ? c.brand : c.border),
+                  ),
+                  child: Text(it.$2,
+                      style: TextStyle(
+                          color: _filter == it.$1 ? c.onBrand : c.textSecondary, fontWeight: FontWeight.w700, fontSize: 13)),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Tarjeta compacta de la lista (como un pase en Wallet); al tocarla abre el detalle.
+  Widget _compactCard(Map<String, dynamic> card) {
+    final lc = card['loyalty_cards'] as Map<String, dynamic>? ?? {};
+    final biz = lc['businesses'] as Map<String, dynamic>? ?? {};
+    final design = lc['design_config'] as Map<String, dynamic>? ?? {};
+    final current = card['current_stamps'] as int? ?? 0;
+    final total = (lc['stamps_required'] as int? ?? 1).clamp(1, 50);
+    final color = hexToColor(design['color'] as String? ?? '#087A47');
+    final reward = _hasReward(card);
+    final icon = design['stamp_icon'] as String? ?? 'ph:star';
+    final bizName = biz['name'] as String? ?? '';
+    final logo = design['logo_url'] as String?;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        GestureDetector(
+          onTap: () => _openDetail(card['id'] as String),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 8))],
+            ),
+            child: Stack(children: [
+              Positioned(
+                right: -40,
+                top: -50,
+                child: Container(
+                  width: 150,
+                  height: 150,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.10)),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      clipBehavior: Clip.antiAlias,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: (logo != null && logo.isNotEmpty)
+                          ? Image.network(logo, fit: BoxFit.cover, width: 40, height: 40,
+                              errorBuilder: (_, _, _) => StampIcon(icon, size: 22, color: Colors.white))
+                          : StampIcon(icon, size: 22, color: Colors.white),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(bizName, maxLines: 1, overflow: TextOverflow.ellipsis, style: displayStyle(size: 17, color: Colors.white)),
+                        const SizedBox(height: 2),
+                        Text(lc['benefit_description'] as String? ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13)),
+                      ]),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: reward ? 0.95 : 0.22),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(reward ? '¡PREMIO!' : '$current/$total',
+                          style: TextStyle(color: reward ? color : Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                    ),
+                  ]),
+                  const SizedBox(height: 22),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (var i = 0; i < total; i++)
+                      Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i < current ? Colors.white : Colors.transparent,
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.5),
+                        ),
+                      ),
+                  ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+        if (reward)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(14)),
+            child: const Row(children: [
+              Icon(Ph.gift, size: 18, color: Color(0xFF92400E)),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text('Ve al negocio a reclamar tu premio',
+                    style: TextStyle(color: Color(0xFF92400E), fontWeight: FontWeight.w600, fontSize: 13)),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+
+  void _openDetail(String cardId) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ValueListenableBuilder<int>(
+        valueListenable: _rev,
+        builder: (ctx, _, _) {
+          final card = _cards.cast<Map<String, dynamic>>().firstWhere((c) => c['id'] == cardId, orElse: () => const {});
+          if (card.isEmpty) return const Scaffold();
+          final lc = card['loyalty_cards'] as Map<String, dynamic>? ?? {};
+          final biz = lc['businesses'] as Map<String, dynamic>? ?? {};
+          final design = lc['design_config'] as Map<String, dynamic>? ?? {};
+          final current = card['current_stamps'] as int? ?? 0;
+          final total = lc['stamps_required'] as int? ?? 1;
+          final c = ctx.colors;
+          final left = (total - current).clamp(0, total);
+          return Scaffold(
+            appBar: AppBar(title: Text(biz['name'] as String? ?? 'Tarjeta')),
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              children: [
+                WalletPreviewCard(
+                  businessName: biz['name'] as String? ?? '',
+                  name: lc['name'] as String? ?? '',
+                  benefitDescription: lc['benefit_description'] as String? ?? '',
+                  stampsRequired: total,
+                  stampIcon: design['stamp_icon'] as String? ?? 'ph:star',
+                  color: hexToColor(design['color'] as String? ?? '#087A47'),
+                  cardStyle: cardStyleFromString(design['style'] as String?),
+                  bgMode: design['bg_mode'] as String? ?? 'light',
+                  bgType: design['bg_type'] as String? ?? 'solid',
+                  bgImageUrl: design['bg_image_url'] as String?,
+                  logoUrl: design['logo_url'] as String?,
+                  filledStamps: current,
+                ),
+                _buildRewardProgress(lc, design, current),
+                const SizedBox(height: 16),
+                Text(
+                  _hasReward(card)
+                      ? 'Completaste la tarjeta. Muestra tu código en el negocio para reclamar el premio.'
+                      : 'Te falta${left == 1 ? '' : 'n'} $left sello${left == 1 ? '' : 's'} para ${lc['benefit_description'] ?? 'tu premio'}.',
+                  style: TextStyle(color: c.textSecondary, fontSize: 14, height: 1.4),
+                ),
+                const SizedBox(height: 18),
+                _WalletButton(
+                  loading: _walletLoading.contains(cardId),
+                  onApple: () => _addToWallet(cardId, lc['name'] as String? ?? 'Tarjeta', apple: true),
+                  onGoogle: () => _addToWallet(cardId, lc['name'] as String? ?? 'Tarjeta', apple: false),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ));
+  }
+
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Scaffold(
@@ -200,15 +427,19 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
             padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
             child: Row(children: [
               Expanded(child: Text('Mis tarjetas', style: displayStyle(size: 28, color: colors.textPrimary))),
-              IconButton(onPressed: _load, tooltip: 'Actualizar', icon: Icon(Icons.refresh_rounded, color: colors.textPrimary)),
-              IconButton(
-                onPressed: () => Navigator.of(context).pushNamed('/auth/claim'),
-                tooltip: 'Agregar tarjeta',
-                icon: Icon(Icons.add_circle_outline_rounded, color: colors.textPrimary),
+              SizedBox(
+                height: 42,
+                child: ElevatedButton.icon(
+                  onPressed: () => Navigator.of(context).pushNamed('/auth/claim'),
+                  style: ElevatedButton.styleFrom(minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  icon: const Icon(Ph.plus, size: 18),
+                  label: const Text('Agregar', style: TextStyle(fontSize: 14)),
+                ),
               ),
-              IconButton(onPressed: _logout, tooltip: 'Cerrar sesión', icon: Icon(Icons.logout_rounded, color: colors.textPrimary)),
+              const SizedBox(width: 8),
             ]),
           ),
+          if (!_loading && _error == null && _cards.isNotEmpty) _filters(),
           Expanded(child: _content()),
         ]),
       ),
@@ -219,12 +450,12 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF0A9F5B)))
+          ? const Center(child: CircularProgressIndicator(color: Color(0xFF087A47)))
           : _error != null
               ? Center(child: Text('Error: $_error'))
               : RefreshIndicator(
                   onRefresh: _load,
-                  color: const Color(0xFF0A9F5B),
+                  color: const Color(0xFF087A47),
                   child: _cards.isEmpty
                       ? ListView(
                           padding: const EdgeInsets.fromLTRB(28, 56, 28, 120),
@@ -234,7 +465,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                                 width: 96,
                                 height: 96,
                                 decoration: BoxDecoration(shape: BoxShape.circle, color: context.colors.brandSoft),
-                                child: Icon(Icons.credit_card_rounded, size: 44, color: context.colors.brand),
+                                child: Icon(Ph.cardholder, size: 44, color: context.colors.brand),
                               ),
                             ),
                             const SizedBox(height: 24),
@@ -248,92 +479,15 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                             const SizedBox(height: 28),
                             ElevatedButton.icon(
                               onPressed: () => Navigator.of(context).pushNamed('/auth/claim'),
-                              icon: const Icon(Icons.qr_code_scanner_rounded),
+                              icon: const Icon(Ph.scan),
                               label: const Text('Escanear QR de un negocio'),
                             ),
                           ],
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-                          itemCount: _cards.length,
-                          itemBuilder: (ctx, i) {
-                            final card = _cards[i] as Map<String, dynamic>;
-                            final cardId = card['id'] as String;
-                            final lc =
-                                card['loyalty_cards'] as Map<String, dynamic>? ?? {};
-                            final biz =
-                                lc['businesses'] as Map<String, dynamic>? ?? {};
-                            final design =
-                                lc['design_config'] as Map<String, dynamic>? ?? {};
-                            final currentStamps = card['current_stamps'] as int? ?? 0;
-
-                            final cardColor = hexToColor(design['color'] as String? ?? '#00C896');
-                            final isWalletLoading = _walletLoading.contains(cardId);
-                            final status = card['status'] as String? ?? 'active';
-                            final isComplete = status == 'ready_to_claim' || status == 'claimed';
-
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Stack(
-                                  children: [
-                                    Container(
-                                      decoration: isComplete
-                                          ? BoxDecoration(
-                                              borderRadius: BorderRadius.circular(22),
-                                              border: Border.all(color: const Color(0xFFFBBF24), width: 2),
-                                            )
-                                          : null,
-                                      padding: isComplete ? const EdgeInsets.all(2) : EdgeInsets.zero,
-                                      child: WalletPreviewCard(
-                                        businessName: biz['name'] as String? ?? '',
-                                        name: lc['name'] as String? ?? '',
-                                        benefitDescription:
-                                            lc['benefit_description'] as String? ?? '',
-                                        stampsRequired: lc['stamps_required'] as int? ?? 1,
-                                        stampIcon: design['stamp_icon'] as String? ?? '⭐',
-                                        color: cardColor,
-                                        cardStyle: cardStyleFromString(design['style'] as String?),
-                                        bgMode: design['bg_mode'] as String? ?? 'light',
-                                        bgType: design['bg_type'] as String? ?? 'solid',
-                                        bgImageUrl: design['bg_image_url'] as String?,
-                                        logoUrl: design['logo_url'] as String?,
-                                        filledStamps: currentStamps,
-                                      ),
-                                    ),
-                                    if (isComplete)
-                                      Positioned(
-                                        top: 10,
-                                        right: 10,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFBBF24),
-                                            borderRadius: BorderRadius.circular(20),
-                                          ),
-                                          child: const Text('¡PREMIO!',
-                                              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                if (status == 'ready_to_claim')
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: Text('¡Ve al negocio a reclamar tu premio! 🎉',
-                                        style: const TextStyle(color: Color(0xFFFBBF24), fontSize: 13, fontWeight: FontWeight.w600)),
-                                  ),
-                                _buildRewardProgress(lc, design, currentStamps),
-                                const SizedBox(height: 10),
-                                _WalletButton(
-                                  loading: isWalletLoading,
-                                  onApple: () => _addToWallet(cardId, lc['name'] as String? ?? 'Tarjeta', apple: true),
-                                  onGoogle: () => _addToWallet(cardId, lc['name'] as String? ?? 'Tarjeta', apple: false),
-                                ),
-                                const SizedBox(height: 24),
-                              ],
-                            );
-                          },
+                          itemCount: _visible.length,
+                          itemBuilder: (ctx, i) => _compactCard(_visible[i] as Map<String, dynamic>),
                         ),
                 ),
     );
@@ -412,7 +566,7 @@ class _AppleBadge extends StatelessWidget {
             height: 52,
             decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(999)),
             child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.wallet, color: Colors.white, size: 20),
+              Icon(Ph.wallet, color: Colors.white, size: 20),
               SizedBox(width: 8),
               Text('Agregar a Apple Wallet', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
             ]),

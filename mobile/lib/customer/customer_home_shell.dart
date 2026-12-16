@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'card_list_screen.dart';
 import 'stores_screen.dart';
 import 'settings_screen.dart';
@@ -31,9 +32,9 @@ class _CustomerHomeShellState extends State<CustomerHomeShell> {
   final _screens = const [CardListScreen(), StoresScreen(), SettingsScreen()];
 
   static const _items = [
-    NavItem(icon: Icons.credit_card_outlined, activeIcon: Icons.credit_card_rounded, label: 'Tarjetas'),
-    NavItem(icon: Icons.location_on_outlined, activeIcon: Icons.location_on_rounded, label: 'Tiendas'),
-    NavItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'Perfil'),
+    NavItem(icon: Ph.cardholder, activeIcon: PhBold.cardholder, label: 'Tarjetas'),
+    NavItem(icon: Ph.mapPin, activeIcon: PhBold.mapPin, label: 'Tiendas'),
+    NavItem(icon: Ph.user, activeIcon: PhBold.user, label: 'Perfil'),
   ];
 
   @override

@@ -68,7 +68,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 .lp-nav { position: sticky; top: 0; z-index: 40; background: rgba(255, 255, 255, 0.82); backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px); border-bottom: 1px solid rgba(18, 22, 28, 0.07); }
 .lp-nav-in { max-width: 1200px; margin: 0 auto; height: 68px; padding: 0 clamp(20px, 4vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .lp-logo { display: flex; align-items: center; flex: none; }
-.lp-logo img { height: 46px; width: auto; display: block; }
+.lp-logo img { height: 36px; width: auto; display: block; }
 .lp-links { display: flex; gap: 6px; align-items: center; }
 .lp-links a { padding: 12px 16px; font-size: 15px; font-weight: 500; color: #2b3340; }
 .lp-actions { display: flex; align-items: center; gap: 8px; }
@@ -85,7 +85,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 /* ---------- Hero ---------- */
 .lp-hero { position: relative; padding: clamp(56px, 8vw, 104px) var(--pad-x) 0; text-align: center; }
 .lp-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--mint); color: var(--green-text); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.lp-badge i { width: 8px; height: 8px; border-radius: 50%; background: #0a9f5b; display: inline-block; }
+.lp-badge i { width: 8px; height: 8px; border-radius: 50%; background: #087a47; display: inline-block; }
 .lp-h1 { margin: 28px auto 0 !important; max-width: 1000px; font-weight: 700; font-size: clamp(44px, 7.4vw, 100px); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; }
 .lp-sub { margin: 28px auto 0 !important; max-width: 640px; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.5; color: var(--muted); }
 .lp-cta-row { margin-top: 36px; display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
@@ -233,7 +233,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 .lp-checks { margin-top: 28px; display: flex; gap: 12px 28px; justify-content: center; flex-wrap: wrap; font-size: 15px; font-weight: 500; color: #2b3340; }
 .lp-foot { margin-top: clamp(72px, 9vw, 120px); padding: 40px var(--pad-x); background: var(--bg-alt); }
 .lp-foot-in { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-.lp-foot-in img { height: 44px; width: auto; }
+.lp-foot-in img { height: 34px; width: auto; }
 .lp-foot-links { display: flex; gap: 8px 22px; flex-wrap: wrap; font-size: 15px; }
 .lp-foot-links a { color: #3a4352; padding: 10px 0; }
 .lp-foot-copy { font-size: 14px; color: var(--soft); }
@@ -255,7 +255,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 @media (max-width: 520px) {
   .lp-cta-row { flex-direction: column; align-items: stretch; }
   .lp-feat { grid-template-columns: minmax(0, 1fr); }
-  .lp-logo img { height: 40px; }
+  .lp-logo img { height: 32px; }
 }
 
 /* Las tarjetas dentro de Reveal ocupan toda la celda de la rejilla */

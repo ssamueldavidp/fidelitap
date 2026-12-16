@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import '../core/app_colors.dart';
 import '../shared/auth_ui.dart';
 
@@ -91,7 +92,7 @@ class _ClaimCardScreenState extends State<ClaimCardScreen> {
                   : Container(
                       color: c.surfaceAlt,
                       child: const Center(
-                          child: CircularProgressIndicator(color: Color(0xFF0A9F5B)))),
+                          child: CircularProgressIndicator(color: Color(0xFF087A47)))),
             ),
           ),
           const SizedBox(height: 24),
@@ -107,7 +108,7 @@ class _ClaimCardScreenState extends State<ClaimCardScreen> {
             textCapitalization: TextCapitalization.characters,
             decoration: const InputDecoration(
               hintText: 'Ingresa el código manualmente',
-              prefixIcon: Icon(Icons.keyboard_outlined),
+              prefixIcon: Icon(Ph.keyboard),
             ),
           ),
           if (_error != null) AuthError(_error!),

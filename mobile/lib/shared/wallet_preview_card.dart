@@ -1,4 +1,6 @@
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
+import 'stamp_icons.dart';
+import '../core/ph_icons.dart';
 import 'package:flutter/material.dart';
 
 /// Single source of truth for how a loyalty card LOOKS, ported field-for-field
@@ -297,8 +299,8 @@ class WalletPreviewCard extends StatelessWidget {
                         clipBehavior: Clip.antiAlias,
                         child: (logoUrl != null && logoUrl!.isNotEmpty)
                             ? Image.network(logoUrl!, fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Center(child: Text(stampIcon, style: TextStyle(fontSize: compact ? 16 : 24))))
-                            : Center(child: Text(stampIcon, style: TextStyle(fontSize: compact ? 16 : 24))),
+                                errorBuilder: (_, _, _) => Center(child: StampIcon(stampIcon, size: compact ? 18 : 26, color: Colors.white)))
+                            : Center(child: StampIcon(stampIcon, size: compact ? 18 : 26, color: Colors.white)),
                       ),
                     ],
                   ),
@@ -326,7 +328,7 @@ class WalletPreviewCard extends StatelessWidget {
                         child: Center(
                           child: Opacity(
                             opacity: active ? 1 : 0.35,
-                            child: Text(stampIcon, style: TextStyle(fontSize: compact ? 11 : 16)),
+                            child: StampIcon(stampIcon, size: compact ? 13 : 20, color: active ? Colors.white : vis.subtleColor),
                           ),
                         ),
                       );
@@ -347,7 +349,7 @@ class WalletPreviewCard extends StatelessWidget {
                             width: 32, height: 32,
                             decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
                             alignment: Alignment.center,
-                            child: const Text('🎁', style: TextStyle(fontSize: 14)),
+                            child: const Icon(Ph.gift, size: 17, color: Colors.white),
                           ),
                           const SizedBox(width: 10),
                           Expanded(

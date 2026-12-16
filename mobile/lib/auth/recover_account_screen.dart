@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/ph_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/supabase_client.dart';
 import '../core/auth_error.dart';
@@ -78,7 +79,7 @@ class _RecoverAccountScreenState extends State<RecoverAccountScreen> {
             controller: _email,
             enabled: !_codeSent,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(hintText: 'Email', prefixIcon: Icon(Icons.email_outlined)),
+            decoration: const InputDecoration(hintText: 'Email', prefixIcon: Icon(Ph.envelopeSimple)),
           ),
           if (_codeSent) ...[
             const SizedBox(height: 12),
@@ -86,7 +87,7 @@ class _RecoverAccountScreenState extends State<RecoverAccountScreen> {
               controller: _code,
               keyboardType: TextInputType.number,
               maxLength: 6,
-              decoration: const InputDecoration(hintText: 'Código de 6 dígitos', prefixIcon: Icon(Icons.pin_outlined)),
+              decoration: const InputDecoration(hintText: 'Código de 6 dígitos', prefixIcon: Icon(Ph.password)),
             ),
           ],
           if (_error != null) AuthError(_error!),

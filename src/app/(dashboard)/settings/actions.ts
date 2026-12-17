@@ -1,5 +1,6 @@
 'use server'
 
+import { isValidDepartment, cleanCity } from '@/lib/colombia'
 import { createClient } from '@/lib/supabase/server'
 import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
@@ -83,6 +84,8 @@ export async function saveSettingsAction(
 const accountSchema = z.object({
   name: z.string().min(2, 'Mínimo 2 caracteres').max(100).trim(),
   address: z.string().max(200).trim().optional(),
+  department: z.string().refine(isValidDepartment, 'Elige el departamento').optional(),
+  city: z.string().max(80).trim().optional(),
   category: z.enum(BUSINESS_CATEGORIES).optional(),
   latitude:  z.coerce.number().min(-90).max(90).optional(),
   longitude: z.coerce.number().min(-180).max(180).optional(),
@@ -99,6 +102,8 @@ export async function saveAccountAction(
   const raw = {
     name:      formData.get('name'),
     address:   formData.get('address') || undefined,
+    department: formData.get('department') || undefined,
+    city:      formData.get('city') || undefined,
     category:  formData.get('category') || undefined,
     latitude:  formData.get('latitude')  ? formData.get('latitude')  : undefined,
     longitude: formData.get('longitude') ? formData.get('longitude') : undefined,
@@ -107,11 +112,11 @@ export async function saveAccountAction(
   const parsed = accountSchema.safeParse(raw)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
-  const { name, address, category, latitude, longitude } = parsed.data
+  const { name, address, department, city, category, latitude, longitude } = parsed.data
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase.from('businesses') as any)
-    .update({ name, address: address ?? null, category: category ?? null, latitude: latitude ?? null, longitude: longitude ?? null })
+    .update({ name, address: address ?? null, department: department ?? null, city: cleanCity(city), category: category ?? null, latitude: latitude ?? null, longitude: longitude ?? null })
     .eq('owner_id', user.id)
 
   if (error) return { error: 'Error al guardar' }

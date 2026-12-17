@@ -18,44 +18,9 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  /// Abre directo el cartel y QR: si hay una sola tarjeta activa va a ella; si hay varias, pide elegir.
   Future<void> _openPoster() async {
-    List<LoyaltyCardModel> cards;
-    try {
-      cards = (await MobileApiClient().getCards()).where((c) => c.isActive).toList();
-    } catch (_) {
-      widget.onOpenTab?.call(1);
-      return;
-    }
-    if (!mounted) return;
-    if (cards.isEmpty) {
-      widget.onOpenTab?.call(1);
-      return;
-    }
-    LoyaltyCardModel? card = cards.length == 1 ? cards.first : null;
-    card ??= await showModalBottomSheet<LoyaltyCardModel>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
-            child: Text('¿De qué tarjeta?', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-          ),
-          for (final c in cards)
-            ListTile(
-              leading: const Icon(Ph.qrCode),
-              title: Text(c.name),
-              onTap: () => Navigator.of(ctx).pop(c),
-            ),
-          const SizedBox(height: 8),
-        ]),
-      ),
-    );
-    if (card == null || !mounted) return;
-    final selected = card;
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => PosterScreen(cardId: selected.id, cardName: selected.name),
-    ));
+    final opened = await openPosterPicker(context);
+    if (!opened) widget.onOpenTab?.call(1);
   }
 
   Map<String, dynamic>? _data;
@@ -166,6 +131,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
+                        _RegionReminder(onOpenSettings: () => widget.onOpenTab?.call(4)),
                         SizedBox(
                           height: 100,
                           child: Row(children: [
@@ -437,6 +403,62 @@ class _ErrorState extends StatelessWidget {
           SizedBox(width: 180, child: ElevatedButton(onPressed: onRetry, child: const Text('Reintentar'))),
         ]),
       ),
+    );
+  }
+}
+
+
+/// Aviso mientras el negocio no haya indicado su región (departamento y ciudad).
+class _RegionReminder extends StatefulWidget {
+  const _RegionReminder({required this.onOpenSettings});
+  final VoidCallback onOpenSettings;
+
+  @override
+  State<_RegionReminder> createState() => _RegionReminderState();
+}
+
+class _RegionReminderState extends State<_RegionReminder> {
+  late final Future<BusinessSettings> _settings = MobileApiClient().getSettings();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return FutureBuilder<BusinessSettings>(
+      future: _settings,
+      builder: (context, snap) {
+        final s = snap.data;
+        if (s == null || ((s.department ?? '').isNotEmpty && (s.city ?? '').isNotEmpty)) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Material(
+            color: c.sunSoft,
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: widget.onOpenSettings,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  Icon(Ph.mapPin, color: c.sun),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Indica la región de tu negocio',
+                          style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text('Departamento y ciudad, para que te encuentren en Tiendas cercanas.',
+                          style: TextStyle(color: c.textSecondary, fontSize: 12)),
+                    ]),
+                  ),
+                  Icon(Ph.caretRight, color: c.textMuted),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

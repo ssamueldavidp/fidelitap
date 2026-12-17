@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import '../core/session_role.dart';
 import '../core/ph_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/app_colors.dart';
 import '../core/env.dart';
-import '../core/supabase_client.dart';
 import '../data/mobile_api_client.dart';
 
 /// Enlaces legales + "Eliminar cuenta". Apple (5.1.1(v)) y Google Play exigen que la cuenta
@@ -82,7 +82,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         });
         return;
       }
-      await supabase.auth.signOut();
+      await signOutAndForget();
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } catch (_) {

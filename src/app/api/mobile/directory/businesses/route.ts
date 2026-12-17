@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
       lng: p.get('lng') ? Number(p.get('lng')) : null,
       radiusKm: p.get('radius_km') ? Number(p.get('radius_km')) : 25,
       city: p.get('city')?.trim() || null,
+      department: p.get('department')?.trim() || null,
       category: p.get('category')?.trim() || null,
     })
     return NextResponse.json({ stores })

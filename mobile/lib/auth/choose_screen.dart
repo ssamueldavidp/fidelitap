@@ -1,5 +1,6 @@
 import '../shared/auth_ui.dart';
 import 'package:flutter/material.dart';
+import '../core/session_role.dart';
 import '../core/ph_icons.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
@@ -59,13 +60,19 @@ class ChooseScreen extends StatelessWidget {
                       style: TextStyle(fontSize: 15, color: c.textMuted, height: 1.4)),
                   const SizedBox(height: 22),
                   ElevatedButton.icon(
-                    onPressed: () => Navigator.of(context).pushNamed('/auth/customer'),
+                    onPressed: () async {
+                      await setPreferredRole(AppRole.customer);
+                      if (context.mounted) Navigator.of(context).pushNamed('/auth/customer');
+                    },
                     icon: const Icon(Ph.user),
                     label: const Text('Soy cliente'),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).pushNamed('/auth/login'),
+                    onPressed: () async {
+                      await setPreferredRole(AppRole.owner);
+                      if (context.mounted) Navigator.of(context).pushNamed('/auth/login');
+                    },
                     style: OutlinedButton.styleFrom(foregroundColor: c.textPrimary, side: BorderSide(color: c.border)),
                     icon: const Icon(Ph.storefront),
                     label: const Text('Soy dueño de un negocio'),

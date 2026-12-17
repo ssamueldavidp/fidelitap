@@ -274,6 +274,8 @@ class CampaignsData {
 class BusinessSettings {
   final String name;
   final String? address;
+  final String? department;
+  final String? city;
   final String? category;
   final double? latitude;
   final double? longitude;
@@ -290,6 +292,8 @@ class BusinessSettings {
   const BusinessSettings({
     required this.name,
     this.address,
+    this.department,
+    this.city,
     this.category,
     this.latitude,
     this.longitude,
@@ -307,6 +311,8 @@ class BusinessSettings {
   factory BusinessSettings.fromJson(Map<String, dynamic> j) => BusinessSettings(
         name: j['name'] as String,
         address: j['address'] as String?,
+        department: j['department'] as String?,
+        city: j['city'] as String?,
         category: j['category'] as String?,
         latitude: (j['latitude'] as num?)?.toDouble(),
         longitude: (j['longitude'] as num?)?.toDouble(),
@@ -322,7 +328,58 @@ class BusinessSettings {
       );
 }
 
+/// Error al generar o descargar el cartel, con un mensaje para mostrar tal cual.
+class PosterException implements Exception {
+  final String message;
+  const PosterException(this.message);
+  @override
+  String toString() => message;
+}
+
 // ── HTTP Client ───────────────────────────────────────────────────────────
+
+/// Cliente HTTP que siempre manda un token vigente: lo renueva si está por vencer y, si el
+/// servidor responde 401 (sesión vencida mientras la app estaba en segundo plano), renueva la
+/// sesión y repite la petición una vez. Antes eso terminaba en errores sueltos por la app.
+class _AuthClient extends http.BaseClient {
+  final http.Client _inner = http.Client();
+
+  Future<String?> _token({bool forceRefresh = false}) async {
+    final auth = supabase.auth;
+    var session = auth.currentSession;
+    if (session == null) return null;
+    final expiresAt = session.expiresAt;
+    final aboutToExpire = expiresAt != null &&
+        DateTime.fromMillisecondsSinceEpoch(expiresAt * 1000).isBefore(DateTime.now().add(const Duration(seconds: 60)));
+    if (forceRefresh || aboutToExpire) {
+      try {
+        session = (await auth.refreshSession()).session ?? auth.currentSession;
+      } catch (_) {
+        session = auth.currentSession;
+      }
+    }
+    return session?.accessToken;
+  }
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final token = await _token();
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
+    final res = await _inner.send(request);
+    if (res.statusCode != 401 || request is! http.Request) return res;
+
+    final fresh = await _token(forceRefresh: true);
+    if (fresh == null || fresh == token) return res;
+    final retry = http.Request(request.method, request.url)
+      ..headers.addAll(request.headers)
+      ..headers['Authorization'] = 'Bearer $fresh'
+      ..followRedirects = request.followRedirects
+      ..bodyBytes = request.bodyBytes;
+    return _inner.send(retry);
+  }
+}
+
+final _http = _AuthClient();
 
 class MobileApiClient {
   String get _base => Env.apiBaseUrl;
@@ -373,12 +430,12 @@ class MobileApiClient {
   }
 
   Future<dynamic> get(String path) async {
-    final res = await http.get(Uri.parse('$_base$path'), headers: _headers);
+    final res = await _http.get(Uri.parse('$_base$path'), headers: _headers);
     return jsonDecode(res.body);
   }
 
   Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) async {
-    final res = await http.post(
+    final res = await _http.post(
       Uri.parse('$_base$path'),
       headers: _headers,
       body: jsonEncode(body),
@@ -387,7 +444,7 @@ class MobileApiClient {
   }
 
   Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async {
-    final res = await http.patch(
+    final res = await _http.patch(
       Uri.parse('$_base$path'),
       headers: _headers,
       body: jsonEncode(body),
@@ -399,7 +456,7 @@ class MobileApiClient {
     final req = http.Request('DELETE', Uri.parse('$_base$path'));
     _headers.forEach((k, v) => req.headers[k] = v);
     if (body != null) req.body = jsonEncode(body);
-    final streamed = await req.send();
+    final streamed = await _http.send(req);
     final bytes = await streamed.stream.toBytes();
     final text = utf8.decode(bytes);
     if (text.isEmpty) return {};
@@ -408,7 +465,7 @@ class MobileApiClient {
 
   Future<Map<String, dynamic>> postFunction(
       String functionName, Map<String, dynamic> body) async {
-    final res = await http.post(
+    final res = await _http.post(
       Uri.parse('$_supabaseBase/functions/v1/$functionName'),
       headers: _headers,
       body: jsonEncode(body),
@@ -441,7 +498,7 @@ class MobileApiClient {
       filename: '$filenamePrefix.$ext',
       contentType: MediaType('image', mimeSubtype),  // ← use mimeSubtype here
     ));
-    final streamed = await req.send();
+    final streamed = await _http.send(req);
     final body = await streamed.stream.bytesToString();
     final json = jsonDecode(body) as Map<String, dynamic>;
     if (streamed.statusCode != 201) throw Exception(json['error'] ?? 'Upload failed');
@@ -485,7 +542,7 @@ class MobileApiClient {
   }
 
   Future<Map<String, dynamic>> savePosterSettings(Map<String, dynamic> body) async {
-    final res = await http.patch(
+    final res = await _http.patch(
       Uri.parse('$_base/api/mobile/poster/settings'),
       headers: _headers,
       body: jsonEncode(body),
@@ -498,10 +555,14 @@ class MobileApiClient {
 
   Future<List<int>> downloadPoster(String cardId, {required String format, required String orientation}) async {
     final uri = Uri.parse('$_base/api/mobile/poster/$cardId?format=$format&orientation=$orientation');
-    final res = await http.get(uri, headers: _headers);
+    final http.Response res;
+    try {
+      res = await _http.get(uri, headers: _headers).timeout(const Duration(seconds: 60));
+    } catch (_) {
+      throw const PosterException('No se pudo conectar con el servidor. Revisa tu conexión.');
+    }
     if (res.statusCode != 200) {
-      final err = jsonDecode(res.body) as Map<String, dynamic>;
-      throw Exception(err['error'] ?? 'Error al generar el cartel');
+      throw PosterException((_decode(res)['error'] as String?) ?? 'Error al generar el cartel (código ${res.statusCode})');
     }
     return res.bodyBytes;
   }
@@ -511,9 +572,11 @@ class MobileApiClient {
     double? lng,
     double? radiusKm,
     String? city,
+    String? department,
     String? category,
   }) async {
     final params = <String, String>{
+      if (department != null && department.isNotEmpty) 'department': department,
       if (lat != null) 'lat': lat.toString(),
       if (lng != null) 'lng': lng.toString(),
       if (radiusKm != null) 'radius_km': radiusKm.toString(),
@@ -521,7 +584,7 @@ class MobileApiClient {
       if (category != null && category.isNotEmpty) 'category': category,
     };
     final uri = Uri.parse('$_base/api/mobile/directory/businesses').replace(queryParameters: params.isEmpty ? null : params);
-    final res = await http.get(uri, headers: _headers);
+    final res = await _http.get(uri, headers: _headers);
     final json = jsonDecode(res.body) as Map<String, dynamic>;
     if (json.containsKey('error')) throw Exception(json['error']);
     final stores = json['stores'] as List<dynamic>;

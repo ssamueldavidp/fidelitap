@@ -11,6 +11,7 @@ export type DirectoryParams = {
   lng?: number | null
   radiusKm?: number
   city?: string | null
+  department?: string | null
   category?: string | null
 }
 
@@ -19,6 +20,8 @@ export type DirectoryStore = {
   name: string
   category: string | null
   address: string | null
+  department: string | null
+  city: string | null
   avatar_url: string | null
   distance_km: number | null
   primary_card: {
@@ -50,6 +53,7 @@ type RawCard = {
 }
 type RawBiz = {
   id: string; name: string; category: string | null; address: string | null
+  department: string | null; city: string | null
   avatar_url: string | null; latitude: number | null; longitude: number | null
   plan: string
   loyalty_cards: RawCard[] | null
@@ -57,12 +61,12 @@ type RawBiz = {
 
 export async function queryDirectory(
   db: SupabaseClient<Database>,
-  { lat = null, lng = null, radiusKm = 25, city = null, category = null }: DirectoryParams
+  { lat = null, lng = null, radiusKm = 25, city = null, department = null, category = null }: DirectoryParams
 ): Promise<DirectoryStore[]> {
   let query = db
     .from('businesses')
     .select(`
-      id, name, category, address, avatar_url, latitude, longitude, plan,
+      id, name, category, address, department, city, avatar_url, latitude, longitude, plan,
       loyalty_cards (
         id, name, slug, benefit_description, stamps_required, expires_at, design_config,
         is_active, deleted_at, created_at
@@ -72,7 +76,13 @@ export async function queryDirectory(
     .eq('subscription_status', 'active')
     .limit(200)
 
-  if (city) query = query.ilike('address', `%${city.replace(/[%_]/g, '')}%`)
+  // Ciudad: primero el campo de región del negocio; la dirección queda como respaldo para
+  // negocios que aún no la han configurado.
+  if (city) {
+    const term = city.replace(/[%_,()*.:"\\]/g, ' ').trim()
+    if (term) query = query.or(`city.ilike.%${term}%,address.ilike.%${term}%`)
+  }
+  if (department) query = query.eq('department', department)
   if (category) query = query.eq('category', category)
 
   const { data, error } = await query
@@ -95,6 +105,8 @@ export async function queryDirectory(
         name: biz.name,
         category: biz.category,
         address: biz.address,
+        department: biz.department,
+        city: biz.city,
         avatar_url: biz.avatar_url,
         distance_km,
         primary_card: {

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../shared/role_switch.dart';
+import '../core/session_role.dart';
 import '../core/ph_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../geofence/geofence_repository.dart';
@@ -6,7 +8,6 @@ import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/ui.dart';
 import '../core/theme_controller.dart';
-import '../core/supabase_client.dart';
 import '../shared/account_section.dart';
 import '../data/mobile_api_client.dart';
 
@@ -107,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _logout() async {
-    await supabase.auth.signOut();
+    await signOutAndForget();
     if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
   }
 
@@ -185,6 +186,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 28),
                   SectionHeader('Cuenta'),
                   const SizedBox(height: 12),
+                  const RoleSwitchButton(target: AppRole.owner),
                   OutlinedButton.icon(
                     onPressed: _logout,
                     icon: const Icon(Ph.signOut, size: 18),

@@ -5,6 +5,7 @@ import { useFormState, useFormStatus } from 'react-dom'
 import { saveAccountAction } from './actions'
 import { MapPin, Building2, Tag, Check, AlertCircle, Loader2 } from '@/components/ui/icons'
 import { BUSINESS_CATEGORIES } from '@/lib/business-categories'
+import { COLOMBIA_DEPARTMENTS, DEPARTMENT_NAMES } from '@/lib/colombia'
 
 function SubmitButton() {
   const { pending } = useFormStatus()
@@ -23,6 +24,8 @@ function SubmitButton() {
 interface AccountFormProps {
   name: string
   address: string | null
+  department: string | null
+  city: string | null
   category: string | null
   latitude: number | null
   longitude: number | null
@@ -30,8 +33,10 @@ interface AccountFormProps {
 
 const initial = { error: undefined, success: false }
 
-export function AccountForm({ name, address, category, latitude, longitude }: AccountFormProps) {
+export function AccountForm({ name, address, department, city, category, latitude, longitude }: AccountFormProps) {
   const [state, formAction] = useFormState(saveAccountAction, initial)
+  const [dept, setDept] = useState(department ?? '')
+  const citySuggestions = dept ? COLOMBIA_DEPARTMENTS[dept] ?? [] : []
   const [lat, setLat] = useState(latitude?.toString() ?? '')
   const [lng, setLng] = useState(longitude?.toString() ?? '')
   const [detecting, setDetecting] = useState(false)
@@ -65,6 +70,40 @@ export function AccountForm({ name, address, category, latitude, longitude }: Ac
           maxLength={100}
           className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
         />
+      </div>
+
+      {/* Región */}
+      <div>
+        <label className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground mb-2 uppercase tracking-wider">
+          <MapPin size={12} />
+          Región del negocio <span className="font-normal normal-case">(así te encuentran en Tiendas cercanas)</span>
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            name="department"
+            value={dept}
+            onChange={(e) => setDept(e.target.value)}
+            required
+            className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary"
+          >
+            <option value="">Departamento</option>
+            {DEPARTMENT_NAMES.map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+          <input
+            name="city"
+            defaultValue={city ?? ''}
+            required
+            maxLength={80}
+            list="city-suggestions"
+            placeholder="Ciudad o municipio"
+            className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+          />
+          <datalist id="city-suggestions">
+            {citySuggestions.map((c) => <option key={c} value={c} />)}
+          </datalist>
+        </div>
       </div>
 
       {/* Dirección */}

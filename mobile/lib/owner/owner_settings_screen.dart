@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import '../core/colombia.dart';
+import 'poster_screen.dart';
+import '../shared/role_switch.dart';
+import '../core/session_role.dart';
 import '../core/ph_icons.dart';
 import 'package:geolocator/geolocator.dart';
 import '../data/mobile_api_client.dart';
-import '../core/supabase_client.dart';
 import '../core/theme_controller.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
@@ -19,6 +22,8 @@ class OwnerSettingsScreen extends StatefulWidget {
 class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   final _name = TextEditingController();
   final _address = TextEditingController();
+  final _city = TextEditingController();
+  String? _department;
   final _geofenceMessageCtrl = TextEditingController();
   bool _loading = true;
   bool _saving = false;
@@ -65,6 +70,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   void dispose() {
     _name.dispose();
     _address.dispose();
+    _city.dispose();
     _geofenceMessageCtrl.dispose();
     _rev.dispose();
     super.dispose();
@@ -80,6 +86,8 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
       setState(() {
         _name.text = s.name;
         _address.text = s.address ?? '';
+        _department = colombiaDepartments.containsKey(s.department) ? s.department : null;
+        _city.text = s.city ?? '';
         _category = s.category;
         _planFeatures = s.planFeatures;
         _lat = s.latitude;
@@ -103,6 +111,13 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   }
 
   Future<void> _save() async {
+    if (_department == null || _city.text.trim().isEmpty) {
+      setState(() {
+        _error = 'Indica el departamento y la ciudad de tu negocio (Datos del negocio → Región).';
+        _success = null;
+      });
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -112,6 +127,8 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
       final body = <String, dynamic>{
         'name': _name.text.trim(),
         'address': _address.text.trim().isEmpty ? null : _address.text.trim(),
+        'department': _department,
+        'city': _city.text.trim().isEmpty ? null : _city.text.trim(),
         'category': _category,
         if (_lat != null && _lng != null) ...{'latitude': _lat, 'longitude': _lng},
         'stamp_cooldown_seconds': _cooldown,
@@ -194,7 +211,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   bool get _isPro => ['pro', 'premium'].contains(_plan);
 
   Future<void> _logout() async {
-    await supabase.auth.signOut();
+    await signOutAndForget();
     if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
   }
 
@@ -254,7 +271,36 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
 
   List<Widget> _businessSection() => [
     _field('Nombre del negocio', _name),
+    const SizedBox(height: 20),
+    Text('REGIÓN', style: TextStyle(color: context.colors.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+    const SizedBox(height: 4),
+    Text('Así te encuentran los clientes en Tiendas cercanas.',
+        style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
+    const SizedBox(height: 10),
+    DropdownButtonFormField<String>(
+      initialValue: _department,
+      isExpanded: true,
+      decoration: _inputDeco('Departamento'),
+      items: departmentNames.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),
+      onChanged: (v) => setState(() {
+        if (v != _department) _city.clear();
+        _department = v;
+      }),
+    ),
     const SizedBox(height: 12),
+    _field('Ciudad o municipio', _city),
+    if (_department != null) ...[
+      const SizedBox(height: 8),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final c in colombiaDepartments[_department] ?? const <String>[])
+          ChoiceChip(
+            label: Text(c),
+            selected: _city.text.trim().toLowerCase() == c.toLowerCase(),
+            onSelected: (_) => setState(() => _city.text = c),
+          ),
+      ]),
+    ],
+    const SizedBox(height: 20),
     _field('Dirección', _address),
     const SizedBox(height: 12),
     DropdownButtonFormField<String>(
@@ -507,8 +553,23 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
               _row(
                 Ph.storefront,
                 'Datos del negocio',
-                [_name.text, ?_category].where((t) => t.isNotEmpty).join(' · '),
+                [_name.text, ?_category, if (_department != null) _city.text.trim().isEmpty ? _department! : _city.text.trim()]
+                        .where((t) => t.isNotEmpty)
+                        .join(' · ') +
+                    (_department == null ? ' · Falta la región' : ''),
                 () => _open('Datos del negocio', _businessSection),
+              ),
+              _row(
+                Ph.qrCode,
+                'Cartel y código QR',
+                'Imprime o comparte el QR de tu tarjeta',
+                () async {
+                  if (!await openPosterPicker(context) && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Primero crea una tarjeta activa en Tarjetas')),
+                    );
+                  }
+                },
               ),
               _row(Ph.timer, 'Tiempo entre sellos', _cooldownLabel, () => _open('Tiempo entre sellos', _cooldownSection)),
               _row(
@@ -548,6 +609,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
             _sectionHeader('Cuenta'),
             const AccountLegalSection(isOwner: true),
             const SizedBox(height: 16),
+            const RoleSwitchButton(target: AppRole.customer),
             OutlinedButton.icon(onPressed: _logout, icon: const Icon(Ph.signOut, size: 18), label: const Text('Cerrar sesión')),
           ],
         ),

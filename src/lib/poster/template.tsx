@@ -1,6 +1,17 @@
 import React from 'react'
 import { stampIconDef } from '@/lib/stamp-icons'
 
+// Íconos de línea (satori no trae fuente de emoji: los emojis salían como cuadros vacíos).
+function LineIcon({ name, size, color }: { name: string; size: number; color: string }) {
+  const def = stampIconDef(`ph:${name}`)
+  if (!def) return <div style={{ display: 'flex', width: size, height: size }} />
+  return (
+    <svg width={size} height={size} viewBox="0 0 256 256" fill={color}>
+      <path d={def.d} />
+    </svg>
+  )
+}
+
 export interface PosterData {
   businessName: string
   cardName: string
@@ -174,7 +185,7 @@ export function VerticalPosterTemplate(data: PosterData) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ fontSize: 20 }}>🏆</div>
+          <LineIcon name="trophy" size={20} color={GOLD} />
           <div style={{ color: GOLD, fontSize: 13, fontWeight: 700, letterSpacing: 2 }}>
             {`ACUMULA ${data.stampsRequired} SELLOS Y GANA`}
           </div>
@@ -256,7 +267,7 @@ export function VerticalPosterTemplate(data: PosterData) {
             paddingRight: 14,
           }}
         >
-          <div style={{ fontSize: 12 }}>📱</div>
+          <LineIcon name="device-mobile" size={14} color={ACCENT} />
           <div style={{ color: ACCENT, fontSize: 12, fontWeight: 600 }}>
             Sin descargar ninguna app
           </div>
@@ -336,7 +347,7 @@ export function HorizontalPosterTemplate(data: PosterData) {
         {/* Prize */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <div style={{ fontSize: 16 }}>🏆</div>
+            <LineIcon name="trophy" size={16} color={GOLD} />
             <div style={{ color: GOLD, fontSize: 12, fontWeight: 700, letterSpacing: 2 }}>
               {`ACUMULA ${data.stampsRequired} SELLOS Y GANA`}
             </div>
@@ -418,7 +429,7 @@ export function HorizontalPosterTemplate(data: PosterData) {
             paddingRight: 12,
           }}
         >
-          <div style={{ fontSize: 11 }}>📱</div>
+          <LineIcon name="device-mobile" size={13} color={ACCENT} />
           <div style={{ color: ACCENT, fontSize: 11, fontWeight: 600 }}>Sin descargar apps</div>
         </div>
       </div>

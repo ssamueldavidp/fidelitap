@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/session_role.dart';
 import '../core/ph_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/supabase_client.dart';
@@ -38,7 +39,18 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _email.text.trim(),
         password: _password.text,
       );
-      if (mounted) Navigator.of(context).pushReplacementNamed('/');
+      // Entró por "Soy dueño": si este correo no tiene negocio, se dice aquí en vez de
+      // mandarlo a la bienvenida sin explicación.
+      final roles = await availableRoles();
+      if (!roles.owner) {
+        await signOutAndForget();
+        setState(() => _error = roles.customer
+            ? 'Este correo es de una cuenta de cliente. Vuelve atrás y entra por "Soy cliente".'
+            : 'Este correo no tiene un negocio registrado. Regístralo en la página web.');
+        return;
+      }
+      await setPreferredRole(AppRole.owner);
+      if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } on Exception catch (e) {
       setState(() => _error = friendlyAuthError(e));
     } finally {

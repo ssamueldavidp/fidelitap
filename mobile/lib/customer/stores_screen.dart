@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/colombia.dart';
 import '../core/ph_icons.dart';
 import 'package:geolocator/geolocator.dart';
 import '../data/mobile_api_client.dart';
@@ -33,6 +34,7 @@ class _StoresScreenState extends State<StoresScreen> {
   double? _lat;
   double? _lng;
   String? _city;
+  String? _department;
   String _locationLabel = 'Elige tu ubicación';
   String? _category;
   String _query = '';
@@ -53,7 +55,7 @@ class _StoresScreenState extends State<StoresScreen> {
     setState(() { _loading = true; _error = null; });
     try {
       final stores = await _api.getNearbyStores(
-        lat: _lat, lng: _lng, city: _city, category: _category, radiusKm: 25,
+        lat: _lat, lng: _lng, city: _city, department: _department, category: _category, radiusKm: 25,
       );
       setState(() { _stores = stores; _loading = false; });
     } catch (e) {
@@ -85,6 +87,7 @@ class _StoresScreenState extends State<StoresScreen> {
         _lat = pos.latitude;
         _lng = pos.longitude;
         _city = null;
+        _department = null;
         _cityController.clear();
         _locationLabel = 'Tu ubicación actual';
       });
@@ -100,12 +103,12 @@ class _StoresScreenState extends State<StoresScreen> {
   }
 
   Future<void> _searchCity(String city) async {
-    if (city.trim().isEmpty) return;
+    if (city.trim().isEmpty && _department == null) return;
     setState(() {
-      _city = city.trim();
+      _city = city.trim().isEmpty ? null : city.trim();
       _lat = null;
       _lng = null;
-      _locationLabel = city.trim();
+      _locationLabel = [?_city, ?_department].join(', ');
     });
     Navigator.of(context).pop();
     await _load();
@@ -144,13 +147,38 @@ class _StoresScreenState extends State<StoresScreen> {
               Expanded(child: Divider(color: context.colors.divider)),
             ]),
             const SizedBox(height: 16),
-            TextField(
-              controller: _cityController,
-              decoration: const InputDecoration(
-                hintText: 'Buscar por ciudad o dirección',
-                prefixIcon: Icon(Ph.buildings),
-              ),
-              onSubmitted: _searchCity,
+            StatefulBuilder(
+              builder: (ctx, setSheet) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                DropdownButtonFormField<String?>(
+                  initialValue: _department,
+                  isExpanded: true,
+                  decoration: const InputDecoration(hintText: 'Departamento', prefixIcon: Icon(Ph.mapPin)),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('Todo Colombia')),
+                    for (final d in departmentNames) DropdownMenuItem<String?>(value: d, child: Text(d)),
+                  ],
+                  onChanged: (v) {
+                    setSheet(() {});
+                    setState(() => _department = v);
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _cityController,
+                  decoration: const InputDecoration(
+                    hintText: 'Ciudad o barrio (opcional)',
+                    prefixIcon: Icon(Ph.buildings),
+                  ),
+                  onSubmitted: _searchCity,
+                ),
+                if (_department != null) ...[
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final c in colombiaDepartments[_department] ?? const <String>[])
+                      ActionChip(label: Text(c), onPressed: () => _searchCity(c)),
+                  ]),
+                ],
+              ]),
             ),
             const SizedBox(height: 12),
             SizedBox(

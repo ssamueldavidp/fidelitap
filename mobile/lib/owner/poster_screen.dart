@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/env.dart';
@@ -133,7 +134,9 @@ class _PosterScreenState extends State<PosterScreen> {
       if (!mounted || request != _previewRequest) return;
       setState(() => _previewBytes = Uint8List.fromList(bytes));
     } catch (e) {
-      if (mounted && request == _previewRequest) setState(() => _error = 'No se pudo generar la vista previa');
+      if (mounted && request == _previewRequest) {
+        setState(() => _error = e is PosterException ? e.message : 'No se pudo generar la vista previa');
+      }
     } finally {
       if (mounted && request == _previewRequest) setState(() => _previewLoading = false);
     }
@@ -170,8 +173,10 @@ class _PosterScreenState extends State<PosterScreen> {
         name: 'cartel.$ext',
         text: 'Cartel para ${widget.cardName}',
       );
+    } on PosterException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Error al generar el cartel');
+      if (mounted) setState(() => _error = 'No se pudo compartir el cartel: $e');
     } finally {
       if (mounted) setState(() => _generating = false);
     }
@@ -187,8 +192,13 @@ class _PosterScreenState extends State<PosterScreen> {
   Future<void> _shareBytes(Uint8List bytes, {required String mimeType, required String name, required String text}) async {
     if (!mounted) return;
     final box = context.findRenderObject() as RenderBox?;
+    // Se escribe a un archivo temporal: compartir bytes en memoria fallaba en algunos teléfonos.
+    final dir = await Directory.systemTemp.createTemp('fidelitap_');
+    final file = File('${dir.path}/$name');
+    await file.writeAsBytes(bytes, flush: true);
+    if (!mounted) return;
     await SharePlus.instance.share(ShareParams(
-      files: [XFile.fromData(bytes, mimeType: mimeType, name: name)],
+      files: [XFile(file.path, mimeType: mimeType, name: name)],
       text: text,
       // iPad necesita un punto de origen para la hoja de compartir.
       sharePositionOrigin: box != null ? box.localToGlobal(Offset.zero) & box.size : null,
@@ -465,4 +475,46 @@ class _PosterScreenState extends State<PosterScreen> {
           ),
         ],
       ]);
+}
+
+/// Abre el cartel y QR desde un menú: si hay una sola tarjeta activa va directo; si hay varias,
+/// pregunta cuál. Devuelve false si no hay tarjetas activas (para mandar a crear una).
+Future<bool> openPosterPicker(BuildContext context) async {
+  List<LoyaltyCardModel> cards;
+  try {
+    cards = (await MobileApiClient().getCards()).where((c) => c.isActive).toList();
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron cargar tus tarjetas')));
+    }
+    return true;
+  }
+  if (cards.isEmpty || !context.mounted) return false;
+  LoyaltyCardModel? card = cards.length == 1 ? cards.first : null;
+  card ??= await showModalBottomSheet<LoyaltyCardModel>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text('¿El cartel de qué tarjeta?', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        ),
+        for (final c in cards)
+          ListTile(
+            leading: Icon(Ph.qrCode, color: hexToColor(c.color)),
+            title: Text(c.name),
+            trailing: const Icon(Ph.caretRight),
+            onTap: () => Navigator.of(ctx).pop(c),
+          ),
+        const SizedBox(height: 8),
+      ]),
+    ),
+  );
+  if (card == null || !context.mounted) return true;
+  final selected = card;
+  await Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => PosterScreen(cardId: selected.id, cardName: selected.name),
+  ));
+  return true;
 }

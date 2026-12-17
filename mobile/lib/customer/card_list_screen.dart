@@ -10,7 +10,6 @@ import '../core/notification_service.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/wallet_preview_card.dart';
-import '../shared/stamp_icons.dart';
 
 class CardListScreen extends StatefulWidget {
   const CardListScreen({super.key});
@@ -64,6 +63,11 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
     }
   }
 
+  void _walletMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   Future<void> _addToWallet(String customerCardId, String cardName, {required bool apple}) async {
     setState(() => _walletLoading.add(customerCardId));
     try {
@@ -78,7 +82,23 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
         return;
       }
 
+      final available = apple ? data['has_apple_wallet'] : data['has_google_wallet'];
+      if (available == false) {
+        _walletMessage(apple
+            ? 'Apple Wallet todavía no está disponible para esta tarjeta. Intenta más tarde.'
+            : 'Google Wallet todavía no está disponible para esta tarjeta. Intenta más tarde.');
+        return;
+      }
+
       final url = apple ? data['apple_url'] as String : data['google_url'] as String;
+
+      // Antes se abría el enlace sin revisar y, si el servidor fallaba, el cliente veía una
+      // página con un error técnico (o nada) y la app igual decía "agregada".
+      final problem = await MobileApiClient().checkWalletUrl(url);
+      if (problem != null) {
+        _walletMessage(problem);
+        return;
+      }
 
       final launched = await launchUrl(
         Uri.parse(url),
@@ -88,16 +108,12 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
       if (launched) {
         await showWalletAddedNotification(cardName: cardName);
       } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No se pudo abrir el Wallet')),
-          );
-        }
+        _walletMessage('No se pudo abrir el Wallet');
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          const SnackBar(content: Text('No se pudo agregar la tarjeta al Wallet. Intenta de nuevo.')),
         );
       }
     } finally {
@@ -267,79 +283,21 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         GestureDetector(
           onTap: () => _openDetail(card['id'] as String),
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 8))],
-            ),
-            child: Stack(children: [
-              Positioned(
-                right: -40,
-                top: -50,
-                child: Container(
-                  width: 150,
-                  height: 150,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.10)),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      clipBehavior: Clip.antiAlias,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: (logo != null && logo.isNotEmpty)
-                          ? Image.network(logo, fit: BoxFit.cover, width: 40, height: 40,
-                              errorBuilder: (_, _, _) => StampIcon(icon, size: 22, color: Colors.white))
-                          : StampIcon(icon, size: 22, color: Colors.white),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(bizName, maxLines: 1, overflow: TextOverflow.ellipsis, style: displayStyle(size: 17, color: Colors.white)),
-                        const SizedBox(height: 2),
-                        Text(lc['benefit_description'] as String? ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13)),
-                      ]),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: reward ? 0.95 : 0.22),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(reward ? '¡PREMIO!' : '$current/$total',
-                          style: TextStyle(color: reward ? color : Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
-                    ),
-                  ]),
-                  const SizedBox(height: 22),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (var i = 0; i < total; i++)
-                      Container(
-                        width: 20,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: i < current ? Colors.white : Colors.transparent,
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.5),
-                        ),
-                      ),
-                  ]),
-                ]),
-              ),
-            ]),
+          // Misma tarjeta que diseñó el negocio (estilo, modo, fondo, ícono), en tamaño compacto.
+          child: WalletPreviewCard(
+            compact: true,
+            businessName: bizName,
+            name: lc['name'] as String? ?? '',
+            benefitDescription: lc['benefit_description'] as String? ?? '',
+            stampsRequired: total,
+            stampIcon: icon,
+            color: color,
+            cardStyle: cardStyleFromString(design['style'] as String?),
+            bgMode: design['bg_mode'] as String? ?? 'light',
+            bgType: design['bg_type'] as String? ?? 'solid',
+            bgImageUrl: design['bg_image_url'] as String?,
+            logoUrl: logo,
+            filledStamps: current,
           ),
         ),
         if (reward)

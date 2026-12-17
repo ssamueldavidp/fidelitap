@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getGoogleWalletSaveUrl } from '@/lib/wallet/google'
+import { siteUrl } from '@/lib/site-url'
 
 interface CustomerCardRow {
   id: string
@@ -15,6 +16,7 @@ interface CustomerCardRow {
     benefit_description: string
     stamps_required: number
     design_config: unknown
+    logo_url?: string | null
     business_id: string
     businesses: { name: string } | null
   } | null
@@ -49,6 +51,7 @@ export async function GET(
         benefit_description,
         stamps_required,
         design_config,
+        logo_url,
         business_id,
         businesses (name)
       )
@@ -80,18 +83,14 @@ export async function GET(
     benefit_description: string
     stamps_required: number
     design_config: unknown
+    logo_url?: string | null
     business_id: string
     businesses: { name: string } | null
   } | null
 
   if (!card) return NextResponse.json({ error: 'Tarjeta no encontrada' }, { status: 404 })
 
-  const design = (card.design_config ?? {}) as Record<string, unknown>
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.app'
-
-  // Only use HTTPS URLs for Google Wallet (rejects localhost)
-  const logoUrl = (design.logo_url as string | null)?.startsWith('https') ? (design.logo_url as string) : null
-  const bgImageUrl = (design.bg_image_url as string | null)?.startsWith('https') ? (design.bg_image_url as string) : null
+  const appUrl = siteUrl()
 
   try {
     const saveUrl = await getGoogleWalletSaveUrl({
@@ -105,9 +104,8 @@ export async function GET(
       stampsCurrent: cc.current_stamps,
       uniqueCode: cc.unique_code,
       appUrl,
-      color: design.color as string | null,
-      logoUrl,
-      bgImageUrl,
+      designConfig: card.design_config,
+      fallbackLogoUrl: card.logo_url ?? null,
     })
 
     return NextResponse.redirect(saveUrl)

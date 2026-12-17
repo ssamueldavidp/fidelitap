@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { timingSafeEqual } from 'crypto'
 import { createServiceClient } from '@/lib/supabase/service'
 import { generateApplePass } from '@/lib/wallet/apple'
+import { siteUrl } from '@/lib/site-url'
 
 interface CustomerCardRow {
   id: string
@@ -16,6 +17,7 @@ interface CustomerCardRow {
     benefit_description: string
     stamps_required: number
     design_config: unknown
+    logo_url?: string | null
     business_id: string
     businesses: { name: string } | null
   } | null
@@ -47,6 +49,7 @@ export async function GET(
         benefit_description,
         stamps_required,
         design_config,
+        logo_url,
         business_id,
         businesses (name)
       )
@@ -76,6 +79,7 @@ export async function GET(
     benefit_description: string
     stamps_required: number
     design_config: unknown
+    logo_url?: string | null
     business_id: string
     businesses: { name: string } | null
   } | null
@@ -93,7 +97,7 @@ export async function GET(
   const nextReward = (rewards ?? []).find((r) => r.stamps_required > cc.current_stamps)
   const nextRewardLabel = nextReward?.reward_label ?? null
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.app'
+  const appUrl = siteUrl()
 
   if (!process.env.APPLE_PASS_TYPE_ID || !process.env.APPLE_TEAM_ID) {
     return NextResponse.json({ error: 'Configuración de Apple Wallet incompleta' }, { status: 503 })
@@ -112,11 +116,8 @@ export async function GET(
       benefitDescription: card.benefit_description,
       uniqueCode: cc.unique_code,
       appUrl,
-      color: (card.design_config as Record<string, unknown>)?.color as string | null,
-      logoUrl: (() => {
-        const url = (card.design_config as Record<string, unknown>)?.logo_url as string | null
-        return url?.startsWith('https') ? url : null
-      })(),
+      designConfig: card.design_config,
+      fallbackLogoUrl: card.logo_url ?? null,
       nextRewardLabel,
     })
 

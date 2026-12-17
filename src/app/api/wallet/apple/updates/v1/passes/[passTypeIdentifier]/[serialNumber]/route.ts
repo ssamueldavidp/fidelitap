@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { generateApplePass } from '@/lib/wallet/apple'
+import { siteUrl } from '@/lib/site-url'
 import { validateAppleWebServiceAuth } from '@/lib/wallet/apple-webservice-auth'
 
 type Params = {
@@ -29,6 +30,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
         benefit_description,
         stamps_required,
         design_config,
+        logo_url,
         business_id,
         businesses (name)
       )
@@ -51,6 +53,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
       benefit_description: string
       stamps_required: number
       design_config: unknown
+      logo_url?: string | null
       business_id: string
       businesses: { name: string } | null
     } | null
@@ -71,7 +74,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
   const nextReward = (rewards ?? []).find((r) => r.stamps_required > cc.current_stamps)
   const nextRewardLabel = nextReward?.reward_label ?? null
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.app'
+  const appUrl = siteUrl()
 
   if (!process.env.APPLE_PASS_TYPE_ID || !process.env.APPLE_TEAM_ID) {
     return new NextResponse(null, { status: 503 })
@@ -90,6 +93,8 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
       benefitDescription: card.benefit_description,
       uniqueCode: cc.unique_code,
       appUrl,
+      designConfig: card.design_config,
+      fallbackLogoUrl: card.logo_url ?? null,
       nextRewardLabel,
     })
 

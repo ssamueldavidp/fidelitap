@@ -40,5 +40,6 @@ export async function GET(
     apple_url: appleUrl,
     google_url: googleUrl,
     has_google_wallet: !!process.env.GOOGLE_WALLET_ISSUER_ID,
+    has_apple_wallet: !!(process.env.APPLE_PASS_TYPE_ID && process.env.APPLE_TEAM_ID && process.env.APPLE_CERT_BASE64),
   })
 }

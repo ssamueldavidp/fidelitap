@@ -3,6 +3,7 @@ import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { NextRequest, NextResponse } from 'next/server'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
+import { syncWalletCardDesign } from '@/lib/wallet/sync-design'
 import type { Database, Json } from '@/lib/supabase/database.types'
 
 type LoyaltyCardUpdate = Database['public']['Tables']['loyalty_cards']['Update']
@@ -125,6 +126,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     console.error('[PATCH /api/mobile/cards/[id]]', error)
     return NextResponse.json({ error: 'Error al actualizar' }, { status: 500 })
   }
+
+  // Los pases ya guardados en Apple/Google Wallet toman el diseño nuevo.
+  await syncWalletCardDesign(params.id)
 
   // Upsert rewards: delete-then-insert with best-effort rollback
   let persistedRewards: { id: string; stamps_required: number; reward_label: string; color: string; sort_order: number }[] = []

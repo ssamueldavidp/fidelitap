@@ -1,5 +1,6 @@
 'use server'
 
+import { syncWalletCardDesign } from '@/lib/wallet/sync-design'
 import { revalidatePath } from 'next/cache'
 import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { redirect } from 'next/navigation'
@@ -290,6 +291,9 @@ export async function updateCardAction(
     )
     if (rewardError) return { error: 'Tarjeta actualizada pero los premios no se guardaron.' }
   }
+
+  // Los pases ya guardados en Apple/Google Wallet toman el diseño nuevo.
+  await syncWalletCardDesign(cardId)
 
   revalidatePath('/cards')
   redirect('/cards')

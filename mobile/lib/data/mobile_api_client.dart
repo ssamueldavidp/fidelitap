@@ -349,6 +349,29 @@ class MobileApiClient {
             'Bearer ${supabase.auth.currentSession?.accessToken ?? ''}',
       };
 
+  /// Revisa el enlace de Wallet antes de abrirlo en el navegador: si el servidor responde con
+  /// un error (pase sin configurar, token vencido…) devuelve el mensaje para mostrarlo en la app
+  /// en vez de abrir una página con un JSON. null = el enlace está bien.
+  Future<String?> checkWalletUrl(String url) async {
+    final client = http.Client();
+    try {
+      final req = http.Request('GET', Uri.parse(url))..followRedirects = false;
+      final res = await http.Response.fromStream(await client.send(req).timeout(const Duration(seconds: 25)));
+      if (res.statusCode >= 200 && res.statusCode < 400) {
+        final type = res.headers['content-type'] ?? '';
+        if (res.statusCode == 200 && type.contains('application/json')) {
+          return (_decode(res)['error'] as String?) ?? 'No se pudo generar el pase';
+        }
+        return null;
+      }
+      return (_decode(res)['error'] as String?) ?? 'No se pudo generar el pase (código ${res.statusCode})';
+    } catch (_) {
+      return 'No se pudo conectar con el servidor. Revisa tu conexión.';
+    } finally {
+      client.close();
+    }
+  }
+
   Future<dynamic> get(String path) async {
     final res = await http.get(Uri.parse('$_base$path'), headers: _headers);
     return jsonDecode(res.body);

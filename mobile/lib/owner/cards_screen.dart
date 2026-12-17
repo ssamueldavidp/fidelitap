@@ -234,7 +234,7 @@ class _CardTile extends StatelessWidget {
                         child: Row(children: [
                           Icon(Ph.image, size: 18, color: ctx.colors.textPrimary),
                           const SizedBox(width: 8),
-                          Text('Plantilla / Cartel', style: TextStyle(color: ctx.colors.textPrimary)),
+                          Text('Cartel y código QR', style: TextStyle(color: ctx.colors.textPrimary)),
                         ]),
                       ),
                       const PopupMenuItem(
@@ -294,6 +294,27 @@ class _CardTile extends StatelessWidget {
                   decoration: BoxDecoration(color: colors.surfaceAlt, borderRadius: BorderRadius.circular(999)),
                   child: Text('Inactiva', style: TextStyle(fontSize: 11, color: colors.textMuted, fontWeight: FontWeight.w700)),
                 ),
+            ]),
+          ),
+          // Acceso directo al cartel y al QR (antes solo estaba en el menú ⋮).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+            child: Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onPoster,
+                  icon: const Icon(Ph.qrCode, size: 18),
+                  label: const Text('Cartel y QR'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Ph.pencilSimple, size: 18),
+                  label: const Text('Editar'),
+                ),
+              ),
             ]),
           ),
         ]),

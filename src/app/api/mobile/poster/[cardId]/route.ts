@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
+import { siteUrl } from '@/lib/site-url'
+import QRCode from 'qrcode'
 import { generatePosterPng, generatePosterPdf, buildQrDataUrl } from '@/lib/poster/generate'
 
 export async function GET(
@@ -13,7 +15,8 @@ export async function GET(
   const format = request.nextUrl.searchParams.get('format') ?? 'png'
   const orientation = request.nextUrl.searchParams.get('orientation') ?? 'vertical'
 
-  if (!['png', 'pdf'].includes(format)) {
+  // qr: solo el código QR de la tarjeta (para mostrarlo o compartirlo desde la app).
+  if (!['png', 'pdf', 'qr'].includes(format)) {
     return NextResponse.json({ error: 'Formato inválido' }, { status: 400 })
   }
   if (!['vertical', 'horizontal'].includes(orientation)) {
@@ -60,10 +63,22 @@ export async function GET(
   }
 
   const biz = card.businesses
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.co'
+  const appUrl = siteUrl()
   const joinUrl = `${appUrl}/c/${card.slug}`
 
   try {
+    if (format === 'qr') {
+      const qr = await QRCode.toBuffer(joinUrl, { width: 900, margin: 2, color: { dark: '#000000', light: '#FFFFFF' } })
+      return new NextResponse(Uint8Array.from(qr), {
+        headers: {
+          'Content-Type': 'image/png',
+          'Content-Disposition': 'attachment; filename="qr.png"',
+          'Cache-Control': 'no-store',
+          'X-Join-Url': joinUrl,
+        },
+      })
+    }
+
     const qrDataUrl = await buildQrDataUrl(joinUrl)
 
     const posterData = {

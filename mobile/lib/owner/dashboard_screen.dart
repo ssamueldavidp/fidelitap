@@ -5,6 +5,7 @@ import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/ui.dart';
 import 'campaigns_screen.dart';
+import 'poster_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, this.onOpenTab});
@@ -17,6 +18,46 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  /// Abre directo el cartel y QR: si hay una sola tarjeta activa va a ella; si hay varias, pide elegir.
+  Future<void> _openPoster() async {
+    List<LoyaltyCardModel> cards;
+    try {
+      cards = (await MobileApiClient().getCards()).where((c) => c.isActive).toList();
+    } catch (_) {
+      widget.onOpenTab?.call(1);
+      return;
+    }
+    if (!mounted) return;
+    if (cards.isEmpty) {
+      widget.onOpenTab?.call(1);
+      return;
+    }
+    LoyaltyCardModel? card = cards.length == 1 ? cards.first : null;
+    card ??= await showModalBottomSheet<LoyaltyCardModel>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
+            child: Text('¿De qué tarjeta?', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          ),
+          for (final c in cards)
+            ListTile(
+              leading: const Icon(Ph.qrCode),
+              title: Text(c.name),
+              onTap: () => Navigator.of(ctx).pop(c),
+            ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (card == null || !mounted) return;
+    final selected = card;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => PosterScreen(cardId: selected.id, cardName: selected.name),
+    ));
+  }
+
   Map<String, dynamic>? _data;
   bool _loading = true;
   String? _error;
@@ -139,7 +180,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CampaignsScreen())),
                               ),
                             ),
-                            Expanded(child: _QuickAction(icon: Ph.qrCode, label: 'Cartel QR', fg: c.textPrimary, solid: c.surface, soft: c.surface, onTap: () => widget.onOpenTab?.call(1), last: true)),
+                            Expanded(child: _QuickAction(icon: Ph.qrCode, label: 'Cartel QR', fg: c.textPrimary, solid: c.surface, soft: c.surface, onTap: _openPoster, last: true)),
                           ]),
                         ),
                         const SizedBox(height: 28),

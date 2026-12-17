@@ -3,6 +3,7 @@ import 'server-only'
 import { PKPass } from 'passkit-generator'
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { parseWalletDesign, renderCardArt, walletColors, APPLE_STRIP } from '@/lib/wallet/card-art'
 
 interface ApplePassData {
   passTypeIdentifier: string
@@ -16,26 +17,16 @@ interface ApplePassData {
   benefitDescription: string
   uniqueCode: string
   appUrl: string
-  color?: string | null
-  logoUrl?: string | null
+  /** design_config de la tarjeta (color, estilo, modo, fondo, ícono de sello, logo). */
+  designConfig?: unknown
+  /** loyalty_cards.logo_url (tarjetas creadas desde la app vieja). */
+  fallbackLogoUrl?: string | null
   nextRewardLabel?: string | null
 }
 
-function hexToRgb(hex: string): string {
+function rgb(hex: string): string {
   const clean = hex.replace('#', '')
-  const r = parseInt(clean.slice(0, 2), 16)
-  const g = parseInt(clean.slice(2, 4), 16)
-  const b = parseInt(clean.slice(4, 6), 16)
-  return `rgb(${r}, ${g}, ${b})`
-}
-
-function isLightColor(hex: string): boolean {
-  const clean = hex.replace('#', '')
-  const r = parseInt(clean.slice(0, 2), 16)
-  const g = parseInt(clean.slice(2, 4), 16)
-  const b = parseInt(clean.slice(4, 6), 16)
-  // Perceived luminance
-  return (r * 299 + g * 587 + b * 114) / 1000 > 140
+  return `rgb(${parseInt(clean.slice(0, 2), 16)}, ${parseInt(clean.slice(2, 4), 16)}, ${parseInt(clean.slice(4, 6), 16)})`
 }
 
 export async function generateApplePass(data: ApplePassData): Promise<Buffer> {
@@ -65,11 +56,27 @@ export async function generateApplePass(data: ApplePassData): Promise<Buffer> {
   const icon2xBuffer = readPublic('wallet/pass-icon@2x.png')
   const icon3xBuffer = readPublic('wallet/pass-icon@3x.png')
 
+  const design = parseWalletDesign(data.designConfig, data.fallbackLogoUrl)
+  const colors = walletColors(design)
+
+  // Franja con los sellos y el diseño de la tarjeta (como la vista previa del editor).
+  let strip: Buffer | null = null
+  let strip2x: Buffer | null = null
+  try {
+    const opts = { stampsRequired: data.stampsRequired, filled: data.stampsCurrent }
+    ;[strip, strip2x] = await Promise.all([
+      renderCardArt(design, { ...APPLE_STRIP, ...opts }),
+      renderCardArt(design, { width: APPLE_STRIP.width * 2, height: APPLE_STRIP.height * 2, ...opts }),
+    ])
+  } catch (err) {
+    console.error('[apple-wallet] strip render failed', err)
+  }
+
   // Attempt to fetch business logo for the pass
   let logoBuffer: Buffer = icon3xBuffer // fallback to icon
-  if (data.logoUrl && isTrustedStorageUrl(data.logoUrl)) {
+  if (design.logoUrl && isTrustedStorageUrl(design.logoUrl)) {
     try {
-      const logoRes = await fetch(data.logoUrl, { signal: AbortSignal.timeout(3000) })
+      const logoRes = await fetch(design.logoUrl, { signal: AbortSignal.timeout(3000) })
       if (logoRes.ok) {
         const arrayBuf = await logoRes.arrayBuffer()
         logoBuffer = Buffer.from(arrayBuf)
@@ -86,23 +93,21 @@ export async function generateApplePass(data: ApplePassData): Promise<Buffer> {
     teamIdentifier: data.teamIdentifier,
     organizationName: data.organizationName,
     description: data.description,
-    backgroundColor: data.color && /^#[0-9A-Fa-f]{6}$/.test(data.color)
-      ? hexToRgb(data.color)
-      : 'rgb(15, 23, 42)',
-    foregroundColor: data.color && /^#[0-9A-Fa-f]{6}$/.test(data.color) && isLightColor(data.color)
-      ? 'rgb(15, 23, 42)'
-      : 'rgb(255, 255, 255)',
-    labelColor: data.color && /^#[0-9A-Fa-f]{6}$/.test(data.color) && isLightColor(data.color)
-      ? 'rgb(80, 80, 80)'
-      : 'rgb(200, 210, 220)',
+    backgroundColor: rgb(colors.background),
+    foregroundColor: rgb(colors.foreground),
+    labelColor: rgb(colors.label),
+    logoText: data.organizationName,
     webServiceURL: `${data.appUrl}/api/wallet/apple/updates`,
     authenticationToken: data.authenticationToken,
     storeCard: {
-      primaryFields: [
+      // Sin primaryFields: en storeCard se dibujan encima de la franja y taparían los sellos.
+      primaryFields: [],
+      headerFields: [
         {
           key: 'stamps',
           label: 'Sellos',
           value: `${data.stampsCurrent} / ${data.stampsRequired}`,
+          changeMessage: 'Sellos: %@',
         },
       ],
       secondaryFields: [
@@ -149,6 +154,7 @@ export async function generateApplePass(data: ApplePassData): Promise<Buffer> {
       'icon@3x.png': icon3xBuffer,
       'logo.png': logoBuffer,
       'logo@2x.png': logoBuffer,
+      ...(strip && strip2x ? { 'strip.png': strip, 'strip@2x.png': strip2x } : {}),
     },
     {
       wwdr,

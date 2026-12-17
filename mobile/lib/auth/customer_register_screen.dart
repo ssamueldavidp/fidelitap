@@ -62,6 +62,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
         setState(() { _error = res['error'] as String; _submitting = false; });
         return;
       }
+      await setPreferredRole(AppRole.customer);
       if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } catch (e) {
       setState(() { _error = 'No se pudo completar el registro. Intenta de nuevo.'; _submitting = false; });

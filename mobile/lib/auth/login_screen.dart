@@ -6,6 +6,7 @@ import '../core/auth_error.dart';
 import '../core/env.dart';
 import '../core/app_colors.dart';
 import '../shared/auth_ui.dart';
+import '../core/session_role.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -38,6 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _email.text.trim(),
         password: _password.text,
       );
+      await setPreferredRole(AppRole.owner);
       if (mounted) Navigator.of(context).pushReplacementNamed('/');
     } on Exception catch (e) {
       setState(() => _error = friendlyAuthError(e));

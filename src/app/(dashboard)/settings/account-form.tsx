@@ -5,6 +5,7 @@ import { useFormState, useFormStatus } from 'react-dom'
 import { saveAccountAction } from './actions'
 import { MapPin, Building2, Tag, Check, AlertCircle, Loader2 } from '@/components/ui/icons'
 import { BUSINESS_CATEGORIES } from '@/lib/business-categories'
+import { COLOMBIA_DEPARTMENTS, citiesOf } from '@/lib/colombia'
 
 function SubmitButton() {
   const { pending } = useFormStatus()
@@ -23,6 +24,8 @@ function SubmitButton() {
 interface AccountFormProps {
   name: string
   address: string | null
+  department: string | null
+  city: string | null
   category: string | null
   latitude: number | null
   longitude: number | null
@@ -30,8 +33,9 @@ interface AccountFormProps {
 
 const initial = { error: undefined, success: false }
 
-export function AccountForm({ name, address, category, latitude, longitude }: AccountFormProps) {
+export function AccountForm({ name, address, department, city, category, latitude, longitude }: AccountFormProps) {
   const [state, formAction] = useFormState(saveAccountAction, initial)
+  const [dept, setDept] = useState(department ?? '')
   const [lat, setLat] = useState(latitude?.toString() ?? '')
   const [lng, setLng] = useState(longitude?.toString() ?? '')
   const [detecting, setDetecting] = useState(false)
@@ -65,6 +69,47 @@ export function AccountForm({ name, address, category, latitude, longitude }: Ac
           maxLength={100}
           className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
         />
+      </div>
+
+      {/* Región: departamento y ciudad (filtro de Tiendas cercanas) */}
+      <div>
+        <label className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground mb-2 uppercase tracking-wider">
+          <MapPin size={12} />
+          Región del negocio
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-[10px] text-muted-foreground mb-1">Departamento</p>
+            <select
+              name="department"
+              value={dept}
+              onChange={(e) => setDept(e.target.value)}
+              className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary"
+            >
+              <option value="">Elige…</option>
+              {COLOMBIA_DEPARTMENTS.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <p className="text-[10px] text-muted-foreground mb-1">Ciudad o municipio</p>
+            <input
+              name="city"
+              list="fidelitap-cities"
+              defaultValue={city ?? ''}
+              maxLength={80}
+              placeholder={citiesOf(dept)[0] ?? 'Ciudad'}
+              className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+            />
+            <datalist id="fidelitap-cities">
+              {citiesOf(dept).map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          </div>
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-1.5">Así te encuentran los clientes que buscan tiendas en su ciudad.</p>
       </div>
 
       {/* Dirección */}

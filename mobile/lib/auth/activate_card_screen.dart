@@ -6,6 +6,7 @@ import '../core/email_validation.dart';
 import 'email_verification.dart';
 import '../data/mobile_api_client.dart';
 import '../core/supabase_client.dart';
+import '../core/session_role.dart';
 
 /// A brand-new customer registers a card entirely inside the app: they
 /// scanned a business's activation QR (handled by ClaimCardScreen, which
@@ -112,6 +113,7 @@ class _ActivateCardScreenState extends State<ActivateCardScreen> {
         setState(() { _submitError = res['error'] as String; _submitting = false; });
         return;
       }
+      await setPreferredRole(AppRole.customer);
       if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } catch (e) {
       setState(() { _submitError = 'No se pudo activar la tarjeta. Intenta de nuevo.'; _submitting = false; });

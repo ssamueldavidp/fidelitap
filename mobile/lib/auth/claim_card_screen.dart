@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../core/supabase_client.dart';
 import '../core/auth_error.dart';
 import 'activate_card_screen.dart';
+import '../core/session_role.dart';
 
 /// A business's activation QR encodes {APP_URL}/c/{slug} (see
 /// src/components/cards/card-drawer.tsx). A customer's own card QR encodes
@@ -58,6 +59,7 @@ class _ClaimCardScreenState extends State<ClaimCardScreen> {
         setState(() { _error = 'Código no encontrado'; _cameraActive = true; });
         return;
       }
+      await setPreferredRole(AppRole.customer);
       if (mounted) Navigator.of(context).pushReplacementNamed('/');
     } on Exception catch (e) {
       setState(() {

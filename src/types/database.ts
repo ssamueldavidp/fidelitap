@@ -39,7 +39,9 @@ export type Database = {
           address: string | null
           avatar_url: string | null
           category: string | null
+          city: string | null
           created_at: string
+          department: string | null
           email: string
           geo_radius_m: number
           geofence_cooldown_h: number
@@ -71,7 +73,9 @@ export type Database = {
           address?: string | null
           avatar_url?: string | null
           category?: string | null
+          city?: string | null
           created_at?: string
+          department?: string | null
           email: string
           geo_radius_m?: number
           geofence_cooldown_h?: number
@@ -103,7 +107,9 @@ export type Database = {
           address?: string | null
           avatar_url?: string | null
           category?: string | null
+          city?: string | null
           created_at?: string
+          department?: string | null
           email?: string
           geo_radius_m?: number
           geofence_cooldown_h?: number
@@ -260,6 +266,9 @@ export type Database = {
           id: string
           marketing_consent: boolean
           name: string
+          notify_promotions: boolean
+          notify_proximity: boolean
+          notify_reminders: boolean
           phone: string | null
         }
         Insert: {
@@ -272,6 +281,9 @@ export type Database = {
           id?: string
           marketing_consent?: boolean
           name: string
+          notify_promotions?: boolean
+          notify_proximity?: boolean
+          notify_reminders?: boolean
           phone?: string | null
         }
         Update: {
@@ -284,6 +296,9 @@ export type Database = {
           id?: string
           marketing_consent?: boolean
           name?: string
+          notify_promotions?: boolean
+          notify_proximity?: boolean
+          notify_reminders?: boolean
           phone?: string | null
         }
         Relationships: []
@@ -858,6 +873,7 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
 
 // Helpers para tablas individuales
 export type Business = Database['public']['Tables']['businesses']['Row']

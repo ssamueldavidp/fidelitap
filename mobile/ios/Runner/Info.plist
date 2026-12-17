@@ -10,6 +10,8 @@
 		<string>FideliTap usa la cámara para escanear códigos QR de tarjetas de fidelización.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>FideliTap necesita acceso a tus fotos para subir el logo, el fondo de tu tarjeta y el cartel.</string>
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>FideliTap guarda en tus fotos el cartel con el código QR de tu negocio.</string>
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>location</string>

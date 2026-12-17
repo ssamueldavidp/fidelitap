@@ -115,7 +115,13 @@ class _PosterScreenState extends State<PosterScreen> {
     setState(() { _generating = true; _error = null; });
     try {
       await _save();
-      final bytes = await _api.downloadPoster(widget.cardId, format: format, orientation: _orientation);
+      final List<int> bytes;
+      try {
+        bytes = await _api.downloadPoster(widget.cardId, format: format, orientation: _orientation);
+      } catch (e) {
+        setState(() => _error = 'No se pudo generar el cartel. Revisa tu conexión e inténtalo de nuevo. ($e)');
+        return;
+      }
       final ext = format == 'pdf' ? 'pdf' : 'png';
       final xfile = XFile.fromData(
         Uint8List.fromList(bytes),
@@ -126,13 +132,20 @@ class _PosterScreenState extends State<PosterScreen> {
         await SharePlus.instance.share(ShareParams(
           files: [xfile],
           text: 'Cartel para ${widget.cardName}',
+          sharePositionOrigin: _shareOrigin(context),
         ));
       }
     } catch (e) {
-      setState(() => _error = 'Error al generar el cartel');
+      setState(() => _error = 'No se pudo abrir el menú para guardar o compartir el cartel. ($e)');
     } finally {
       if (mounted) setState(() => _generating = false);
     }
+  }
+
+  /// iPad (y iPhone con iOS 26) muestran el menú de compartir como popover: share_plus exige un origen válido.
+  Rect _shareOrigin(BuildContext ctx) {
+    final size = MediaQuery.of(ctx).size;
+    return Rect.fromCenter(center: Offset(size.width / 2, size.height / 2), width: 2, height: 2);
   }
 
   Future<void> _refreshPreview() async {
@@ -165,6 +178,7 @@ class _PosterScreenState extends State<PosterScreen> {
               onPressed: () => SharePlus.instance.share(ShareParams(
                 files: [XFile.fromData(img, mimeType: 'image/png', name: 'cartel_${widget.cardId}.png')],
                 text: 'Cartel para ${widget.cardName}',
+                sharePositionOrigin: _shareOrigin(ctx),
               )),
             ),
           ],

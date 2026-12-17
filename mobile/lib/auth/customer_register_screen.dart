@@ -6,6 +6,7 @@ import '../core/app_colors.dart';
 import '../shared/auth_ui.dart';
 
 import '../data/mobile_api_client.dart';
+import '../core/session_role.dart';
 
 /// Registers a customer with no card yet — same profile fields as
 /// ActivateCardScreen, minus the card preview and the slug. Lands them back

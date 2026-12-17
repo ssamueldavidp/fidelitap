@@ -46,6 +46,7 @@ class _PosterScreenState extends State<PosterScreen> {
   String? _slug;
 
   Uint8List? _qrBytes;
+  bool _qrFailed = false;
   Uint8List? _previewBytes;
   int _previewRequest = 0;
   Timer? _debounce;
@@ -96,6 +97,7 @@ class _PosterScreenState extends State<PosterScreen> {
       if (mounted) setState(() => _qrBytes = Uint8List.fromList(bytes));
     } catch (_) {
       // El QR también va dentro del cartel; si falla aquí no bloquea la pantalla.
+      if (mounted) setState(() => _qrFailed = true);
     }
   }
 
@@ -244,7 +246,9 @@ class _PosterScreenState extends State<PosterScreen> {
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
                       child: _qrBytes != null
                           ? Image.memory(_qrBytes!, fit: BoxFit.contain, filterQuality: FilterQuality.none)
-                          : const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+                          : _qrFailed
+                              ? Center(child: Icon(Ph.qrCode, size: 48, color: colors.textMuted))
+                              : const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
                     ),
                     const SizedBox(width: 16),
                     Expanded(

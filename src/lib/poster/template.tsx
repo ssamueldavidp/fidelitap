@@ -21,7 +21,6 @@ export interface PosterData {
 const WHITE = '#FFFFFF'
 const INK = '#12161C'
 const MUTED = '#5B6676'
-const BRAND = '#087A47'
 
 const DISPLAY = '"Outfit", "Inter", sans-serif'
 const TEXT = '"Inter", sans-serif'
@@ -154,20 +153,6 @@ function QrPanel({ qr, size }: { qr: string; size: number }) {
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={qr} width={size} height={size} alt="" style={{ display: 'flex' }} />
-      <div
-        style={{
-          display: 'flex',
-          marginTop: 14,
-          padding: '7px 16px',
-          borderRadius: 999,
-          background: '#E3F6EC',
-          color: BRAND,
-          fontSize: 14,
-          fontWeight: 700,
-        }}
-      >
-        Sin descargar apps
-      </div>
     </div>
   )
 }

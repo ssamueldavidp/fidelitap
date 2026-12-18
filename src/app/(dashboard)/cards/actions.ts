@@ -8,6 +8,7 @@ import { getPlanLimits, isAtLimit } from '@/lib/plan-limits'
 import { generateSlug } from '@/lib/slug'
 import { readValidatedImage } from '@/lib/uploads'
 import { z } from 'zod'
+import { normalizeLevels } from '@/lib/card-levels'
 
 const cardFormSchema = z.object({
   name: z.string().min(2, 'Mínimo 2 caracteres').max(50, 'Máximo 50 caracteres').trim(),
@@ -126,8 +127,13 @@ export async function createCardAction(
 
   const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, multi_rewards, expires_at, max_uses_per_customer } = parsed.data
 
-  const rewardsResult = multi_rewards ? parseRewards(formData.get('rewards_json')) : { rewards: [] }
-  if ('error' in rewardsResult) return rewardsResult
+  const rewardsParsed = multi_rewards ? parseRewards(formData.get('rewards_json')) : { rewards: [] }
+  if ('error' in rewardsParsed) return rewardsParsed
+  // Niveles ordenados y el total de sellos ajustado al último nivel.
+  const levelsResult = normalizeLevels(stamps_required, rewardsParsed.rewards)
+  if ('error' in levelsResult) return { error: levelsResult.error }
+  const rewardsResult = { rewards: levelsResult.levels }
+  const stampsTotal = levelsResult.stampsRequired
 
   let bgImageUrl: string | null = null
   if (bg_type === 'image') {
@@ -164,7 +170,7 @@ export async function createCardAction(
     business_id: business.id,
     name,
     benefit_description,
-    stamps_required,
+    stamps_required: stampsTotal,
     push_notify_threshold,
     design_config,
     slug: generateSlug(name),
@@ -239,8 +245,13 @@ export async function updateCardAction(
   const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, multi_rewards, expires_at, max_uses_per_customer } = parsed.data
   const existingConfig = card.design_config as Record<string, unknown>
 
-  const rewardsResult = multi_rewards ? parseRewards(formData.get('rewards_json')) : { rewards: [] }
-  if ('error' in rewardsResult) return rewardsResult
+  const rewardsParsed = multi_rewards ? parseRewards(formData.get('rewards_json')) : { rewards: [] }
+  if ('error' in rewardsParsed) return rewardsParsed
+  // Niveles ordenados y el total de sellos ajustado al último nivel.
+  const levelsResult = normalizeLevels(stamps_required, rewardsParsed.rewards)
+  if ('error' in levelsResult) return { error: levelsResult.error }
+  const rewardsResult = { rewards: levelsResult.levels }
+  const stampsTotal = levelsResult.stampsRequired
 
   let bgImageUrl = bg_type === 'image'
     ? (existingConfig.bg_image_url as string | null) ?? null
@@ -278,7 +289,7 @@ export async function updateCardAction(
 
   const { error } = await supabase
     .from('loyalty_cards')
-    .update({ name, benefit_description, stamps_required, push_notify_threshold, design_config, expires_at: expires_at || null, max_uses_per_customer })
+    .update({ name, benefit_description, stamps_required: stampsTotal, push_notify_threshold, design_config, expires_at: expires_at || null, max_uses_per_customer })
     .eq('id', cardId)
 
   if (error) return { error: 'Error actualizando tarjeta.' }

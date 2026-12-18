@@ -9,6 +9,9 @@ import '../shared/stamp_icon_picker.dart';
 
 // Ícono del sello: catálogo compartido con la web (shared/stamp_icons.dart).
 
+/// Máximo de sellos de una tarjeta (igual que en la web y el servidor).
+const _maxStamps = 20;
+
 const _accentColors = [
   '#1d4ed8',
   '#0f766e',
@@ -61,6 +64,8 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
   DateTime? _expiresAt;
   /// Al canjear el premio: 'always' = se renueva, 'once' = un solo premio, 'limit' = hasta _maxUses.
   String _renewMode = 'always';
+  /// Aviso cuando el total de sellos se ajustó solo para alcanzar el último nivel.
+  String? _levelNotice;
   int _maxUses = 3;
   List<_RewardEntry> _rewards = [_RewardEntry(stamps: 5, label: '', color: '#00C896')];
   bool _saving = false;
@@ -235,13 +240,18 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       setState(() => _error = 'Ingresa el premio base');
       return;
     }
+    final levelIssue = _levelIssue;
+    if (levelIssue != null) {
+      setState(() {
+        _error = levelIssue;
+        _tab = 1;
+      });
+      return;
+    }
     if (_multiRewards) {
-      for (final r in _rewards) {
-        if (r.label.isEmpty) {
-          setState(() => _error = 'Todos los niveles necesitan descripción');
-          return;
-        }
-      }
+      // Se guardan ordenados de menor a mayor y con el total ajustado al último nivel.
+      _rewards.sort((a, b) => a.stamps.compareTo(b.stamps));
+      _syncLevels();
     }
 
     setState(() {
@@ -418,14 +428,17 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
           _label('Sellos para completar'),
           Row(
             children: [
-              _iconBtn(Ph.minus, () => setState(() => _stamps = (_stamps - 1).clamp(2, 50))),
+              _iconBtn(Ph.minus, () => setState(() {
+                _stamps = (_stamps - 1).clamp(2, _maxStamps);
+                _syncLevels();
+              })),
               const SizedBox(width: 16),
               Text(
                 '$_stamps',
                 style: TextStyle(color: context.colors.textPrimary, fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(width: 16),
-              _iconBtn(Ph.plus, () => setState(() => _stamps = (_stamps + 1).clamp(2, 50))),
+              _iconBtn(Ph.plus, () => setState(() => _stamps = (_stamps + 1).clamp(2, _maxStamps))),
             ],
           ),
           const SizedBox(height: 16),
@@ -494,34 +507,51 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
             'Multi-nivel de premios',
             'Recompensas en distintos puntos del camino',
             _multiRewards,
-            (v) => setState(() => _multiRewards = v),
+            (v) => setState(() {
+              _multiRewards = v;
+              _syncLevels();
+            }),
           ),
           if (_multiRewards) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Cada nivel es la cantidad de sellos para ganar ese premio. La tarjeta termina en el último ($_stamps sellos).',
+              style: TextStyle(color: context.colors.textMuted, fontSize: 12),
+            ),
             const SizedBox(height: 12),
             ..._rewards.asMap().entries.map(
               (e) => _RewardTile(
                 entry: e.value,
                 index: e.key,
-                onChanged: () => setState(() {}),
+                onChanged: () => setState(_syncLevels),
                 onRemove: _rewards.length > 1 ? () => setState(() => _rewards.removeAt(e.key)) : null,
               ),
             ),
             TextButton.icon(
-              onPressed: _rewards.length < 5
-                  ? () => setState(
-                      () => _rewards.add(
+              onPressed: _rewards.length < 5 && _rewards.last.stamps < _maxStamps
+                  ? () => setState(() {
+                      _rewards.add(
                         _RewardEntry(
-                          stamps: (_rewards.last.stamps + 5).clamp(1, 200),
+                          stamps: (_rewards.last.stamps + 5).clamp(1, _maxStamps),
                           label: '',
                           color: _accentColors[_rewards.length % _accentColors.length],
                         ),
-                      ),
-                    )
+                      );
+                      _syncLevels();
+                    })
                   : null,
               icon: const Icon(Ph.plus, size: 18),
               label: const Text('Agregar nivel'),
               style: TextButton.styleFrom(foregroundColor: const Color(0xFF087A47)),
             ),
+            if (_levelNotice != null)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: context.colors.brandSoft, borderRadius: BorderRadius.circular(14)),
+                child: Text(_levelNotice!,
+                    style: TextStyle(color: context.colors.brand, fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
           ],
           const SizedBox(height: 8),
         ];
@@ -785,6 +815,36 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
     ),
   );
 
+  /// Multinivel: el total de sellos debe alcanzar el último nivel. Si no, se sube solo y se avisa.
+  void _syncLevels() {
+    if (!_multiRewards || _rewards.isEmpty) {
+      _levelNotice = null;
+      return;
+    }
+    final last = _rewards.map((r) => r.stamps).reduce((a, b) => a > b ? a : b);
+    if (last > _stamps && last <= _maxStamps) {
+      _stamps = last;
+      _levelNotice = 'Subimos los sellos de la tarjeta a $last para que el cliente alcance tu último nivel de premio.';
+    }
+  }
+
+  /// Problema de los niveles que impide guardar, con un mensaje claro; null si están bien.
+  String? get _levelIssue {
+    if (!_multiRewards) return null;
+    for (var i = 0; i < _rewards.length; i++) {
+      final r = _rewards[i];
+      if (r.label.trim().isEmpty) return 'Escribe el premio del nivel ${i + 1}.';
+      if (r.stamps < 1) return 'El nivel ${i + 1} necesita al menos 1 sello.';
+      if (r.stamps > _maxStamps) return 'El nivel ${i + 1} pide ${r.stamps} sellos; el máximo de una tarjeta es $_maxStamps.';
+      for (var j = 0; j < i; j++) {
+        if (_rewards[j].stamps == r.stamps) {
+          return 'Los niveles ${j + 1} y ${i + 1} piden ${r.stamps} sellos. Cada nivel debe pedir una cantidad distinta.';
+        }
+      }
+    }
+    return null;
+  }
+
   /// Qué pasa cuando el cliente canjea el premio: se renueva siempre, una sola vez o con límite.
   Widget _renewSection() {
     final c = context.colors;
@@ -1011,7 +1071,7 @@ class _RewardTileState extends State<_RewardTile> {
             children: [
               InkWell(
                 onTap: () => setState(() {
-                  widget.entry.stamps = (widget.entry.stamps - 1).clamp(1, 200);
+                  widget.entry.stamps = (widget.entry.stamps - 1).clamp(1, _maxStamps);
                   widget.onChanged();
                 }),
                 child: Icon(Ph.minusCircle, color: context.colors.textMuted, size: 18),
@@ -1019,7 +1079,7 @@ class _RewardTileState extends State<_RewardTile> {
               const SizedBox(width: 4),
               InkWell(
                 onTap: () => setState(() {
-                  widget.entry.stamps = (widget.entry.stamps + 1).clamp(1, 200);
+                  widget.entry.stamps = (widget.entry.stamps + 1).clamp(1, _maxStamps);
                   widget.onChanged();
                 }),
                 child: Icon(Ph.plusCircle, color: context.colors.textMuted, size: 18),

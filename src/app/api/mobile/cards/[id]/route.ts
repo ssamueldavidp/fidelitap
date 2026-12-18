@@ -1,6 +1,7 @@
 import { isOptionalTrustedStorageUrl } from '@/lib/trusted-url'
 import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { NextRequest, NextResponse } from 'next/server'
+import { normalizeLevels } from '@/lib/card-levels'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import type { Database, Json } from '@/lib/supabase/database.types'
@@ -80,16 +81,33 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       if (!Number.isInteger(Number(r.stamps_required)) || Number(r.stamps_required) < 1)
         return NextResponse.json({ error: 'stamps_required en reward debe ser ≥ 1' }, { status: 400 })
       if (!String(r.reward_label ?? '').trim())
-        return NextResponse.json({ error: 'reward_label requerido en cada nivel' }, { status: 400 })
+        return NextResponse.json({ error: 'Todos los niveles necesitan descripción' }, { status: 400 })
     }
   }
+
+  // Niveles ordenados; el total de sellos sube hasta el último nivel si hace falta.
+  const requestedStamps =
+    stamps_required && Number(stamps_required) >= 2 && Number(stamps_required) <= 20
+      ? Number(stamps_required)
+      : owned.card.stamps_required
+  const levelsResult = normalizeLevels(
+    requestedStamps,
+    Array.isArray(rewards)
+      ? rewards.map((r: { stamps_required: unknown; reward_label: unknown; color?: unknown }) => ({
+          stamps_required: Number(r.stamps_required),
+          reward_label: String(r.reward_label ?? '').trim(),
+          color: typeof r.color === 'string' && /^#[0-9A-Fa-f]{6}$/.test(r.color) ? r.color : '#00C896',
+        }))
+      : []
+  )
+  if ('error' in levelsResult) return NextResponse.json({ error: levelsResult.error }, { status: 400 })
 
   const existingConfig = (owned.card.design_config as Record<string, Json | undefined>) ?? {}
   const update: LoyaltyCardUpdate = {}
 
   if (name?.trim()) update.name = name.trim()
-  if (stamps_required && Number(stamps_required) >= 2 && Number(stamps_required) <= 20)
-    update.stamps_required = Number(stamps_required)
+  if (requestedStamps !== owned.card.stamps_required || levelsResult.adjusted)
+    update.stamps_required = levelsResult.stampsRequired
   if (benefit_description?.trim()) update.benefit_description = benefit_description.trim()
   if (push_notify_threshold !== undefined) update.push_notify_threshold = Number(push_notify_threshold)
   if (logo_url !== undefined) update.logo_url = logo_url
@@ -145,12 +163,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       return NextResponse.json({ error: 'Error al actualizar premios' }, { status: 500 })
     }
 
-    if (rewards.length > 0) {
-      const rows = rewards.map((r: { stamps_required: number; reward_label: string; color?: string }, i: number) => ({
+    if (levelsResult.levels.length > 0) {
+      const rows = levelsResult.levels.map((r, i) => ({
         loyalty_card_id: params.id,
-        stamps_required: Number(r.stamps_required),
-        reward_label: String(r.reward_label).trim(),
-        color: r.color ?? '#00C896',
+        stamps_required: r.stamps_required,
+        reward_label: r.reward_label,
+        color: r.color,
         sort_order: i,
       }))
       const { data: inserted, error: insError } = await owned.serviceClient

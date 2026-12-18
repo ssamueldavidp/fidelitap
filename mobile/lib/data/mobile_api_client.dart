@@ -201,6 +201,8 @@ class StoreListingModel {
   final int stampsRequired;
   final String? expiresAt;
   final Map<String, dynamic> designConfig;
+  /// El cliente ya tiene una tarjeta de esta tienda.
+  final bool joined;
 
   const StoreListingModel({
     required this.id,
@@ -217,6 +219,7 @@ class StoreListingModel {
     required this.stampsRequired,
     this.expiresAt,
     required this.designConfig,
+    this.joined = false,
   });
 
   factory StoreListingModel.fromJson(Map<String, dynamic> j) {
@@ -236,6 +239,7 @@ class StoreListingModel {
       stampsRequired: card['stamps_required'] as int,
       expiresAt: card['expires_at'] as String?,
       designConfig: (card['design_config'] as Map<String, dynamic>?) ?? {},
+      joined: j['joined'] == true,
     );
   }
 }

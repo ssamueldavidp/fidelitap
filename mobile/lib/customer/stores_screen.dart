@@ -167,6 +167,12 @@ class _StoresScreenState extends State<StoresScreen> {
   }
 
   Future<void> _openStore(StoreListingModel store) async {
+    if (store.joined) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Ya tienes la tarjeta de ${store.name}. La encuentras en Mis tarjetas.'),
+      ));
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => ActivateCardScreen(slug: store.primaryCardSlug)),
     );
@@ -473,11 +479,25 @@ class _StoreTile extends StatelessWidget {
               const SizedBox(width: 10),
               Padding(
                 padding: const EdgeInsets.only(top: 14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(color: colors.brand, borderRadius: BorderRadius.circular(999)),
-                  child: Text('Unirme', style: TextStyle(color: colors.onBrand, fontSize: 13, fontWeight: FontWeight.w800)),
-                ),
+                child: store.joined
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: colors.brandSoft,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: colors.brand.withValues(alpha: 0.35)),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Ph.checkCircle, size: 16, color: colors.brand),
+                          const SizedBox(width: 5),
+                          Text('Activada', style: TextStyle(color: colors.brand, fontSize: 13, fontWeight: FontWeight.w800)),
+                        ]),
+                      )
+                    : Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(color: colors.brand, borderRadius: BorderRadius.circular(999)),
+                        child: Text('Unirme', style: TextStyle(color: colors.onBrand, fontSize: 13, fontWeight: FontWeight.w800)),
+                      ),
               ),
             ]),
           ),

@@ -7,6 +7,7 @@ import '../core/app_colors.dart';
 import '../shared/auth_ui.dart';
 
 import '../data/mobile_api_client.dart';
+import '../core/session_role.dart';
 
 /// Recover a customer account (new phone / reinstall): prove ownership of the
 /// email with a 6-digit code, then the backend re-links the customer's
@@ -57,10 +58,11 @@ class _RecoverAccountScreenState extends State<RecoverAccountScreen> {
       );
       final res = await MobileApiClient().post('/api/mobile/customer/claim', {});
       if (res.containsKey('error')) {
-        await supabase.auth.signOut();
+        await signOutAndReset();
         setState(() { _error = res['error'] as String; _busy = false; _codeSent = false; });
         return;
       }
+      await setPreferredRole(AppRole.customer);
       if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } on Exception catch (e) {
       setState(() { _error = friendlyAuthError(e); _busy = false; });

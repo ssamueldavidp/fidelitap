@@ -71,17 +71,68 @@ export interface LoyaltyPassData {
   color?: string | null
   logoUrl?: string | null
   bgImageUrl?: string | null
+  /** Cambia cuando cambia el diseño: obliga a Google a bajar de nuevo la imagen de la tarjeta. */
+  designVersion?: string
 }
 
-async function upsertLoyaltyClass(accessToken: string, data: LoyaltyPassData): Promise<void> {
-  const classId = `${data.issuerId}.lc-${data.loyaltyCardId}`
+function isHexColor(c: string | null | undefined): c is string {
+  return !!c && /^#[0-9A-Fa-f]{6}$/.test(c)
+}
 
+/**
+ * Crea el recurso con POST y, si ya existe (409), lo actualiza con PATCH.
+ * Antes se hacía GET → POST: si el cliente tocaba el botón dos veces (o Android abría
+ * el enlace dos veces) ambas peticiones veían 404, la segunda recibía 409 y el pase fallaba.
+ * Además, el PATCH mantiene el pase al día con el diseño que el negocio cambió después.
+ */
+async function insertOrPatch(
+  accessToken: string,
+  resource: 'loyaltyClass' | 'loyaltyObject',
+  id: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  const headers = { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }
+  const res = await fetch(`${GOOGLE_WALLET_BASE_URL}/${resource}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  })
+  if (res.ok) return
+  if (res.status !== 409) {
+    const text = await res.text()
+    throw new Error(`Google Wallet API error (${resource} insert): ${res.status} ${text}`)
+  }
+  const patch: Record<string, unknown> = { ...body }
+  delete patch.id
+  const patchRes = await fetch(`${GOOGLE_WALLET_BASE_URL}/${resource}/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify(patch),
+  })
+  if (!patchRes.ok) {
+    const text = await patchRes.text()
+    throw new Error(`Google Wallet API error (${resource} patch): ${patchRes.status} ${text}`)
+  }
+}
+
+/** URL pública de la imagen de la tarjeta con el diseño del negocio (ver src/lib/wallet/hero.tsx). */
+export function heroImageUrl(appUrl: string, loyaltyCardId: string, stamps: number, version: string): string | null {
+  if (!appUrl.startsWith('https://') || appUrl.includes('localhost')) return null // Google no alcanza localhost
+  return `${appUrl}/api/wallet/hero/${loyaltyCardId}?s=${stamps}&v=${encodeURIComponent(version)}`
+}
+
+function heroImage(uri: string, cardName: string) {
+  return { sourceUri: { uri }, contentDescription: { defaultValue: { language: 'es', value: cardName } } }
+}
+
+function buildLoyaltyClass(data: LoyaltyPassData): Record<string, unknown> {
+  const classId = `${data.issuerId}.lc-${data.loyaltyCardId}`
   const isLocalUrl = data.appUrl.includes('localhost') || data.appUrl.includes('ngrok')
 
-  // Resolve logo: use business logo if available, else branded placeholder
+  // Logo del negocio si existe; si no, el ícono de Fidelitap.
   const resolvedLogoUrl = data.logoUrl && data.logoUrl.startsWith('https')
     ? data.logoUrl
-    : (isLocalUrl ? 'https://placehold.co/300x300/00C896/000000.png' : `${data.appUrl}/wallet-icon.png`)
+    : (isLocalUrl ? 'https://placehold.co/300x300/087a47/ffffff.png' : `${data.appUrl}/wallet-icon.png`)
 
   const loyaltyClass: Record<string, unknown> = {
     id: classId,
@@ -92,118 +143,52 @@ async function upsertLoyaltyClass(accessToken: string, data: LoyaltyPassData): P
       contentDescription: { defaultValue: { language: 'es', value: data.cardName } },
     },
     rewardsTierLabel: 'Sellos',
+    // Google exige UNDER_REVIEW también al actualizar una clase ya aprobada.
     reviewStatus: 'UNDER_REVIEW',
     countryCode: 'CO',
   }
 
-  // Apply brand color if provided (must be valid hex)
-  if (data.color && /^#[0-9A-Fa-f]{6}$/.test(data.color)) {
-    loyaltyClass.hexBackgroundColor = data.color
-  }
+  // Color de la tarjeta que eligió el negocio.
+  if (isHexColor(data.color)) loyaltyClass.hexBackgroundColor = data.color
 
-  // Apply hero image only if it's a public HTTPS URL
-  if (data.bgImageUrl && data.bgImageUrl.startsWith('https')) {
-    loyaltyClass.heroImage = {
-      sourceUri: { uri: data.bgImageUrl },
-      contentDescription: { defaultValue: { language: 'es', value: data.cardName } },
-    }
-  }
-
-  const getRes = await fetch(`${GOOGLE_WALLET_BASE_URL}/loyaltyClass/${classId}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  })
-
-  if (!getRes.ok && getRes.status !== 404) {
-    const text = await getRes.text()
-    throw new Error(`Google Wallet API error checking resource: ${getRes.status} ${text}`)
-  }
-
-  if (getRes.status === 404) {
-    const res = await fetch(`${GOOGLE_WALLET_BASE_URL}/loyaltyClass`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(loyaltyClass),
-    })
-    if (!res.ok) {
-      const text = await res.text()
-      throw new Error(`Google Wallet API error: ${res.status} ${text}`)
-    }
-  }
-  // If class already exists, skip update — Google rejects PATCH on APPROVED classes
+  // Imagen de la tarjeta con el diseño del negocio (fondo, ícono de sello); en la clase, sin sellos.
+  const hero = heroImageUrl(data.appUrl, data.loyaltyCardId, 0, data.designVersion ?? '1')
+  if (hero) loyaltyClass.heroImage = heroImage(hero, data.cardName)
+  return loyaltyClass
 }
 
-async function upsertLoyaltyObject(accessToken: string, data: LoyaltyPassData): Promise<void> {
+function buildLoyaltyObject(data: LoyaltyPassData): Record<string, unknown> {
   const classId = `${data.issuerId}.lc-${data.loyaltyCardId}`
   const objectId = `${data.issuerId}.lo-${data.customerCardId}`
-
-  const loyaltyObject = {
+  const obj: Record<string, unknown> = {
     id: objectId,
     classId,
     state: 'ACTIVE',
-    ...(data.color && /^#[0-9A-Fa-f]{6}$/.test(data.color) ? { hexBackgroundColor: data.color } : {}),
     loyaltyPoints: {
       label: 'Sellos',
       balance: { string: `${data.stampsCurrent} de ${data.stampsRequired}` },
     },
-    barcode: {
-      type: 'QR_CODE',
-      value: data.uniqueCode,
-    },
+    barcode: { type: 'QR_CODE', value: data.uniqueCode },
     textModulesData: [
-      {
-        header: 'Premio al completar',
-        body: data.benefitDescription,
-        id: 'benefit',
-      },
-      {
-        header: 'Sellos requeridos',
-        body: String(data.stampsRequired),
-        id: 'required',
-      },
+      { header: 'Premio al completar', body: data.benefitDescription, id: 'benefit' },
+      { header: 'Sellos requeridos', body: String(data.stampsRequired), id: 'required' },
     ],
   }
+  if (isHexColor(data.color)) obj.hexBackgroundColor = data.color
+  // La imagen del cliente muestra sus sellos llenos con el diseño del negocio.
+  const hero = heroImageUrl(data.appUrl, data.loyaltyCardId, data.stampsCurrent, data.designVersion ?? '1')
+  if (hero) obj.heroImage = heroImage(hero, data.cardName)
+  return obj
+}
 
-  const getRes = await fetch(`${GOOGLE_WALLET_BASE_URL}/loyaltyObject/${objectId}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  })
+async function upsertLoyaltyClass(accessToken: string, data: LoyaltyPassData): Promise<void> {
+  const body = buildLoyaltyClass(data)
+  await insertOrPatch(accessToken, 'loyaltyClass', body.id as string, body)
+}
 
-  if (!getRes.ok && getRes.status !== 404) {
-    const text = await getRes.text()
-    throw new Error(`Google Wallet API error checking resource: ${getRes.status} ${text}`)
-  }
-
-  if (getRes.status === 404) {
-    const res = await fetch(`${GOOGLE_WALLET_BASE_URL}/loyaltyObject`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(loyaltyObject),
-    })
-    if (!res.ok) {
-      const text = await res.text()
-      throw new Error(`Google Wallet API error: ${res.status} ${text}`)
-    }
-  } else {
-    const res = await fetch(`${GOOGLE_WALLET_BASE_URL}/loyaltyObject/${objectId}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        loyaltyPoints: { label: 'Sellos', balance: { string: `${data.stampsCurrent} de ${data.stampsRequired}` } },
-      }),
-    })
-    if (!res.ok) {
-      const text = await res.text()
-      throw new Error(`Google Wallet API error: ${res.status} ${text}`)
-    }
-  }
+async function upsertLoyaltyObject(accessToken: string, data: LoyaltyPassData): Promise<void> {
+  const body = buildLoyaltyObject(data)
+  await insertOrPatch(accessToken, 'loyaltyObject', body.id as string, body)
 }
 
 export async function getGoogleWalletSaveUrl(data: LoyaltyPassData): Promise<string> {
@@ -236,7 +221,7 @@ export async function getGoogleWalletSaveUrl(data: LoyaltyPassData): Promise<str
 
 export async function updateGoogleWalletStamps(
   customerCardId: string,
-  _loyaltyCardId: string, // reserved — objectId is sufficient for PATCH
+  loyaltyCardId: string,
   newStampCount: number,
   stampsRequired: number,
   nextRewardLabel?: string
@@ -247,6 +232,8 @@ export async function updateGoogleWalletStamps(
   const sa = getServiceAccount()
   const accessToken = await getAccessToken(sa)
   const objectId = `${issuerId}.lo-${customerCardId}`
+  // Nueva URL en cada sello para que Google vuelva a bajar la imagen con los sellos llenos.
+  const hero = heroImageUrl(process.env.NEXT_PUBLIC_APP_URL ?? '', loyaltyCardId, newStampCount, Date.now().toString(36))
 
   const res = await fetch(`${GOOGLE_WALLET_BASE_URL}/loyaltyObject/${objectId}`, {
     method: 'PATCH',
@@ -258,6 +245,7 @@ export async function updateGoogleWalletStamps(
       loyaltyPoints: { label: 'Sellos', balance: { string: `${newStampCount} de ${stampsRequired}` } },
       // Avisa al cliente en su celular cuando cambia la tarjeta.
       notifyPreference: 'notifyOnUpdate',
+      ...(hero ? { heroImage: heroImage(hero, 'Tarjeta de sellos') } : {}),
       ...(nextRewardLabel ? { secondaryLoyaltyPoints: { label: 'Próximo premio', balance: { string: nextRewardLabel } } } : {}),
     }),
   })

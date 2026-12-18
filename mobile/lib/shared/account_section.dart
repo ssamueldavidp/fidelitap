@@ -3,8 +3,8 @@ import '../core/ph_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/app_colors.dart';
 import '../core/env.dart';
-import '../core/supabase_client.dart';
 import '../data/mobile_api_client.dart';
+import '../core/session_role.dart';
 
 /// Enlaces legales + "Eliminar cuenta". Apple (5.1.1(v)) y Google Play exigen que la cuenta
 /// se pueda borrar desde la app y que la política de privacidad esté accesible.
@@ -61,6 +61,19 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   final _confirm = TextEditingController();
   bool _loading = false;
   String? _error;
+  // La cuenta es una sola: si el correo también es dueño de un negocio, borrarla en modo
+  // cliente borra también el negocio. Se avisa para que no sea una sorpresa.
+  bool _alsoOwner = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.isOwner) {
+      resolveRoles().then((r) {
+        if (mounted && r.isOwner) setState(() => _alsoOwner = true);
+      }).catchError((_) {});
+    }
+  }
 
   @override
   void dispose() {
@@ -82,7 +95,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         });
         return;
       }
-      await supabase.auth.signOut();
+      await signOutAndReset();
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } catch (_) {
@@ -109,6 +122,13 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                     'Si tienes una suscripción activa, la cancelamos en MercadoPago. No se puede deshacer.'
                 : 'Se borran tus datos, tus tarjetas, sellos y premios. No se puede deshacer.',
           ),
+          if (_alsoOwner) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Este correo también es dueño de un negocio: se borrará también el negocio, sus tarjetas y sus clientes.',
+              style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _confirm,

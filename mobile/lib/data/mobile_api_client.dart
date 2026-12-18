@@ -193,6 +193,7 @@ class StoreListingModel {
   final String? address;
   final String? avatarUrl;
   final double? distanceKm;
+  final String? city;
   final String primaryCardId;
   final String primaryCardSlug;
   final String primaryCardName;
@@ -208,6 +209,7 @@ class StoreListingModel {
     this.address,
     this.avatarUrl,
     this.distanceKm,
+    this.city,
     required this.primaryCardId,
     required this.primaryCardSlug,
     required this.primaryCardName,
@@ -226,6 +228,7 @@ class StoreListingModel {
       address: j['address'] as String?,
       avatarUrl: j['avatar_url'] as String?,
       distanceKm: (j['distance_km'] as num?)?.toDouble(),
+      city: j['city'] as String?,
       primaryCardId: card['id'] as String,
       primaryCardSlug: card['slug'] as String,
       primaryCardName: card['name'] as String,
@@ -274,6 +277,8 @@ class CampaignsData {
 class BusinessSettings {
   final String name;
   final String? address;
+  final String? department;
+  final String? city;
   final String? category;
   final double? latitude;
   final double? longitude;
@@ -290,6 +295,8 @@ class BusinessSettings {
   const BusinessSettings({
     required this.name,
     this.address,
+    this.department,
+    this.city,
     this.category,
     this.latitude,
     this.longitude,
@@ -307,6 +314,8 @@ class BusinessSettings {
   factory BusinessSettings.fromJson(Map<String, dynamic> j) => BusinessSettings(
         name: j['name'] as String,
         address: j['address'] as String?,
+        department: j['department'] as String?,
+        city: j['city'] as String?,
         category: j['category'] as String?,
         latitude: (j['latitude'] as num?)?.toDouble(),
         longitude: (j['longitude'] as num?)?.toDouble(),

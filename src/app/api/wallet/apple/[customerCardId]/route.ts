@@ -16,6 +16,7 @@ interface CustomerCardRow {
     benefit_description: string
     stamps_required: number
     design_config: unknown
+    logo_url: string | null
     business_id: string
     businesses: { name: string } | null
   } | null
@@ -47,6 +48,7 @@ export async function GET(
         benefit_description,
         stamps_required,
         design_config,
+        logo_url,
         business_id,
         businesses (name)
       )
@@ -76,6 +78,7 @@ export async function GET(
     benefit_description: string
     stamps_required: number
     design_config: unknown
+    logo_url: string | null
     business_id: string
     businesses: { name: string } | null
   } | null
@@ -114,7 +117,8 @@ export async function GET(
       appUrl,
       color: (card.design_config as Record<string, unknown>)?.color as string | null,
       logoUrl: (() => {
-        const url = (card.design_config as Record<string, unknown>)?.logo_url as string | null
+        // Las tarjetas creadas en la app guardan el logo en loyalty_cards.logo_url.
+        const url = ((card.design_config as Record<string, unknown>)?.logo_url as string | null) ?? card.logo_url
         return url?.startsWith('https') ? url : null
       })(),
       nextRewardLabel,

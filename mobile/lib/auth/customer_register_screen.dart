@@ -6,6 +6,7 @@ import '../core/app_colors.dart';
 import '../shared/auth_ui.dart';
 
 import '../data/mobile_api_client.dart';
+import '../core/session_role.dart';
 
 /// Registers a customer with no card yet — same profile fields as
 /// ActivateCardScreen, minus the card preview and the slug. Lands them back
@@ -62,6 +63,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
         setState(() { _error = res['error'] as String; _submitting = false; });
         return;
       }
+      await setPreferredRole(AppRole.customer);
       if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } catch (e) {
       setState(() { _error = 'No se pudo completar el registro. Intenta de nuevo.'; _submitting = false; });

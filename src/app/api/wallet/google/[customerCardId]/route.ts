@@ -1,5 +1,5 @@
 import { publicRateLimit, rateLimited, getIP } from '@/lib/rate-limit'
-import { timingSafeEqual } from 'crypto'
+import { createHash, timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getGoogleWalletSaveUrl } from '@/lib/wallet/google'
@@ -15,6 +15,7 @@ interface CustomerCardRow {
     benefit_description: string
     stamps_required: number
     design_config: unknown
+    logo_url: string | null
     business_id: string
     businesses: { name: string } | null
   } | null
@@ -49,6 +50,7 @@ export async function GET(
         benefit_description,
         stamps_required,
         design_config,
+        logo_url,
         business_id,
         businesses (name)
       )
@@ -80,6 +82,7 @@ export async function GET(
     benefit_description: string
     stamps_required: number
     design_config: unknown
+    logo_url: string | null
     business_id: string
     businesses: { name: string } | null
   } | null
@@ -90,7 +93,9 @@ export async function GET(
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.app'
 
   // Only use HTTPS URLs for Google Wallet (rejects localhost)
-  const logoUrl = (design.logo_url as string | null)?.startsWith('https') ? (design.logo_url as string) : null
+  // Las tarjetas creadas en la app guardan el logo en loyalty_cards.logo_url.
+  const rawLogo = (design.logo_url as string | null) ?? card.logo_url
+  const logoUrl = rawLogo?.startsWith('https') ? rawLogo : null
   const bgImageUrl = (design.bg_image_url as string | null)?.startsWith('https') ? (design.bg_image_url as string) : null
 
   try {
@@ -108,6 +113,7 @@ export async function GET(
       color: design.color as string | null,
       logoUrl,
       bgImageUrl,
+      designVersion: createHash('sha256').update(JSON.stringify({ design, logo: card.logo_url })).digest('hex').slice(0, 12),
     })
 
     return NextResponse.redirect(saveUrl)

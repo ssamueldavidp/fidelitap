@@ -6,9 +6,10 @@ import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/ui.dart';
 import '../core/theme_controller.dart';
-import '../core/supabase_client.dart';
 import '../shared/account_section.dart';
 import '../data/mobile_api_client.dart';
+import '../core/session_role.dart';
+import '../shared/role_switch_button.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -107,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _logout() async {
-    await supabase.auth.signOut();
+    await signOutAndReset();
     if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
   }
 
@@ -185,6 +186,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 28),
                   SectionHeader('Cuenta'),
                   const SizedBox(height: 12),
+                  const RoleSwitchButton(current: AppRole.customer),
                   OutlinedButton.icon(
                     onPressed: _logout,
                     icon: const Icon(Ph.signOut, size: 18),

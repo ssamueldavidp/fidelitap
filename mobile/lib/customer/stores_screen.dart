@@ -407,7 +407,7 @@ class _StoreTile extends StatelessWidget {
               Positioned(
                 left: 14,
                 top: 14,
-                child: _CoverPill(text: store.category ?? 'Tienda', dark: true),
+                child: _CoverPill(text: [store.category ?? 'Tienda', if (store.city != null) store.city!].join(' · '), dark: true),
               ),
               if (store.distanceKm != null)
                 Positioned(

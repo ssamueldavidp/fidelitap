@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../core/ph_icons.dart';
 import 'package:geolocator/geolocator.dart';
 import '../data/mobile_api_client.dart';
-import '../core/supabase_client.dart';
 import '../core/theme_controller.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
@@ -10,6 +9,9 @@ import '../core/business_categories.dart';
 import '../shared/account_section.dart';
 import 'campaigns_screen.dart';
 import 'poster_screen.dart';
+import '../core/session_role.dart';
+import '../core/colombia.dart';
+import '../shared/role_switch_button.dart';
 
 class OwnerSettingsScreen extends StatefulWidget {
   const OwnerSettingsScreen({super.key});
@@ -28,6 +30,8 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   int _cooldown = 0;
   String _plan = 'free';
   String? _category;
+  String? _department;
+  String _city = '';
   List<String> _planFeatures = [];
   double? _lat;
   double? _lng;
@@ -82,6 +86,8 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
         _name.text = s.name;
         _address.text = s.address ?? '';
         _category = s.category;
+        _department = s.department;
+        _city = s.city ?? '';
         _planFeatures = s.planFeatures;
         _lat = s.latitude;
         _lng = s.longitude;
@@ -114,6 +120,8 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
         'name': _name.text.trim(),
         'address': _address.text.trim().isEmpty ? null : _address.text.trim(),
         'category': _category,
+        'department': _department,
+        'city': _city.trim().isEmpty ? null : _city.trim(),
         if (_lat != null && _lng != null) ...{'latitude': _lat, 'longitude': _lng},
         'stamp_cooldown_seconds': _cooldown,
       };
@@ -195,7 +203,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   bool get _isPro => ['pro', 'premium'].contains(_plan);
 
   Future<void> _logout() async {
-    await supabase.auth.signOut();
+    await signOutAndReset();
     if (mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
   }
 
@@ -255,6 +263,41 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
 
   List<Widget> _businessSection() => [
     _field('Nombre del negocio', _name),
+    const SizedBox(height: 12),
+    Text('Región del negocio', style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
+    const SizedBox(height: 4),
+    Text('Así te encuentran los clientes que buscan tiendas en su ciudad.', style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
+    const SizedBox(height: 8),
+    DropdownButtonFormField<String>(
+      initialValue: colombiaRegions.containsKey(_department) ? _department : null,
+      isExpanded: true,
+      decoration: _inputDeco('Departamento'),
+      items: colombiaDepartments.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),
+      onChanged: (v) => setState(() {
+        if (v != _department && !citiesOf(v).contains(_city)) _city = '';
+        _department = v;
+      }),
+    ),
+    const SizedBox(height: 12),
+    // La ciudad se elige de la lista del departamento o se escribe si no aparece.
+    Autocomplete<String>(
+      key: ValueKey('city-$_department'),
+      initialValue: TextEditingValue(text: _city),
+      optionsBuilder: (value) {
+        final q = value.text.trim().toLowerCase();
+        final options = citiesOf(_department);
+        return q.isEmpty ? options : options.where((c) => c.toLowerCase().contains(q));
+      },
+      onSelected: (v) => setState(() => _city = v),
+      fieldViewBuilder: (context, controller, focusNode, onSubmit) => TextField(
+        controller: controller,
+        focusNode: focusNode,
+        maxLength: 80,
+        textCapitalization: TextCapitalization.words,
+        onChanged: (v) => _city = v,
+        decoration: _inputDeco('Ciudad o municipio').copyWith(counterText: ''),
+      ),
+    ),
     const SizedBox(height: 12),
     _field('Dirección', _address),
     const SizedBox(height: 12),
@@ -585,6 +628,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
             _sectionHeader('Cuenta'),
             const AccountLegalSection(isOwner: true),
             const SizedBox(height: 16),
+            const RoleSwitchButton(current: AppRole.owner),
             OutlinedButton.icon(onPressed: _logout, icon: const Icon(Ph.signOut, size: 18), label: const Text('Cerrar sesión')),
           ],
         ),

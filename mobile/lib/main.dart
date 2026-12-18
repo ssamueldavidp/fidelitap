@@ -36,6 +36,17 @@ Future<void> main() async {
       // Handle tap when app is in background (not terminated)
       FirebaseMessaging.onMessageOpenedApp.listen(_handlePushTap);
 
+      // Con la app abierta: iOS muestra el aviso si se lo pedimos; Android no, así
+      // que lo pintamos con una notificación local.
+      await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+        alert: true, badge: true, sound: true,
+      );
+      FirebaseMessaging.onMessage.listen((m) {
+        final n = m.notification;
+        if (n == null || defaultTargetPlatform != TargetPlatform.android) return;
+        showPushNotification(title: n.title ?? 'Fidelitap', body: n.body ?? '');
+      });
+
       // Register FCM token
       await initPush();
     } catch (e) {

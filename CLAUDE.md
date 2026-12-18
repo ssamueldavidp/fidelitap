@@ -54,7 +54,7 @@ Todas las credenciales están en `.env.local` y NUNCA se commitean. Variables cl
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Service account Firebase Admin para envío FCM (geofencing + push móvil) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push (suscripciones, campañas, recordatorios) |
 | `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile (anti-bots en registro y envío de códigos). Sin ellas queda desactivado |
-| `CRON_SECRET` | Autoriza los endpoints de cron de push (`/api/push/campaigns/dispatch`, `/api/push/jobs/reengagement`) |
+| `CRON_SECRET` | Autoriza los endpoints de cron de push (`/api/push/campaigns/dispatch`, `/api/push/jobs/reengagement`). También va como secreto del repo en GitHub: `.github/workflows/push-dispatch.yml` envía las campañas programadas cada 10 min (Vercel Hobby solo permite crons diarios) |
 
 ---
 

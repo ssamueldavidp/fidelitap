@@ -46,7 +46,19 @@ async function sendToCustomers(
   if (allowed.length === 0) return 0
 
   const allowedIds = allowed.map((c) => c.id)
-  const authUserIds = allowed.map((c) => c.auth_user_id).filter((v): v is string => !!v)
+  // El token del celular se guarda por usuario de la app. Ese usuario puede estar en
+  // customers.auth_user_id (registro/recuperación en la app) o solo en
+  // customer_cards.linked_auth_user_id (cliente que activó la tarjeta escaneando el QR
+  // del negocio). Se usan los dos para no dejar clientes sin aviso.
+  const { data: linkedRows } = await service
+    .from('customer_cards')
+    .select('linked_auth_user_id')
+    .in('customer_id', allowedIds)
+    .not('linked_auth_user_id', 'is', null)
+  const authUserIds = Array.from(new Set([
+    ...allowed.map((c) => c.auth_user_id),
+    ...((linkedRows ?? []) as { linked_auth_user_id: string | null }[]).map((r) => r.linked_auth_user_id),
+  ].filter((v): v is string => !!v)))
 
   const [tokenRes, subRes] = await Promise.all([
     authUserIds.length > 0
@@ -61,7 +73,12 @@ async function sendToCustomers(
   ])
 
   const tokens = ((tokenRes.data ?? []) as { fcm_token: string }[]).map((r) => r.fcm_token)
-  const fcmSent = tokens.length > 0 ? await sendPushToTokens(tokens, payload) : 0
+  // Los tokens que Firebase da por muertos (app desinstalada, sesión cerrada) se borran.
+  const fcmSent = tokens.length > 0
+    ? await sendPushToTokens(tokens, payload, async (stale) => {
+        await service.from('device_tokens').delete().in('fcm_token', stale)
+      })
+    : 0
 
   const subs = (subRes.data ?? []) as { id: string; endpoint: string; p256dh: string; auth: string }[]
   const { sent: webSent, expired } = await sendWebPush(subs, { title: payload.title, body: payload.body })

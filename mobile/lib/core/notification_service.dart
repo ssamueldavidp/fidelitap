@@ -16,6 +16,39 @@ Future<void> initNotifications() async {
   await _plugin.initialize(
     const InitializationSettings(android: android, iOS: iOS),
   );
+  // Canal de los avisos push de los negocios (campañas, sellos, premios). El servidor
+  // manda channelId 'fidelitap_push' (src/lib/push/firebase.ts): mantener el mismo id.
+  await _plugin
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+      ?.createNotificationChannel(_pushChannel);
+}
+
+const _pushChannel = AndroidNotificationChannel(
+  'fidelitap_push',
+  'Avisos de tus negocios',
+  description: 'Promociones, sellos y premios de las tiendas donde tienes tarjeta',
+  importance: Importance.high,
+);
+
+/// Muestra un push que llegó con la app abierta. Android no lo pinta solo en
+/// primer plano; en iOS lo pinta el sistema (ver main.dart), así que aquí no se usa.
+Future<void> showPushNotification({required String title, required String body}) async {
+  if (kIsWeb) return;
+  await _plugin.show(
+    DateTime.now().millisecondsSinceEpoch ~/ 1000,
+    title,
+    body,
+    NotificationDetails(
+      android: AndroidNotificationDetails(
+        _pushChannel.id,
+        _pushChannel.name,
+        channelDescription: _pushChannel.description,
+        importance: Importance.high,
+        priority: Priority.high,
+        icon: '@mipmap/ic_launcher',
+      ),
+    ),
+  );
 }
 
 Future<void> showWalletAddedNotification({required String cardName}) async {

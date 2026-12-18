@@ -37,6 +37,7 @@ export interface PushPayload {
 export async function sendPushToTokens(
   tokens: string[],
   payload: PushPayload,
+  onStaleTokens?: (stale: string[]) => Promise<void>,
 ): Promise<number> {
   if (tokens.length === 0) return 0;
 
@@ -56,11 +57,14 @@ export async function sendPushToTokens(
     },
     android: {
       priority: 'high' as const,
+      // Mismo canal que crea la app (mobile/lib/core/notification_service.dart).
+      notification: { channelId: 'fidelitap_push', sound: 'default' },
     },
   }));
 
   const batchSize = 500; // FCM sendEach limit
   let successCount = 0;
+  const stale: string[] = [];
 
   for (let i = 0; i < messages.length; i += batchSize) {
     const batch = messages.slice(i, i + batchSize);
@@ -74,13 +78,16 @@ export async function sendPushToTokens(
           code === 'messaging/invalid-registration-token' ||
           code === 'messaging/registration-token-not-registered'
         ) {
-          console.warn('[push] stale token, should be pruned:', (batch[idx] as { token: string }).token);
+          stale.push((batch[idx] as { token: string }).token);
         } else {
-          console.error('[push] FCM error for token:', (batch[idx] as { token: string }).token, res.error);
+          console.error('[push] FCM error:', code, res.error?.message);
         }
       }
     });
   }
 
+  if (stale.length > 0 && onStaleTokens) {
+    await onStaleTokens(stale).catch((e) => console.error('[push] prune failed', e));
+  }
   return successCount;
 }

@@ -15,6 +15,7 @@ interface CustomerCardRow {
     name: string
     benefit_description: string
     stamps_required: number
+    expires_at: string | null
     design_config: unknown
     logo_url: string | null
     business_id: string
@@ -47,6 +48,7 @@ export async function GET(
         name,
         benefit_description,
         stamps_required,
+        expires_at,
         design_config,
         logo_url,
         business_id,
@@ -77,6 +79,7 @@ export async function GET(
     name: string
     benefit_description: string
     stamps_required: number
+    expires_at: string | null
     design_config: unknown
     logo_url: string | null
     business_id: string
@@ -113,6 +116,7 @@ export async function GET(
       stampsCurrent: cc.current_stamps,
       stampsRequired: card.stamps_required,
       benefitDescription: card.benefit_description,
+      expiresAt: card.expires_at,
       uniqueCode: cc.unique_code,
       appUrl,
       color: (card.design_config as Record<string, unknown>)?.color as string | null,

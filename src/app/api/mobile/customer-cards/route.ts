@@ -10,6 +10,7 @@ export async function GET(req: NextRequest) {
     .from('customer_cards')
     .select(`
       id,
+      unique_code,
       current_stamps,
       status,
       times_completed,

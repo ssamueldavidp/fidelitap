@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show rootBundle, HapticFeedback;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 import '../core/ph_icons.dart';
@@ -11,6 +11,9 @@ import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/wallet_preview_card.dart';
 import '../shared/stamp_icons.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/supabase_client.dart';
 
 class CardListScreen extends StatefulWidget {
   const CardListScreen({super.key});
@@ -26,25 +29,82 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
   String? _error;
   final Set<String> _walletLoading = {};
 
+  RealtimeChannel? _live;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
-    // Los sellos se actualizan solos: refresco silencioso cada 15 s mientras la pantalla está abierta.
-    _poll = Timer.periodic(const Duration(seconds: 15), (_) => _load(silent: true));
+    _startLive();
+  }
+
+  /// Los sellos aparecen apenas el negocio escanea: escucha los cambios de las tarjetas del
+  /// cliente en tiempo real (Supabase Realtime) y, por si ese canal no está disponible,
+  /// refresca en silencio cada 4 s mientras la app está abierta.
+  void _startLive() {
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 4), (_) => _load(silent: true));
+    final uid = supabase.auth.currentUser?.id;
+    if (uid == null || _live != null) return;
+    try {
+      _live = supabase
+          .channel('customer-cards-$uid')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'customer_cards',
+            filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'linked_auth_user_id', value: uid),
+            callback: (_) => _load(silent: true),
+          )
+          .subscribe();
+    } catch (_) {
+      _live = null; // sin Realtime queda el refresco periódico
+    }
+  }
+
+  void _stopLive() {
+    _poll?.cancel();
+    _poll = null;
+    final ch = _live;
+    _live = null;
+    if (ch != null) supabase.removeChannel(ch);
   }
 
   @override
   void dispose() {
-    _poll?.cancel();
+    _stopLive();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _load(silent: true);
+    if (state == AppLifecycleState.resumed) {
+      _load(silent: true);
+      _startLive();
+    } else if (state == AppLifecycleState.paused) {
+      _stopLive();
+    }
+  }
+
+  /// Avisa cuando llega un sello nuevo mientras la app está abierta.
+  void _announceNewStamps(List<dynamic> before, List<dynamic> after) {
+    if (before.isEmpty) return;
+    final prev = {for (final c in before.cast<Map<String, dynamic>>()) c['id']: c['current_stamps'] as int? ?? 0};
+    for (final c in after.cast<Map<String, dynamic>>()) {
+      final old = prev[c['id']];
+      final now = c['current_stamps'] as int? ?? 0;
+      if (old != null && now > old) {
+        final biz = ((c['loyalty_cards'] as Map<String, dynamic>? ?? {})['businesses'] as Map<String, dynamic>? ?? {})['name'];
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+          content: Text(now - old == 1 ? '¡Nuevo sello en ${biz ?? 'tu tarjeta'}!' : '¡${now - old} sellos nuevos en ${biz ?? 'tu tarjeta'}!'),
+          duration: const Duration(seconds: 3),
+        ));
+        HapticFeedback.mediumImpact();
+        break;
+      }
+    }
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -53,8 +113,10 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
     try {
       final res = await MobileApiClient().get('/api/mobile/customer-cards');
       if (!mounted) return;
+      final next = res['cards'] as List<dynamic>? ?? [];
+      _announceNewStamps(_cards, next);
       setState(() {
-        _cards = res['cards'] as List<dynamic>? ?? [];
+        _cards = next;
         _loading = false;
         _error = null;
       });
@@ -199,10 +261,41 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
     return st == 'ready_to_claim';
   }
 
-  static bool _expiresSoon(Map<String, dynamic> c) {
+  /// Último instante válido de la tarjeta. Una fecha sin hora (medianoche UTC) vale hasta el
+  /// final de ese día en Colombia, igual que en el servidor.
+  static DateTime? _expiry(Map<String, dynamic> c) {
     final lc = c['loyalty_cards'] as Map<String, dynamic>? ?? {};
-    final exp = DateTime.tryParse(lc['expires_at'] as String? ?? '');
-    return exp != null && exp.difference(DateTime.now()).inDays <= 30;
+    final d = DateTime.tryParse(lc['expires_at'] as String? ?? '')?.toUtc();
+    if (d == null) return null;
+    if (d.hour == 0 && d.minute == 0 && d.second == 0) {
+      return DateTime.utc(d.year, d.month, d.day, 23, 59, 59).add(const Duration(hours: 5));
+    }
+    return d;
+  }
+
+  static bool _isExpired(Map<String, dynamic> c) {
+    final e = _expiry(c);
+    return e != null && DateTime.now().toUtc().isAfter(e);
+  }
+
+  static bool _expiresSoon(Map<String, dynamic> c) {
+    final e = _expiry(c);
+    return e != null && !_isExpired(c) && e.difference(DateTime.now().toUtc()).inDays <= 30;
+  }
+
+  static const _months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+  /// "Vence el 31 dic 2026" / "Venció el 31 dic 2026" / null si no vence.
+  static String? _expiryText(Map<String, dynamic> c) {
+    final e = _expiry(c);
+    if (e == null) return null;
+    final co = e.subtract(const Duration(hours: 5)); // fecha en Colombia
+    final date = '${co.day} ${_months[co.month - 1]} ${co.year}';
+    if (_isExpired(c)) return 'Venció el $date';
+    final days = e.difference(DateTime.now().toUtc()).inDays;
+    if (days == 0) return 'Vence hoy';
+    if (days == 1) return 'Vence mañana';
+    return 'Vence el $date';
   }
 
   List<dynamic> get _visible => switch (_filter) {
@@ -258,7 +351,9 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
     final current = card['current_stamps'] as int? ?? 0;
     final total = (lc['stamps_required'] as int? ?? 1).clamp(1, 50);
     final color = hexToColor(design['color'] as String? ?? '#087A47');
-    final reward = _hasReward(card);
+    final expired = _isExpired(card);
+    final reward = _hasReward(card) && !expired;
+    final expiryText = _expiryText(card);
     final icon = design['stamp_icon'] as String? ?? 'ph:star';
     final bizName = biz['name'] as String? ?? '';
     final logo = design['logo_url'] as String?;
@@ -267,7 +362,9 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         GestureDetector(
           onTap: () => _openDetail(card['id'] as String),
-          child: Container(
+          child: Opacity(
+            opacity: expired ? 0.5 : 1,
+            child: Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: color,
@@ -320,7 +417,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                         color: Colors.white.withValues(alpha: reward ? 0.95 : 0.22),
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(reward ? '¡PREMIO!' : '$current/$total',
+                      child: Text(expired ? 'VENCIDA' : reward ? '¡PREMIO!' : '$current/$total',
                           style: TextStyle(color: reward ? color : Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                     ),
                   ]),
@@ -337,9 +434,19 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                         ),
                       ),
                   ]),
+                  if (expiryText != null) ...[
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      Icon(Ph.clock, size: 14, color: Colors.white.withValues(alpha: 0.85)),
+                      const SizedBox(width: 6),
+                      Text(expiryText,
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12, fontWeight: FontWeight.w600)),
+                    ]),
+                  ],
                 ]),
               ),
             ]),
+          ),
           ),
         ),
         if (reward)
@@ -360,6 +467,41 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
     );
   }
 
+  /// QR que el negocio escanea para dar el sello (el mismo que va en el pase de Wallet).
+  Widget _qrBox(BuildContext ctx, String code) {
+    final c = ctx.colors;
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(children: [
+        Text('Muestra este código en el negocio', style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: 15)),
+        const SizedBox(height: 4),
+        Text('Lo escanean para darte tu sello. Se actualiza al instante.',
+            textAlign: TextAlign.center, style: TextStyle(color: c.textSecondary, fontSize: 12)),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+          child: QrImageView(
+            data: code,
+            size: 200,
+            backgroundColor: Colors.white,
+            eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF111111)),
+            dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF111111)),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SelectableText(code.length > 12 ? '${code.substring(0, 6)}…${code.substring(code.length - 6)}' : code,
+            style: TextStyle(color: c.textMuted, fontSize: 12, letterSpacing: 1)),
+      ]),
+    );
+  }
+
   void _openDetail(String cardId) {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ValueListenableBuilder<int>(
@@ -374,6 +516,9 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
           final total = lc['stamps_required'] as int? ?? 1;
           final c = ctx.colors;
           final left = (total - current).clamp(0, total);
+          final expired = _isExpired(card);
+          final expiryText = _expiryText(card);
+          final code = card['unique_code'] as String?;
           return Scaffold(
             appBar: AppBar(title: Text(biz['name'] as String? ?? 'Tarjeta')),
             body: ListView(
@@ -393,16 +538,39 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                   logoUrl: design['logo_url'] as String?,
                   filledStamps: current,
                 ),
+                if (expiryText != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: expired ? const Color(0xFFFEE2E2) : c.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: expired ? const Color(0xFFFCA5A5) : c.border),
+                    ),
+                    child: Row(children: [
+                      Icon(Ph.clock, size: 18, color: expired ? const Color(0xFFB91C1C) : c.textSecondary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          expired ? '$expiryText. Esta tarjeta ya no acumula sellos ni premios.' : expiryText,
+                          style: TextStyle(
+                              color: expired ? const Color(0xFFB91C1C) : c.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ],
+                if (!expired && code != null && code.isNotEmpty) _qrBox(ctx, code),
                 _buildRewardProgress(lc, design, current),
                 const SizedBox(height: 16),
-                Text(
+                if (!expired) Text(
                   _hasReward(card)
                       ? 'Completaste la tarjeta. Muestra tu código en el negocio para reclamar el premio.'
                       : 'Te falta${left == 1 ? '' : 'n'} $left sello${left == 1 ? '' : 's'} para ${lc['benefit_description'] ?? 'tu premio'}.',
                   style: TextStyle(color: c.textSecondary, fontSize: 14, height: 1.4),
                 ),
                 const SizedBox(height: 18),
-                _WalletButton(
+                if (!expired) _WalletButton(
                   loading: _walletLoading.contains(cardId),
                   onApple: () => _addToWallet(cardId, lc['name'] as String? ?? 'Tarjeta', apple: true),
                   onGoogle: () => _addToWallet(cardId, lc['name'] as String? ?? 'Tarjeta', apple: false),

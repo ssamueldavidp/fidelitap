@@ -7,6 +7,22 @@ import { sendPushToCustomerCard } from '@/lib/push/send'
 import { isPushEligible } from '@/lib/push/eligibility'
 import { stampRateLimit } from '@/lib/rate-limit'
 
+/** Mensaje de error si la tarjeta ya venció (expires_at es el último día válido), o null. */
+export function expiredMessage(expiresAt: string | null | undefined, now = new Date()): string | null {
+  if (!expiresAt) return null
+  const end = new Date(expiresAt)
+  if (Number.isNaN(end.getTime())) return null
+  // Los editores guardan solo la fecha (queda a medianoche UTC): la tarjeta vale hasta el
+  // final de ese día en Colombia (UTC-5), no hasta las 7 p. m. del día anterior.
+  const dateOnly =
+    /^\d{4}-\d{2}-\d{2}$/.test(expiresAt) ||
+    (end.getUTCHours() === 0 && end.getUTCMinutes() === 0 && end.getUTCSeconds() === 0)
+  const limit = dateOnly ? new Date(`${end.toISOString().slice(0, 10)}T23:59:59-05:00`) : end
+  if (now <= limit) return null
+  const day = limit.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Bogota' })
+  return `Esta tarjeta venció el ${day}. Ya no acumula sellos ni premios.`
+}
+
 export type CardStatus = 'active' | 'ready_to_claim' | 'claimed'
 
 export type StampResult =
@@ -75,7 +91,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       wallet_auth_token,
       loyalty_card_id,
       near_completion_notified_at,
-      loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold ),
+      loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold, expires_at ),
       customers ( name, email )
     `)
     .eq('unique_code', uniqueCode.trim())
@@ -95,6 +111,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       benefit_description: string | null
       business_id: string
       push_notify_threshold: number
+      expires_at: string | null
     } | null
     customers: { name: string; email: string | null } | null
   }
@@ -103,6 +120,10 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
   if (!card || card.business_id !== businessId) {
     return { error: 'Esta tarjeta pertenece a otro negocio' }
   }
+
+  // Una tarjeta vencida ya no acumula sellos.
+  const expired = expiredMessage(card.expires_at)
+  if (expired) return { error: expired }
 
   // Cooldown check — only count 'stamp' type events
   if (stampCooldownSeconds > 0) {
@@ -289,16 +310,19 @@ export async function claimRewardForBusiness(
 ): Promise<ClaimResult> {
   const { data: cc } = await serviceClient
     .from('customer_cards')
-    .select('id, loyalty_cards(business_id)')
+    .select('id, loyalty_cards(business_id, expires_at)')
     .eq('id', customerCardId)
     .maybeSingle()
 
   if (!cc) return { error: 'Tarjeta no encontrada' }
 
-  const lcRaw = cc.loyalty_cards as unknown as { business_id: string } | null
+  const lcRaw = cc.loyalty_cards as unknown as { business_id: string; expires_at: string | null } | null
   if (!lcRaw || lcRaw.business_id !== businessId) {
     return { error: 'No autorizado' }
   }
+  // Tampoco se canjean premios de una tarjeta vencida.
+  const expired = expiredMessage(lcRaw.expires_at)
+  if (expired) return { error: expired }
 
   const { data: claimResult, error: rpcError } = await serviceClient.rpc('claim_reward', {
     p_card_id: customerCardId,

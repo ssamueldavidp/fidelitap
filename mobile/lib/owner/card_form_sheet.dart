@@ -103,7 +103,8 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       }
       if (_bgType == 'image') _bgTabController.index = 1;
     }
-    _hexInput.text = _color;
+    if (!RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(_color)) _color = '#00C896';
+    _hexInput.text = _color.toUpperCase();
   }
 
   @override
@@ -115,40 +116,110 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
     super.dispose();
   }
 
-  Future<void> _pickBackground() async {
-    final picker = ImagePicker();
-    final img = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
-    if (img == null) return;
+  /// Las fotos del celular pesan varios MB y el servidor acepta hasta 2 MB: se reducen al
+  /// elegirlas (JPEG, máx. 1600 px), que sobra para el fondo de la tarjeta.
+  Future<(List<int>, String)?> _pickImage({double maxSide = 1600}) async {
+    final img = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: maxSide,
+      maxHeight: maxSide,
+      imageQuality: 82,
+      requestFullMetadata: false,
+    );
+    if (img == null) return null;
     final bytes = await img.readAsBytes();
-    final mimeType = img.mimeType ?? 'image/jpeg';
-    setState(() => _uploadingBg = true);
+    // Detecta el formato por los bytes: en iOS mimeType suele venir vacío.
+    final isPng = bytes.length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+    final isWebp = bytes.length > 12 && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50;
+    return (bytes, isPng ? 'image/png' : isWebp ? 'image/webp' : 'image/jpeg');
+  }
+
+  Future<void> _pickBackground() async {
+    final picked = await _pickImage();
+    if (picked == null) return;
+    setState(() {
+      _uploadingBg = true;
+      _error = null;
+    });
     try {
-      final url = await _api.uploadBackground(bytes, mimeType);
+      final url = await _api.uploadBackground(picked.$1, picked.$2);
+      if (!mounted) return;
       setState(() {
         _bgImageUrl = url;
+        _bgType = 'image';
         _uploadingBg = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _error = 'Error al subir foto de fondo';
+        _error = e is UploadException ? e.message : 'No se pudo subir la foto de fondo. Revisa tu conexión e intenta de nuevo.';
         _uploadingBg = false;
       });
     }
   }
 
   Future<void> _pickLogo() async {
-    final picker = ImagePicker();
-    final img = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
-    if (img == null) return;
-    final bytes = await img.readAsBytes();
-    final mimeType = img.mimeType ?? 'image/jpeg';
+    final picked = await _pickImage(maxSide: 800);
+    if (picked == null) return;
+    setState(() => _error = null);
     try {
-      final url = await _api.uploadLogo(bytes, mimeType);
-      setState(() => _logoUrl = url);
+      final url = await _api.uploadLogo(picked.$1, picked.$2);
+      if (mounted) setState(() => _logoUrl = url);
     } catch (e) {
-      setState(() => _error = 'Error al subir logo');
+      if (mounted) {
+        setState(() => _error = e is UploadException ? e.message : 'No se pudo subir el logo. Revisa tu conexión e intenta de nuevo.');
+      }
     }
   }
+
+  /// Paleta + campo hex. El hex solo se aplica cuando está completo (#RRGGBB) y la paleta
+  /// actualiza el campo, para no guardar un color a medio escribir ("Color inválido").
+  List<Widget> _colorPicker() => [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: _accentColors.map((hex) {
+            final selected = _color.toUpperCase() == hex.toUpperCase();
+            return GestureDetector(
+              onTap: () => setState(() {
+                _color = hex;
+                _hexInput.text = hex;
+              }),
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: hexToColor(hex),
+                  shape: BoxShape.circle,
+                  border: selected ? Border.all(color: context.colors.textPrimary, width: 2.5) : null,
+                  boxShadow: selected ? [BoxShadow(color: context.colors.textPrimary.withValues(alpha: 0.3), blurRadius: 4)] : null,
+                ),
+                child: selected ? const Icon(Icons.check, size: 18, color: Colors.white) : null,
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _hexInput,
+          onChanged: (v) {
+            final t = v.trim();
+            final hex = t.startsWith('#') ? t : '#$t';
+            if (RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(hex)) setState(() => _color = hex.toUpperCase());
+          },
+          style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontFamily: 'monospace'),
+          decoration: InputDecoration(
+            hintText: '#1D4ED8',
+            hintStyle: TextStyle(color: context.colors.textMuted, fontFamily: 'monospace'),
+            helperText: 'Código de color de 6 dígitos, por ejemplo #1D4ED8',
+            prefixIcon: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Container(width: 18, height: 18, decoration: BoxDecoration(color: hexToColor(_color), shape: BoxShape.circle)),
+            ),
+            isDense: true,
+          ),
+        ),
+      ];
 
   List<Map<String, dynamic>> get _rewardsJson =>
       _rewards.map((r) => {'stamps_required': r.stamps, 'reward_label': r.label, 'color': r.color}).toList();
@@ -526,41 +597,8 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
         ];
       case 3:
         return [
-          _label('Color del acento'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _accentColors.map((hex) {
-              final selected = _color == hex;
-              final parsed = int.tryParse('FF${hex.replaceAll('#', '')}', radix: 16) ?? 0xFF00C896;
-              return GestureDetector(
-                onTap: () => setState(() => _color = hex),
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Color(parsed),
-                    shape: BoxShape.circle,
-                    border: selected ? Border.all(color: context.colors.textPrimary, width: 2.5) : null,
-                    boxShadow: selected ? [BoxShadow(color: context.colors.textPrimary.withValues(alpha: 0.3), blurRadius: 4)] : null,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _hexInput,
-            onChanged: (v) {
-              if (RegExp(r'^#[0-9A-Fa-f]{0,6}$').hasMatch(v)) setState(() => _color = v);
-            },
-            style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontFamily: 'monospace'),
-            decoration: InputDecoration(
-              hintText: '#1d4ed8',
-              hintStyle: TextStyle(color: context.colors.textMuted, fontFamily: 'monospace'),
-              isDense: true,
-            ),
-          ),
+          _label('Color de la tarjeta'),
+          ..._colorPicker(),
           const SizedBox(height: 16),
 
           _label('Ícono del sello'),
@@ -599,13 +637,17 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       case 4:
       default:
         return [
-          _label('Foto de fondo (opcional)'),
+          _label('Fondo de la tarjeta'),
           Row(
             children: [
               _seg('Color', _bgType == 'solid', () => setState(() => _bgType = 'solid')),
               _seg('Foto', _bgType == 'image', () => setState(() => _bgType = 'image')),
             ],
           ),
+          if (_bgType == 'solid') ...[
+            const SizedBox(height: 12),
+            ..._colorPicker(),
+          ],
           if (_bgType == 'image') ...[
             const SizedBox(height: 8),
             GestureDetector(
@@ -630,13 +672,26 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
                       ),
                     const SizedBox(width: 8),
                     Text(
-                      _bgImageUrl != null ? 'Foto subida ✓ — toca para cambiar' : 'Subir foto de fondo',
+                      _uploadingBg
+                          ? 'Subiendo foto…'
+                          : _bgImageUrl != null
+                              ? 'Foto subida ✓ — toca para cambiar'
+                              : 'Subir foto de fondo',
                       style: TextStyle(color: _bgImageUrl != null ? const Color(0xFF087A47) : context.colors.textMuted, fontSize: 13),
                     ),
                   ],
                 ),
               ),
             ),
+            if (_bgImageUrl != null && !_uploadingBg)
+              TextButton.icon(
+                onPressed: () => setState(() {
+                  _bgImageUrl = null;
+                  _bgType = 'solid';
+                }),
+                icon: const Icon(Ph.trash, size: 16),
+                label: const Text('Quitar foto y usar color'),
+              ),
           ],
           const SizedBox(height: 16),
         ];

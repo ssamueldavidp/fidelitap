@@ -14,8 +14,10 @@ export async function GET(req: NextRequest) {
       current_stamps,
       status,
       times_completed,
+      notify_push,
       loyalty_cards (
         name,
+        max_uses_per_customer,
         benefit_description,
         stamps_required,
         expires_at,

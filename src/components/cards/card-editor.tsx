@@ -4,7 +4,7 @@ import { useState, useTransition, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import type { AppIcon as LucideIcon } from '@/components/ui/icons'
-import { ArrowLeft, Camera, Check, Trash2, Plus, Sun, Moon, Sparkles, Gift, CalendarDays, Palette, Image as ImageIcon, Layers } from '@/components/ui/icons'
+import { ArrowLeft, Camera, Check, Trash2, Plus, Sun, Moon, Sparkles, Gift, CalendarDays, RefreshCw, Palette, Image as ImageIcon, Layers } from '@/components/ui/icons'
 import { WalletPreview } from '@/components/cards/wallet-preview'
 import { StampIconPicker } from '@/components/cards/stamp-icon-picker'
 import { createCardAction, updateCardAction } from '@/app/(dashboard)/cards/actions'
@@ -66,6 +66,12 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
   )
   const [hasExpiry,       setHasExpiry]     = useState(!!card?.expires_at)
   const [expiresAt,       setExpiresAt]     = useState(card?.expires_at ? card.expires_at.slice(0, 10) : '')
+  // Premios por cliente: null = la tarjeta se renueva siempre; 1 = una sola vez; N = límite.
+  const initialMaxUses = card?.max_uses_per_customer ?? null
+  const [renewMode,       setRenewMode]     = useState<'always' | 'once' | 'limit'>(
+    initialMaxUses == null ? 'always' : initialMaxUses === 1 ? 'once' : 'limit'
+  )
+  const [maxUses,         setMaxUses]       = useState(initialMaxUses && initialMaxUses > 1 ? initialMaxUses : 3)
   const [error,           setError]         = useState<string | null>(null)
   const [isPending,       startTransition]  = useTransition()
   const bgInputRef   = useRef<HTMLInputElement>(null)
@@ -115,6 +121,7 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
     fd.append('multi_rewards',      String(multiRewards))
     if (multiRewards) fd.append('rewards_json', JSON.stringify(rewards))
     if (hasExpiry && expiresAt) fd.append('expires_at', new Date(expiresAt).toISOString())
+    fd.append('max_uses_per_customer', renewMode === 'always' ? '' : renewMode === 'once' ? '1' : String(maxUses))
     if (bgImageFile) fd.append('bg_image', bgImageFile)
     if (logoFile)    fd.append('logo',     logoFile)
 
@@ -246,6 +253,55 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
                   className="h-12 w-full rounded-2xl border border-border bg-muted px-4 text-sm text-foreground focus:border-primary focus:outline-none"
                 />
               )}
+
+              <div className="rounded-2xl border border-border bg-muted px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <RefreshCw size={18} />
+                  <div className="flex-1">
+                    <p className="text-sm font-bold">Al canjear el premio</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {renewMode === 'always'
+                        ? 'La tarjeta se reinicia y el cliente puede volver a llenarla.'
+                        : renewMode === 'once'
+                          ? 'Un solo premio por cliente: la tarjeta no se reinicia.'
+                          : `Hasta ${maxUses} premios por cliente; después la tarjeta no se reinicia.`}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Renovación de la tarjeta">
+                  {([
+                    ['always', 'Renovar siempre'],
+                    ['once', 'Una sola vez'],
+                    ['limit', 'Con límite'],
+                  ] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={renewMode === key}
+                      onClick={() => setRenewMode(key)}
+                      className={`rounded-xl border-2 px-2 py-2 text-xs font-bold transition-colors ${
+                        renewMode === key ? 'border-primary bg-accent text-foreground' : 'border-border bg-card text-muted-foreground'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {renewMode === 'limit' && (
+                  <label className="mt-3 flex items-center gap-3 text-sm">
+                    <span className="text-muted-foreground">Premios por cliente</span>
+                    <input
+                      type="number"
+                      min={2}
+                      max={100}
+                      value={maxUses}
+                      onChange={e => setMaxUses(Math.max(2, Math.min(100, Number(e.target.value) || 2)))}
+                      className="h-10 w-24 rounded-xl border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                    />
+                  </label>
+                )}
+              </div>
             </EditorSection>
 
             {/* Estilo */}

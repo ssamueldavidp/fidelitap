@@ -256,6 +256,49 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
   final _rev = ValueNotifier<int>(0);
   String _filter = 'all';
 
+  /// La tarjeta ya no se renueva: el cliente usó todos los premios que la tienda permite.
+  static bool _isClosed(Map<String, dynamic> c) => (c['status'] as String?) == 'claimed';
+
+  /// Mensaje amable para una tarjeta que no se renueva por configuración de la tienda.
+  static String _closedMessage(Map<String, dynamic> c) {
+    final lc = c['loyalty_cards'] as Map<String, dynamic>? ?? {};
+    final store = (lc['businesses'] as Map<String, dynamic>? ?? {})['name'] as String? ?? 'La tienda';
+    final max = lc['max_uses_per_customer'] as int?;
+    final used = c['times_completed'] as int? ?? 0;
+    final rule = max == null
+        ? 'decidió no renovar esta tarjeta'
+        : max == 1
+            ? 'configuró esta tarjeta para un premio por cliente'
+            : 'configuró esta tarjeta para $max premios por cliente';
+    final enjoyed = used <= 1 ? 'tu premio' : 'tus $used premios';
+    return '¡Ya disfrutaste $enjoyed! $store $rule, así que esta tarjeta no se vuelve a llenar. '
+        'Gracias por tu visita: pregunta en la tienda por sus otras promociones.';
+  }
+
+  Future<void> _setStoreNotifications(String cardId, bool on) async {
+    final idx = _cards.indexWhere((x) => (x as Map<String, dynamic>)['id'] == cardId);
+    if (idx < 0) return;
+    final card = _cards[idx] as Map<String, dynamic>;
+    final bizId = ((card['loyalty_cards'] as Map<String, dynamic>? ?? {})['businesses'] as Map<String, dynamic>? ?? {})['id'];
+    // Se aplica a todas las tarjetas de esa tienda; se muestra al instante y se revierte si falla.
+    void apply(bool v) => setState(() {
+          for (final x in _cards.cast<Map<String, dynamic>>()) {
+            final b = ((x['loyalty_cards'] as Map<String, dynamic>? ?? {})['businesses'] as Map<String, dynamic>? ?? {})['id'];
+            if (x['id'] == cardId || (bizId != null && b == bizId)) x['notify_push'] = v;
+          }
+        });
+    apply(on);
+    try {
+      final res = await MobileApiClient().patch('/api/mobile/customer-cards/$cardId', {'notify_push': on});
+      if (res.containsKey('error')) throw Exception(res['error']);
+    } catch (_) {
+      apply(!on);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo guardar. Intenta de nuevo.')));
+      }
+    }
+  }
+
   static bool _hasReward(Map<String, dynamic> c) {
     final st = c['status'] as String? ?? 'active';
     return st == 'ready_to_claim';
@@ -352,6 +395,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
     final total = (lc['stamps_required'] as int? ?? 1).clamp(1, 50);
     final color = hexToColor(design['color'] as String? ?? '#087A47');
     final expired = _isExpired(card);
+    final closed = _isClosed(card);
     final reward = _hasReward(card) && !expired;
     final expiryText = _expiryText(card);
     final icon = design['stamp_icon'] as String? ?? 'ph:star';
@@ -417,7 +461,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                         color: Colors.white.withValues(alpha: reward ? 0.95 : 0.22),
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(expired ? 'VENCIDA' : reward ? '¡PREMIO!' : '$current/$total',
+                      child: Text(expired ? 'VENCIDA' : closed ? 'COMPLETADA' : reward ? '¡PREMIO!' : '$current/$total',
                           style: TextStyle(color: reward ? color : Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                     ),
                   ]),
@@ -517,8 +561,11 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
           final c = ctx.colors;
           final left = (total - current).clamp(0, total);
           final expired = _isExpired(card);
+          final closed = _isClosed(card);
           final expiryText = _expiryText(card);
           final code = card['unique_code'] as String?;
+          final storeName = biz['name'] as String? ?? 'esta tienda';
+          final notifyOn = card['notify_push'] != false;
           return Scaffold(
             appBar: AppBar(title: Text(biz['name'] as String? ?? 'Tarjeta')),
             body: ListView(
@@ -560,20 +607,57 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                     ]),
                   ),
                 ],
-                if (!expired && code != null && code.isNotEmpty) _qrBox(ctx, code),
+                if (closed) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: c.brandSoft,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Icon(Ph.gift, size: 22, color: c.brand),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(_closedMessage(card),
+                            style: TextStyle(color: c.textPrimary, fontSize: 14, height: 1.4, fontWeight: FontWeight.w500)),
+                      ),
+                    ]),
+                  ),
+                ],
+                if (!expired && !closed && code != null && code.isNotEmpty) _qrBox(ctx, code),
                 _buildRewardProgress(lc, design, current),
                 const SizedBox(height: 16),
-                if (!expired) Text(
+                if (!expired && !closed) Text(
                   _hasReward(card)
                       ? 'Completaste la tarjeta. Muestra tu código en el negocio para reclamar el premio.'
                       : 'Te falta${left == 1 ? '' : 'n'} $left sello${left == 1 ? '' : 's'} para ${lc['benefit_description'] ?? 'tu premio'}.',
                   style: TextStyle(color: c.textSecondary, fontSize: 14, height: 1.4),
                 ),
                 const SizedBox(height: 18),
-                if (!expired) _WalletButton(
+                if (!expired && !closed) _WalletButton(
                   loading: _walletLoading.contains(cardId),
                   onApple: () => _addToWallet(cardId, lc['name'] as String? ?? 'Tarjeta', apple: true),
                   onGoogle: () => _addToWallet(cardId, lc['name'] as String? ?? 'Tarjeta', apple: false),
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: c.border),
+                  ),
+                  child: SwitchListTile.adaptive(
+                    value: notifyOn,
+                    onChanged: (v) => _setStoreNotifications(cardId, v),
+                    secondary: Icon(notifyOn ? Ph.bell : Icons.notifications_off_outlined, color: notifyOn ? c.brand : c.textMuted),
+                    title: Text('Notificaciones de $storeName',
+                        style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
+                    subtitle: Text(
+                      notifyOn ? 'Recibes sus promociones y avisos de sellos.' : 'No recibirás notificaciones de esta tienda.',
+                      style: TextStyle(color: c.textMuted, fontSize: 12),
+                    ),
+                  ),
                 ),
               ],
             ),

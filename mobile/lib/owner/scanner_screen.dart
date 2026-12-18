@@ -48,7 +48,15 @@ class _ScannerScreenState extends State<ScannerScreen> {
         }
       } else {
         setState(() {
-          _result = {...?_result, 'status': res['status'], 'timesCompleted': res['timesCompleted']};
+          final renewed = res['renewed'] != false;
+          _result = {
+            ...?_result,
+            'status': res['status'],
+            'timesCompleted': res['timesCompleted'],
+            'claimDone': true,
+            'renewed': renewed,
+            if (renewed) 'currentStamps': 0,
+          };
         });
       }
     } finally {
@@ -164,8 +172,10 @@ class _StampResultCard extends StatelessWidget {
     final required = result['stampsRequired'] as int? ?? 1;
     final name = result['customerName'] as String? ?? 'Cliente';
     final status = result['status'] as String? ?? 'active';
-    final isReadyToClaim = status == 'ready_to_claim';
-    final isClaimed = status == 'claimed';
+    final claimDone = result['claimDone'] == true;
+    final renewed = result['renewed'] != false;
+    final isReadyToClaim = status == 'ready_to_claim' && !claimDone;
+    final isClaimed = claimDone;
     final progress = required > 0 ? current / required : 0.0;
 
     return Column(children: [
@@ -228,7 +238,17 @@ class _StampResultCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: c.brandSoft, borderRadius: BorderRadius.circular(22)),
-          child: Text('Premio entregado', textAlign: TextAlign.center, style: TextStyle(color: c.brand, fontWeight: FontWeight.w800, fontSize: 15)),
+          child: Column(children: [
+            Text('Premio entregado', textAlign: TextAlign.center, style: TextStyle(color: c.brand, fontWeight: FontWeight.w800, fontSize: 15)),
+            const SizedBox(height: 4),
+            Text(
+              renewed
+                  ? 'La tarjeta del cliente empezó de nuevo en 0 sellos.'
+                  : 'Ya usó los premios que permite esta tarjeta: no se renueva.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.textSecondary, fontSize: 13),
+            ),
+          ]),
         ),
       ],
     ]);

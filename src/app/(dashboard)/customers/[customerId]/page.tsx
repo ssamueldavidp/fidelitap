@@ -2,6 +2,7 @@ import { redirect, notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import Link from 'next/link'
+import { ClaimRewardButton } from '../claim-button'
 
 export default async function CustomerDetailPage({
   params,
@@ -34,7 +35,7 @@ export default async function CustomerDetailPage({
   // Fetch customer's card records
   const { data: customerCardRecords } = await serviceClient
     .from('customer_cards')
-    .select('id, current_stamps, times_completed, loyalty_card_id')
+    .select('id, current_stamps, times_completed, loyalty_card_id, status')
     .eq('customer_id', params.customerId)
 
   if (!customerCardRecords || customerCardRecords.length === 0) notFound()
@@ -42,7 +43,7 @@ export default async function CustomerDetailPage({
   // Fetch loyalty cards for those customer cards (filter by business)
   const { data: loyaltyCards } = await serviceClient
     .from('loyalty_cards')
-    .select('id, name, stamps_required, business_id')
+    .select('id, name, stamps_required, business_id, max_uses_per_customer')
     .in(
       'id',
       customerCardRecords.map((cc) => cc.loyalty_card_id)
@@ -103,8 +104,21 @@ export default async function CustomerDetailPage({
                   {cc.current_stamps}/{lc.stamps_required}
                 </span>
                 <span className="text-muted-foreground/60 text-xs">·</span>
-                <span className="text-muted-foreground text-xs">{cc.times_completed} completadas</span>
+                <span className="text-muted-foreground text-xs">
+                  {cc.times_completed}
+                  {lc.max_uses_per_customer ? ` de ${lc.max_uses_per_customer}` : ''} completadas
+                </span>
               </div>
+              {cc.status === 'ready_to_claim' && (
+                <div className="mt-3">
+                  <ClaimRewardButton customerCardId={cc.id} customerName={customer.name} />
+                </div>
+              )}
+              {cc.status === 'claimed' && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Ya canjeó todos los premios de esta tarjeta; no se renueva.
+                </p>
+              )}
             </div>
           )
         })}

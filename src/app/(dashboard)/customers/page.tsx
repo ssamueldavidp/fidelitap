@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import Link from 'next/link'
+import { ClaimRewardButton } from './claim-button'
 
 type CustomerRow = {
   customer_id: string
@@ -12,6 +13,9 @@ type CustomerRow = {
   stamps_required: number
   times_completed: number
   last_visit: string | null
+  customer_card_id: string
+  status: string
+  max_uses_per_customer: number | null
 }
 
 function relativeTime(date: string | null): string {
@@ -112,7 +116,8 @@ export default async function CustomersPage({
                 <th className="text-left py-3 pr-6 font-medium">Tarjeta</th>
                 <th className="text-left py-3 pr-6 font-medium">Progreso</th>
                 <th className="text-left py-3 pr-6 font-medium">Última visita</th>
-                <th className="text-left py-3 font-medium">Completadas</th>
+                <th className="text-left py-3 pr-6 font-medium">Completadas</th>
+                <th className="text-left py-3 font-medium">Premio</th>
               </tr>
             </thead>
             <tbody>
@@ -146,7 +151,19 @@ export default async function CustomersPage({
                     </span>
                   </td>
                   <td className="py-3 pr-6 text-muted-foreground">{relativeTime(c.last_visit)}</td>
-                  <td className="py-3 text-muted-foreground">{c.times_completed}</td>
+                  <td className="py-3 pr-6 text-muted-foreground">
+                    {c.times_completed}
+                    {c.max_uses_per_customer ? ` de ${c.max_uses_per_customer}` : ''}
+                  </td>
+                  <td className="py-3">
+                    {c.status === 'ready_to_claim' ? (
+                      <ClaimRewardButton customerCardId={c.customer_card_id} customerName={c.customer_name} />
+                    ) : c.status === 'claimed' ? (
+                      <span className="text-xs text-muted-foreground">Premios agotados</span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground/60">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

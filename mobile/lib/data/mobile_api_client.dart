@@ -118,6 +118,10 @@ class CustomerModel {
   final int stampsRequired;
   final int timesCompleted;
   final String? lastVisit;
+  final String? customerCardId;
+  /// active | ready_to_claim | claimed (ya usó todos los premios que permite la tarjeta)
+  final String status;
+  final int? maxUsesPerCustomer;
 
   const CustomerModel({
     required this.customerId,
@@ -128,6 +132,9 @@ class CustomerModel {
     required this.stampsRequired,
     required this.timesCompleted,
     this.lastVisit,
+    this.customerCardId,
+    this.status = 'active',
+    this.maxUsesPerCustomer,
   });
 
   factory CustomerModel.fromJson(Map<String, dynamic> j) => CustomerModel(
@@ -139,6 +146,10 @@ class CustomerModel {
         stampsRequired: j['stamps_required'] as int,
         timesCompleted: j['times_completed'] as int,
         lastVisit: j['last_visit'] as String?,
+        customerCardId: j['customer_card_id'] as String?,
+        status: j['status'] as String? ??
+            ((j['current_stamps'] as int) >= (j['stamps_required'] as int) ? 'ready_to_claim' : 'active'),
+        maxUsesPerCustomer: j['max_uses_per_customer'] as int?,
       );
 }
 

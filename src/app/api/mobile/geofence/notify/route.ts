@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { sendPushToTokens } from '@/lib/push/firebase'
 
 type BusinessRow = {
+  name: string | null
   plan: string
   geofence_enabled: boolean
   geofence_message: string | null
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
   // 1. Verify business plan + geofence config
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: biz, error: bizErr } = await (db.from('businesses') as any)
-    .select('plan, geofence_enabled, geofence_message, geofence_cooldown_h, timezone, quiet_hours_start, quiet_hours_end')
+    .select('name, plan, geofence_enabled, geofence_message, geofence_cooldown_h, timezone, quiet_hours_start, quiet_hours_end')
     .eq('id', business_id)
     .single() as { data: BusinessRow | null; error: unknown }
 
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
   // 3. Find customer_card for this user + business
   const { data: cards } = await db
     .from('customer_cards')
-    .select('id, loyalty_cards(businesses(id))')
+    .select('id, notify_push, loyalty_cards(businesses(id))')
     .eq('linked_auth_user_id', user.id)
 
   const cc = (cards ?? []).find((c) => {
@@ -70,6 +71,8 @@ export async function POST(req: NextRequest) {
   })
 
   if (!cc) return NextResponse.json({ skipped: 'no_card' })
+  // El cliente silenció las notificaciones de esta tienda desde su tarjeta.
+  if (cc.notify_push === false) return NextResponse.json({ skipped: 'store_muted' })
 
   // 3. Check cooldown
   const cooldownMs = (biz.geofence_cooldown_h ?? 24) * 3600 * 1000
@@ -95,7 +98,7 @@ export async function POST(req: NextRequest) {
   if (tokens.length > 0 && process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
     try {
       await sendPushToTokens(tokens, {
-        title: '¡Estás cerca! 📍',
+        title: biz.name ? `📍 Estás cerca de ${biz.name}` : '¡Estás cerca! 📍',
         body: biz.geofence_message ?? '¡Tienes una tarjeta activa aquí! Acumula sellos.',
         data: { business_id },
       })

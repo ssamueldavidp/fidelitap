@@ -43,6 +43,7 @@ export function ScannerClient() {
   const [showManual, setShowManual] = useState(false)
   const [isPending, startTransition] = useTransition()
   const [claimDone, setClaimDone] = useState(false)
+  const [claimRenewed, setClaimRenewed] = useState(true)
   const [isClaiming, startClaimTransition] = useTransition()
   const [claimErrorMsg, setClaimErrorMsg] = useState('')
 
@@ -131,6 +132,7 @@ export function ScannerClient() {
       if ('error' in res) {
         setClaimErrorMsg(res.error)
       } else {
+        setClaimRenewed(res.renewed)
         setClaimDone(true)
       }
     })
@@ -192,6 +194,11 @@ export function ScannerClient() {
             <div className="text-center">
               <p className="text-xl font-black text-foreground">Premio registrado ✓</p>
               <p className="text-sm text-muted-foreground mt-1">{successData.customerName}</p>
+              <p className="text-xs text-muted-foreground mt-2">
+                {claimRenewed
+                  ? 'La tarjeta empezó de nuevo en 0 sellos.'
+                  : 'Ya usó los premios que permite esta tarjeta: no se renueva.'}
+              </p>
             </div>
             <button
               type="button"

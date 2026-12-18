@@ -190,6 +190,7 @@ export type Database = {
           linked_auth_user_id: string | null
           loyalty_card_id: string
           near_completion_notified_at: string | null
+          notify_push: boolean
           reengagement_sent_at: string | null
           status: string
           times_completed: number
@@ -210,6 +211,7 @@ export type Database = {
           linked_auth_user_id?: string | null
           loyalty_card_id: string
           near_completion_notified_at?: string | null
+          notify_push?: boolean
           reengagement_sent_at?: string | null
           status?: string
           times_completed?: number
@@ -230,6 +232,7 @@ export type Database = {
           linked_auth_user_id?: string | null
           loyalty_card_id?: string
           near_completion_notified_at?: string | null
+          notify_push?: boolean
           reengagement_sent_at?: string | null
           status?: string
           times_completed?: number
@@ -729,11 +732,14 @@ export type Database = {
         Returns: {
           card_name: string
           current_stamps: number
+          customer_card_id: string
           customer_id: string
           customer_name: string
           last_visit: string
           loyalty_card_id: string
+          max_uses_per_customer: number
           stamps_required: number
+          status: string
           times_completed: number
         }[]
       }

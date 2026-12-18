@@ -21,6 +21,11 @@ const cardFormSchema = z.object({
   bg_mode: z.enum(['light', 'dark']).default('light'),
   multi_rewards: z.coerce.boolean().default(false),
   expires_at: z.string().optional(),
+  // Vacío = renovar siempre; 1 = una sola vez; N = hasta N premios por cliente.
+  max_uses_per_customer: z
+    .union([z.literal(''), z.coerce.number().int().min(1).max(100)])
+    .optional()
+    .transform((v) => (v === '' || v == null ? null : v)),
 })
 
 const rewardSchema = z.object({
@@ -115,10 +120,11 @@ export async function createCardAction(
     bg_mode: formData.get('bg_mode'),
     multi_rewards: formData.get('multi_rewards'),
     expires_at: formData.get('expires_at'),
+    max_uses_per_customer: formData.get('max_uses_per_customer') ?? '',
   })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
-  const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, multi_rewards, expires_at } = parsed.data
+  const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, multi_rewards, expires_at, max_uses_per_customer } = parsed.data
 
   const rewardsResult = multi_rewards ? parseRewards(formData.get('rewards_json')) : { rewards: [] }
   if ('error' in rewardsResult) return rewardsResult
@@ -164,6 +170,7 @@ export async function createCardAction(
     slug: generateSlug(name),
     is_active: true,
     expires_at: expires_at || null,
+    max_uses_per_customer,
   }).select('id').single()
 
   if (error || !newCard) {
@@ -225,10 +232,11 @@ export async function updateCardAction(
     bg_mode: formData.get('bg_mode'),
     multi_rewards: formData.get('multi_rewards'),
     expires_at: formData.get('expires_at'),
+    max_uses_per_customer: formData.get('max_uses_per_customer') ?? '',
   })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
-  const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, multi_rewards, expires_at } = parsed.data
+  const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, multi_rewards, expires_at, max_uses_per_customer } = parsed.data
   const existingConfig = card.design_config as Record<string, unknown>
 
   const rewardsResult = multi_rewards ? parseRewards(formData.get('rewards_json')) : { rewards: [] }
@@ -270,7 +278,7 @@ export async function updateCardAction(
 
   const { error } = await supabase
     .from('loyalty_cards')
-    .update({ name, benefit_description, stamps_required, push_notify_threshold, design_config, expires_at: expires_at || null })
+    .update({ name, benefit_description, stamps_required, push_notify_threshold, design_config, expires_at: expires_at || null, max_uses_per_customer })
     .eq('id', cardId)
 
   if (error) return { error: 'Error actualizando tarjeta.' }

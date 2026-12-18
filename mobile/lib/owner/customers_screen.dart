@@ -51,6 +51,40 @@ class _CustomersScreenState extends State<CustomersScreen> {
     }
   }
 
+  /// "¿Ya entregaste el premio?" — lo marca entregado; la tarjeta se reinicia o, si la tienda
+  /// puso un límite y ya se alcanzó, queda cerrada.
+  Future<void> _claim(CustomerModel cu) async {
+    final id = cu.customerCardId;
+    if (id == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('¿Ya entregaste el premio?'),
+        content: Text('Marca el premio de ${cu.customerName} (${cu.cardName}) como entregado.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Todavía no')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sí, lo entregué')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      final res = await MobileApiClient().post('/api/mobile/claim-reward', {'customerCardId': id});
+      if (!mounted) return;
+      final msg = res.containsKey('error')
+          ? res['error'] as String
+          : res['renewed'] == false
+              ? 'Premio entregado. Esta tarjeta ya no se renueva para ${cu.customerName}.'
+              : 'Premio entregado. La tarjeta de ${cu.customerName} empezó de nuevo.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo registrar el premio')));
+      }
+    }
+  }
+
   void _filter() {
     final q = _search.text.toLowerCase();
     setState(() {
@@ -159,7 +193,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                               padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
                               itemCount: _filtered.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 12),
-                              itemBuilder: (_, i) => _CustomerTile(customer: _filtered[i]),
+                              itemBuilder: (_, i) => _CustomerTile(customer: _filtered[i], onClaim: _claim),
                             ),
                           ),
           ),
@@ -201,13 +235,15 @@ class _FilterChip extends StatelessWidget {
 
 class _CustomerTile extends StatelessWidget {
   final CustomerModel customer;
-  const _CustomerTile({required this.customer});
+  final Future<void> Function(CustomerModel) onClaim;
+  const _CustomerTile({required this.customer, required this.onClaim});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final pct = customer.stampsRequired > 0 ? customer.currentStamps / customer.stampsRequired : 0.0;
-    final isReady = customer.currentStamps >= customer.stampsRequired;
+    final isClosed = customer.status == 'claimed';
+    final isReady = !isClosed && (customer.status == 'ready_to_claim' || customer.currentStamps >= customer.stampsRequired);
 
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -225,7 +261,13 @@ class _CustomerTile extends StatelessWidget {
               Text(customer.cardName, style: TextStyle(color: colors.textMuted, fontSize: 13)),
             ]),
           ),
-          if (isReady)
+          if (isClosed)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(color: colors.surfaceAlt, borderRadius: BorderRadius.circular(999)),
+              child: Text('Premios agotados', style: TextStyle(color: colors.textMuted, fontSize: 12, fontWeight: FontWeight.w800)),
+            )
+          else if (isReady)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(color: colors.sunSoft, borderRadius: BorderRadius.circular(999)),
@@ -245,11 +287,25 @@ class _CustomerTile extends StatelessWidget {
             minHeight: 8,
           ),
         ),
-        if (customer.timesCompleted > 0) ...[
+        if (customer.timesCompleted > 0 || customer.maxUsesPerCustomer != null) ...[
           const SizedBox(height: 8),
           Text(
-            '${customer.timesCompleted} canje${customer.timesCompleted != 1 ? 's' : ''} completados',
+            customer.maxUsesPerCustomer != null
+                ? '${customer.timesCompleted} de ${customer.maxUsesPerCustomer} premio${customer.maxUsesPerCustomer == 1 ? '' : 's'} canjeado${customer.maxUsesPerCustomer == 1 ? '' : 's'}'
+                : '${customer.timesCompleted} canje${customer.timesCompleted != 1 ? 's' : ''} completados',
             style: TextStyle(color: colors.textMuted, fontSize: 12),
+          ),
+        ],
+        if (isReady && customer.customerCardId != null) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => onClaim(customer),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF59E0B), foregroundColor: Colors.white),
+              icon: const Icon(Ph.gift, size: 18),
+              label: const Text('¿Ya entregaste el premio?'),
+            ),
           ),
         ],
       ]),

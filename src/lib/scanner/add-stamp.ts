@@ -39,7 +39,21 @@ export type StampResult =
 
 export type ClaimResult =
   | { error: string }
-  | { timesCompleted: number; status: CardStatus }
+  | {
+      timesCompleted: number
+      status: CardStatus
+      /** false: el cliente ya usó todos los premios que permite la tarjeta y no se reinicia. */
+      renewed: boolean
+      maxUsesPerCustomer: number | null
+    }
+
+/** Texto para el negocio cuando la tarjeta del cliente ya no se renueva. */
+export function rewardLimitMessage(maxUses: number | null | undefined): string {
+  if (!maxUses) return 'Este cliente ya canjeó todos los premios de esta tarjeta.'
+  return maxUses === 1
+    ? 'Este cliente ya canjeó el premio de esta tarjeta (es de un solo uso).'
+    : `Este cliente ya canjeó los ${maxUses} premios que permite esta tarjeta.`
+}
 
 export interface AddStampParams {
   serviceClient: SupabaseClient
@@ -91,7 +105,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       wallet_auth_token,
       loyalty_card_id,
       near_completion_notified_at,
-      loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold, expires_at ),
+      loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold, expires_at, max_uses_per_customer ),
       customers ( name, email )
     `)
     .eq('unique_code', uniqueCode.trim())
@@ -112,6 +126,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       business_id: string
       push_notify_threshold: number
       expires_at: string | null
+      max_uses_per_customer: number | null
     } | null
     customers: { name: string; email: string | null } | null
   }
@@ -165,6 +180,9 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
   ) {
     return { error: 'Error al agregar sello' }
   }
+
+  // La tarjeta ya cerró: el cliente usó todos los premios que la tienda permite.
+  if (result.status === 'claimed') return { error: rewardLimitMessage(card.max_uses_per_customer) }
 
   const currentStamps = result.current_stamps
   const isComplete = result.is_complete
@@ -277,7 +295,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       : Promise.resolve(),
     isComplete && isPushEligible(businessPlan, businessSubscriptionStatus)
       ? sendPushToCustomerCard(serviceClient, cc.id, {
-          title: '🎉 ¡Premio listo!',
+          title: `🎉 ¡Premio listo en ${businessName}!`,
           body: `Completaste tu tarjeta en ${businessName}. Muéstrala en caja para reclamar${card.benefit_description ? ': ' + card.benefit_description : ' tu premio'}.`,
         })
       : Promise.resolve(),
@@ -310,19 +328,25 @@ export async function claimRewardForBusiness(
 ): Promise<ClaimResult> {
   const { data: cc } = await serviceClient
     .from('customer_cards')
-    .select('id, loyalty_cards(business_id, expires_at)')
+    .select('id, status, loyalty_cards(business_id, expires_at, max_uses_per_customer)')
     .eq('id', customerCardId)
     .maybeSingle()
 
   if (!cc) return { error: 'Tarjeta no encontrada' }
 
-  const lcRaw = cc.loyalty_cards as unknown as { business_id: string; expires_at: string | null } | null
+  const lcRaw = cc.loyalty_cards as unknown as {
+    business_id: string
+    expires_at: string | null
+    max_uses_per_customer: number | null
+  } | null
   if (!lcRaw || lcRaw.business_id !== businessId) {
     return { error: 'No autorizado' }
   }
   // Tampoco se canjean premios de una tarjeta vencida.
   const expired = expiredMessage(lcRaw.expires_at)
   if (expired) return { error: expired }
+  if (cc.status === 'claimed') return { error: rewardLimitMessage(lcRaw.max_uses_per_customer) }
+  if (cc.status !== 'ready_to_claim') return { error: 'Este cliente todavía no completa la tarjeta.' }
 
   const { data: claimResult, error: rpcError } = await serviceClient.rpc('claim_reward', {
     p_card_id: customerCardId,
@@ -332,7 +356,7 @@ export async function claimRewardForBusiness(
     return { error: 'Error al reclamar el premio' }
   }
 
-  const result = claimResult as { times_completed?: number; status?: string }
+  const result = claimResult as { times_completed?: number; status?: string; renewed?: boolean }
 
   await serviceClient.from('stamp_events').insert({
     customer_card_id: customerCardId,
@@ -376,5 +400,7 @@ export async function claimRewardForBusiness(
   return {
     timesCompleted: result.times_completed ?? 0,
     status: (result.status ?? 'active') as CardStatus,
+    renewed: result.renewed ?? result.status === 'active',
+    maxUsesPerCustomer: lcRaw.max_uses_per_customer,
   }
 }

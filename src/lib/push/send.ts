@@ -28,13 +28,39 @@ const PREF_COLUMN: Record<PushKind, 'notify_promotions' | 'notify_reminders'> = 
 // subscriptions (opted in from the public activation success screen, no app
 // installed). Skips customers who turned off this kind of notice. Deactivates
 // any subscription the push service reports as gone. Returns the combined count.
+/** Tienda que envía el aviso: filtra a quien la silenció y pone su nombre en el título. */
+type StoreScope = { businessId: string; storeName?: string | null }
+
+/** Antepone el nombre de la tienda al título si no lo trae ya. */
+function withStoreName(title: string, storeName?: string | null): string {
+  const name = storeName?.trim()
+  if (!name || title.toLowerCase().includes(name.toLowerCase())) return title
+  return `${name}: ${title}`
+}
+
 async function sendToCustomers(
   service: ServiceClient,
   customerIds: string[],
   payload: PushPayload,
-  kind: PushKind
+  kind: PushKind,
+  store?: StoreScope
 ): Promise<number> {
   if (customerIds.length === 0) return 0
+
+  if (store) {
+    // Quien apagó las notificaciones de esta tienda en su tarjeta no las recibe.
+    const { data: muted } = await service
+      .from('customer_cards')
+      .select('customer_id, loyalty_cards!inner(business_id)')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .eq('loyalty_cards.business_id' as any, store.businessId)
+      .eq('notify_push', false)
+      .in('customer_id', customerIds)
+    const mutedIds = new Set(((muted ?? []) as { customer_id: string }[]).map((r) => r.customer_id))
+    customerIds = customerIds.filter((id) => !mutedIds.has(id))
+    if (customerIds.length === 0) return 0
+    payload = { ...payload, title: withStoreName(payload.title, store.storeName) }
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: allowedRows } = await (service as any)
@@ -65,9 +91,12 @@ async function sendToCustomers(
       ? service.from('device_tokens').select('fcm_token').in('user_id', authUserIds)
       : Promise.resolve({ data: [] as { fcm_token: string }[] }),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (service as any)
-      .from('push_subscriptions')
-      .select('id, endpoint, p256dh, auth')
+    // La suscripción del navegador es por tienda: solo la de la tienda que envía.
+    (store
+      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (service as any).from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('business_id', store.businessId)
+      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (service as any).from('push_subscriptions').select('id, endpoint, p256dh, auth'))
       .in('customer_id', allowedIds)
       .eq('active', true),
   ])
@@ -105,13 +134,20 @@ export async function sendPushToCustomerCard(
   // Resolve customer_id from customer_cards
   const { data: cc } = await service
     .from('customer_cards')
-    .select('customer_id')
+    .select('customer_id, loyalty_cards(business_id, businesses(name))')
     .eq('id', customerCardId)
     .maybeSingle()
 
   if (!cc?.customer_id) return 0
+  const lc = cc.loyalty_cards as unknown as { business_id: string; businesses: { name: string } | null } | null
 
-  return sendToCustomers(service, [cc.customer_id], payload, kind)
+  return sendToCustomers(
+    service,
+    [cc.customer_id],
+    payload,
+    kind,
+    lc ? { businessId: lc.business_id, storeName: lc.businesses?.name } : undefined
+  )
 }
 
 /**
@@ -129,7 +165,7 @@ export async function sendCampaignPush(
   // Check plan eligibility
   const { data: business } = await service
     .from('businesses')
-    .select('plan, subscription_status')
+    .select('name, plan, subscription_status')
     .eq('id', params.businessId)
     .single()
 
@@ -152,7 +188,10 @@ export async function sendCampaignPush(
 
   const customerIds = Array.from(new Set(cardRows.map((r) => r.customer_id as string)))
 
-  return sendToCustomers(service, customerIds, { title: params.title, body: params.body }, 'promotions')
+  return sendToCustomers(service, customerIds, { title: params.title, body: params.body }, 'promotions', {
+    businessId: params.businessId,
+    storeName: business.name,
+  })
 }
 
 /**
@@ -188,6 +227,7 @@ export async function sendPushToBusinessCustomers(
   if (!cardRows || cardRows.length === 0) return 0
 
   const customerIds = Array.from(new Set(cardRows.map((r) => r.customer_id as string)))
+  const { data: biz } = await service.from('businesses').select('name').eq('id', businessId).maybeSingle()
 
-  return sendToCustomers(service, customerIds, payload, 'promotions')
+  return sendToCustomers(service, customerIds, payload, 'promotions', { businessId, storeName: biz?.name })
 }

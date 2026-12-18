@@ -59,6 +59,9 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
   bool _multiRewards = false;
   bool _hasExpiry = false;
   DateTime? _expiresAt;
+  /// Al canjear el premio: 'always' = se renueva, 'once' = un solo premio, 'limit' = hasta _maxUses.
+  String _renewMode = 'always';
+  int _maxUses = 3;
   List<_RewardEntry> _rewards = [_RewardEntry(stamps: 5, label: '', color: '#00C896')];
   bool _saving = false;
   late int _tab = widget.initialTab;
@@ -86,6 +89,11 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       _bgImageUrl = c.bgImageUrl;
       _logoUrl = c.logoUrl;
       _multiRewards = c.multiRewards;
+      final mu = c.maxUsesPerCustomer;
+      if (mu != null && mu > 0) {
+        _renewMode = mu == 1 ? 'once' : 'limit';
+        if (mu > 1) _maxUses = mu;
+      }
       if (c.expiresAt != null) {
         _hasExpiry = true;
         _expiresAt = DateTime.tryParse(c.expiresAt!);
@@ -185,6 +193,7 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       'font': 'default',
       'logo_url': _logoUrl,
       'expires_at': _hasExpiry && _expiresAt != null ? _expiresAt!.toIso8601String() : null,
+      'max_uses_per_customer': _renewMode == 'always' ? null : _renewMode == 'once' ? 1 : _maxUses,
       'multi_rewards': _multiRewards,
       'rewards': _multiRewards ? _rewardsJson : [],
     };
@@ -401,6 +410,8 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
               }
             },
           ),
+          const SizedBox(height: 16),
+          _renewSection(),
         ];
       case 1:
         return [
@@ -718,6 +729,53 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       child: SizedBox(width: 44, height: 44, child: Icon(icon, color: context.colors.brand, size: 22)),
     ),
   );
+
+  /// Qué pasa cuando el cliente canjea el premio: se renueva siempre, una sola vez o con límite.
+  Widget _renewSection() {
+    final c = context.colors;
+    final subtitle = switch (_renewMode) {
+      'once' => 'Un solo premio por cliente: la tarjeta no se reinicia.',
+      'limit' => 'Hasta $_maxUses premios por cliente; después la tarjeta no se reinicia.',
+      _ => 'La tarjeta se reinicia y el cliente puede volver a llenarla.',
+    };
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Al canjear el premio', style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
+        const SizedBox(height: 2),
+        Text(subtitle, style: TextStyle(color: c.textMuted, fontSize: 12)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (key, label) in const [('always', 'Renovar siempre'), ('once', 'Una sola vez'), ('limit', 'Con límite')])
+            ChoiceChip(
+              label: Text(label),
+              selected: _renewMode == key,
+              onSelected: (_) => setState(() => _renewMode = key),
+            ),
+        ]),
+        if (_renewMode == 'limit') ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: Text('Premios por cliente', style: TextStyle(color: c.textSecondary, fontSize: 13))),
+            IconButton(
+              onPressed: _maxUses > 2 ? () => setState(() => _maxUses--) : null,
+              icon: const Icon(Ph.minus, size: 18),
+            ),
+            Text('$_maxUses', style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w800, fontSize: 16)),
+            IconButton(
+              onPressed: _maxUses < 100 ? () => setState(() => _maxUses++) : null,
+              icon: const Icon(Ph.plus, size: 18),
+            ),
+          ]),
+        ],
+      ]),
+    );
+  }
 
   Widget _toggleRow(String title, String subtitle, bool value, void Function(bool) onChanged) => Container(
     padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),

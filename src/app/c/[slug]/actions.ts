@@ -10,6 +10,7 @@ import { sendEmailCode, verifyEmailCode } from '@/lib/email-otp'
 import { emailCodeRateLimit } from '@/lib/rate-limit'
 import { verifyTurnstile } from '@/lib/turnstile'
 import { headers } from 'next/headers'
+import { expiredMessage } from '@/lib/scanner/add-stamp'
 
 const BAD_CODE = 'El código es incorrecto o venció. Pide uno nuevo.'
 
@@ -73,9 +74,13 @@ export async function activateCardAction(formData: FormData): Promise<ActivateRe
   // Fetch card info for welcome email
   const { data: cardInfo } = (await supabase
     .from('loyalty_cards')
-    .select('slug, businesses(name)')
+    .select('slug, expires_at, businesses(name)')
     .eq('id', loyalty_card_id)
-    .single()) as { data: { slug: string; businesses: { name: string } | null } | null; error: unknown }
+    .single()) as { data: { slug: string; expires_at: string | null; businesses: { name: string } | null } | null; error: unknown }
+
+  // Una tarjeta vencida ya no se activa.
+  const expiredMsg = expiredMessage(cardInfo?.expires_at)
+  if (expiredMsg) return { error: expiredMsg }
 
   // 1. Find existing customer by email
   let { data: customer } = await supabase

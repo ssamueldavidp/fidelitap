@@ -4,6 +4,7 @@ import { WalletPreview } from '@/components/cards/wallet-preview'
 import { ActivateForm } from './activate-form'
 import type { CardDesignConfig } from '@/types/database'
 import { resolveStorageUrl } from '@/lib/storage-url'
+import { expiredMessage } from '@/lib/scanner/add-stamp'
 
 export default async function CardActivationPage({
   params,
@@ -14,7 +15,7 @@ export default async function CardActivationPage({
 
   const { data: card } = await supabase
     .from('loyalty_cards')
-    .select('id, name, benefit_description, stamps_required, design_config, business_id')
+    .select('id, name, benefit_description, stamps_required, design_config, business_id, expires_at')
     .eq('slug', params.slug)
     .is('deleted_at', null)
     .eq('is_active', true)
@@ -29,6 +30,7 @@ export default async function CardActivationPage({
     .single()
 
   const design = card.design_config as unknown as CardDesignConfig
+  const expiredMsg = expiredMessage(card.expires_at)
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-4 py-12">
@@ -58,13 +60,20 @@ export default async function CardActivationPage({
           filledStamps={0}
         />
 
-        {/* Form */}
+        {expiredMsg ? (
+          <div className="rounded-xl border border-border bg-muted p-4 text-center text-sm">
+            <p className="font-semibold">{expiredMsg}</p>
+            <p className="text-muted-foreground mt-1">Ya no se puede activar.</p>
+          </div>
+        ) : (
+        /* Form */
         <ActivateForm
           loyaltyCardId={card.id}
           businessId={card.business_id}
           businessPlan={business?.plan ?? 'free'}
           businessSubscriptionStatus={business?.subscription_status ?? 'canceled'}
         />
+        )}
       </div>
     </div>
   )

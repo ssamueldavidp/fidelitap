@@ -14,11 +14,22 @@ interface ApplePassData {
   stampsCurrent: number
   stampsRequired: number
   benefitDescription: string
+  /** Fin de vigencia de la tarjeta; el pase se muestra vencido desde esa fecha. */
+  expiresAt?: string | null
   uniqueCode: string
   appUrl: string
   color?: string | null
   logoUrl?: string | null
   nextRewardLabel?: string | null
+}
+
+/** expires_at → fin del día en Colombia (UTC-5), en ISO 8601 con zona, como pide Wallet. */
+function passExpiry(expiresAt: string | null | undefined): { value: string } | null {
+  if (!expiresAt) return null
+  const d = new Date(expiresAt)
+  if (Number.isNaN(d.getTime())) return null
+  const midnightUtc = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0
+  return { value: midnightUtc ? `${d.toISOString().slice(0, 10)}T23:59:59-05:00` : d.toISOString() }
 }
 
 function hexToRgb(hex: string): string {
@@ -79,8 +90,10 @@ export async function generateApplePass(data: ApplePassData): Promise<Buffer> {
     }
   }
 
+  const expiry = passExpiry(data.expiresAt)
   const passJson = {
     formatVersion: 1,
+    ...(expiry ? { expirationDate: expiry.value } : {}),
     passTypeIdentifier: data.passTypeIdentifier,
     serialNumber: data.serialNumber,
     teamIdentifier: data.teamIdentifier,
@@ -118,6 +131,7 @@ export async function generateApplePass(data: ApplePassData): Promise<Buffer> {
           label: 'Próximo premio',
           value: data.nextRewardLabel ?? data.benefitDescription,
         },
+        ...(expiry ? [{ key: 'expires', label: 'Vence', value: expiry.value, dateStyle: 'PKDateStyleMedium', textAlignment: 'PKTextAlignmentRight' }] : []),
       ],
       backFields: [
         {

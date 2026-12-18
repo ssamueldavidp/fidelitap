@@ -28,6 +28,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
         name,
         benefit_description,
         stamps_required,
+        expires_at,
         design_config,
         business_id,
         businesses (name)
@@ -50,6 +51,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
       name: string
       benefit_description: string
       stamps_required: number
+      expires_at: string | null
       design_config: unknown
       business_id: string
       businesses: { name: string } | null
@@ -88,6 +90,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
       stampsCurrent: cc.current_stamps,
       stampsRequired: card.stamps_required,
       benefitDescription: card.benefit_description,
+      expiresAt: card.expires_at,
       uniqueCode: cc.unique_code,
       appUrl,
       nextRewardLabel,

@@ -66,6 +66,8 @@ export interface LoyaltyPassData {
   benefitDescription: string
   stampsRequired: number
   stampsCurrent: number
+  /** Fin de vigencia; desde esa fecha Google muestra el pase como vencido. */
+  expiresAt?: string | null
   uniqueCode: string
   appUrl: string
   color?: string | null
@@ -73,6 +75,18 @@ export interface LoyaltyPassData {
   bgImageUrl?: string | null
   /** Cambia cuando cambia el diseño: obliga a Google a bajar de nuevo la imagen de la tarjeta. */
   designVersion?: string
+}
+
+function expiryEnd(expiresAt: string | null | undefined): string | null {
+  if (!expiresAt) return null
+  const d = new Date(expiresAt)
+  if (Number.isNaN(d.getTime())) return null
+  const midnightUtc = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0
+  return midnightUtc ? `${d.toISOString().slice(0, 10)}T23:59:59-05:00` : d.toISOString()
+}
+
+function expiryLabel(end: string): string {
+  return new Date(end).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Bogota' })
 }
 
 function isHexColor(c: string | null | undefined): c is string {
@@ -175,6 +189,11 @@ function buildLoyaltyObject(data: LoyaltyPassData): Record<string, unknown> {
     ],
   }
   if (isHexColor(data.color)) obj.hexBackgroundColor = data.color
+  const end = expiryEnd(data.expiresAt)
+  if (end) {
+    obj.validTimeInterval = { end: { date: end } }
+    ;(obj.textModulesData as unknown[]).push({ header: 'Vence', body: expiryLabel(end), id: 'expires' })
+  }
   // La imagen del cliente muestra sus sellos llenos con el diseño del negocio.
   const hero = heroImageUrl(data.appUrl, data.loyaltyCardId, data.stampsCurrent, data.designVersion ?? '1')
   if (hero) obj.heroImage = heroImage(hero, data.cardName)

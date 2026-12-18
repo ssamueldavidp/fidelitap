@@ -14,6 +14,7 @@ interface CustomerCardRow {
     name: string
     benefit_description: string
     stamps_required: number
+    expires_at: string | null
     design_config: unknown
     logo_url: string | null
     business_id: string
@@ -49,6 +50,7 @@ export async function GET(
         name,
         benefit_description,
         stamps_required,
+        expires_at,
         design_config,
         logo_url,
         business_id,
@@ -81,6 +83,7 @@ export async function GET(
     name: string
     benefit_description: string
     stamps_required: number
+    expires_at: string | null
     design_config: unknown
     logo_url: string | null
     business_id: string
@@ -106,6 +109,7 @@ export async function GET(
       businessName: card.businesses?.name ?? 'FideliTap',
       cardName: card.name,
       benefitDescription: card.benefit_description,
+      expiresAt: card.expires_at,
       stampsRequired: card.stamps_required,
       stampsCurrent: cc.current_stamps,
       uniqueCode: cc.unique_code,

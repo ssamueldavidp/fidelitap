@@ -6,6 +6,7 @@ import { generateUniqueCode } from '@/lib/wallet/hmac'
 import { sendCustomerWelcome } from '@/lib/email/send-customer-welcome'
 import { getPlanLimits, isAtLimit } from '@/lib/plan-limits'
 import { customerProfileSchema, findOrCreateCustomer, hasVerifiedEmail, EMAIL_NOT_VERIFIED, checkApiRateLimit } from '@/lib/mobile/customer-registration'
+import { expiredMessage } from '@/lib/scanner/add-stamp'
 
 // Lets a brand-new customer create their card entirely inside the app —
 // scan a business's QR (or enter its slug), fill in name/email, done.
@@ -37,12 +38,15 @@ export async function POST(req: NextRequest) {
 
   const { data: card } = await serviceClient
     .from('loyalty_cards')
-    .select('id, business_id, stamps_required, businesses(name, plan)')
+    .select('id, business_id, stamps_required, expires_at, businesses(name, plan)')
     .eq('slug', slug)
     .is('deleted_at', null)
     .eq('is_active', true)
     .single()
   if (!card) return NextResponse.json({ error: 'Tarjeta no encontrada' }, { status: 404 })
+  // Una tarjeta vencida ya no se activa.
+  const expiredMsg = expiredMessage(card.expires_at)
+  if (expiredMsg) return NextResponse.json({ error: expiredMsg }, { status: 410 })
 
   const business = card.businesses as unknown as { name: string; plan: string } | null
 

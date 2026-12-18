@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../core/business_categories.dart';
 import '../shared/account_section.dart';
 import 'campaigns_screen.dart';
+import 'poster_screen.dart';
 import '../core/session_role.dart';
 import '../core/colombia.dart';
 import '../shared/role_switch_button.dart';
@@ -463,6 +464,41 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
     ],
   ];
 
+  Future<void> _openPoster() async {
+    try {
+      final cards = await MobileApiClient().getCards();
+      if (!mounted) return;
+      if (cards.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Primero crea una tarjeta para tener tu cartel')));
+        return;
+      }
+      var card = cards.first;
+      if (cards.length > 1) {
+        final picked = await showModalBottomSheet<LoyaltyCardModel>(
+          context: context,
+          builder: (ctx) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                child: Text('¿De qué tarjeta?', style: displayStyle(size: 20, color: ctx.colors.textPrimary)),
+              ),
+              for (final cd in cards)
+                ListTile(leading: const Icon(Ph.qrCode), title: Text(cd.name), onTap: () => Navigator.of(ctx).pop(cd)),
+              const SizedBox(height: 8),
+            ]),
+          ),
+        );
+        if (picked == null || !mounted) return;
+        card = picked;
+      }
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => PosterScreen(cardId: card.id, cardName: card.name)));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudieron cargar tus tarjetas')));
+      }
+    }
+  }
+
   Widget _row(IconData icon, String title, String subtitle, VoidCallback onTap, {Widget? trailing}) {
     final c = context.colors;
     return InkWell(
@@ -560,6 +596,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
                 !_isPro ? 'Plan Pro o Premium' : (_geofenceEnabled ? 'Activos · ${_geofenceRadiusM}m' : 'Apagados'),
                 () => _open('Avisos de cercanía', _geofenceSection, saves: _isPro),
               ),
+              _row(Ph.qrCode, 'Cartel con QR', 'Para imprimir o mostrar en el celular', _openPoster),
               _row(
                 Ph.megaphone,
                 'Campañas a clientes',

@@ -232,9 +232,9 @@ class _CardTile extends StatelessWidget {
                       PopupMenuItem(
                         value: 'poster',
                         child: Row(children: [
-                          Icon(Ph.image, size: 18, color: ctx.colors.textPrimary),
+                          Icon(Ph.qrCode, size: 18, color: ctx.colors.textPrimary),
                           const SizedBox(width: 8),
-                          Text('Plantilla / Cartel', style: TextStyle(color: ctx.colors.textPrimary)),
+                          Text('Cartel con QR', style: TextStyle(color: ctx.colors.textPrimary)),
                         ]),
                       ),
                       const PopupMenuItem(
@@ -288,12 +288,27 @@ class _CardTile extends StatelessWidget {
                   ],
                 ]),
               ),
-              if (!card.isActive)
+              const SizedBox(width: 10),
+              OutlinedButton.icon(
+                onPressed: onPoster,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  foregroundColor: colors.textPrimary,
+                  side: BorderSide(color: colors.border),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                ),
+                icon: const Icon(Ph.qrCode, size: 18),
+                label: const Text('Cartel QR'),
+              ),
+              if (!card.isActive) ...[
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: colors.surfaceAlt, borderRadius: BorderRadius.circular(999)),
                   child: Text('Inactiva', style: TextStyle(fontSize: 11, color: colors.textMuted, fontWeight: FontWeight.w700)),
                 ),
+              ],
             ]),
           ),
         ]),

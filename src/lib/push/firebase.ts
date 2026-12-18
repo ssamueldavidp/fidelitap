@@ -13,7 +13,7 @@ function getFirebaseApp(): App {
     throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON env var is not set');
   }
 
-  const serviceAccount = JSON.parse(serviceAccountJson) as ServiceAccount;
+  const serviceAccount = parseServiceAccountJson(serviceAccountJson);
 
   if (getApps().length > 0) {
     _app = getApp();
@@ -21,6 +21,27 @@ function getFirebaseApp(): App {
     _app = initializeApp({ credential: cert(serviceAccount) });
   }
   return _app;
+}
+
+/**
+ * Lee el JSON de la cuenta de servicio tal como quedó en la variable de entorno.
+ * Copiado desde .env.local suele venir envuelto en comillas ('{...}' o "{...}"),
+ * y así JSON.parse fallaba y ningún push salía (campañas marcadas "fallida").
+ */
+export function parseServiceAccountJson(raw: string): ServiceAccount {
+  let text = raw.trim();
+  if (
+    text.length >= 2 &&
+    ((text.startsWith("'") && text.endsWith("'")) || (text.startsWith('"') && text.endsWith('"')))
+  ) {
+    text = text.slice(1, -1).trim();
+  }
+  const parsed = JSON.parse(text) as ServiceAccount & { private_key?: string };
+  // Si la llave quedó con "\\n" literales, cert() no la reconoce como PEM.
+  if (typeof parsed.private_key === 'string') {
+    parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+  }
+  return parsed;
 }
 
 export interface PushPayload {

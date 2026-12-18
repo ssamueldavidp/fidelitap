@@ -104,7 +104,7 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
                   <div className="flex-1 min-w-0">
                     <p className="font-bold truncate">{s.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {[s.category, s.distance_km != null ? `${s.distance_km.toFixed(1)} km` : s.address].filter(Boolean).join(' · ')}
+                      {[s.category, s.city, s.distance_km != null ? `${s.distance_km.toFixed(1)} km` : s.address].filter(Boolean).join(' · ')}
                     </p>
                     <p className="flex items-center gap-1 text-xs font-semibold mt-1.5 text-foreground/80 truncate">
                       <Gift size={12} className="text-primary shrink-0" />

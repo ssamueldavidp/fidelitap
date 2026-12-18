@@ -19,6 +19,8 @@ export type DirectoryStore = {
   name: string
   category: string | null
   address: string | null
+  department: string | null
+  city: string | null
   avatar_url: string | null
   distance_km: number | null
   primary_card: {
@@ -50,6 +52,7 @@ type RawCard = {
 }
 type RawBiz = {
   id: string; name: string; category: string | null; address: string | null
+  department: string | null; city: string | null
   avatar_url: string | null; latitude: number | null; longitude: number | null
   plan: string
   loyalty_cards: RawCard[] | null
@@ -62,7 +65,7 @@ export async function queryDirectory(
   let query = db
     .from('businesses')
     .select(`
-      id, name, category, address, avatar_url, latitude, longitude, plan,
+      id, name, category, address, department, city, avatar_url, latitude, longitude, plan,
       loyalty_cards (
         id, name, slug, benefit_description, stamps_required, expires_at, design_config,
         is_active, deleted_at, created_at
@@ -72,7 +75,12 @@ export async function queryDirectory(
     .eq('subscription_status', 'active')
     .limit(200)
 
-  if (city) query = query.ilike('address', `%${city.replace(/[%_]/g, '')}%`)
+  if (city) {
+    // Primero la ciudad que eligió el negocio; la dirección queda de respaldo para negocios
+    // que aún no la han elegido. Se quitan caracteres con significado en el filtro de PostgREST.
+    const c = city.replace(/[%_,().*"\\]/g, '').trim().slice(0, 80)
+    if (c) query = query.or(`city.ilike.%${c}%,address.ilike.%${c}%`)
+  }
   if (category) query = query.eq('category', category)
 
   const { data, error } = await query
@@ -95,6 +103,8 @@ export async function queryDirectory(
         name: biz.name,
         category: biz.category,
         address: biz.address,
+        department: biz.department,
+        city: biz.city,
         avatar_url: biz.avatar_url,
         distance_km,
         primary_card: {

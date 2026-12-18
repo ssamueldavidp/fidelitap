@@ -72,6 +72,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
     .select(`
       id,
       wallet_pass_serial,
+      wallet_auth_token,
       loyalty_card_id,
       near_completion_notified_at,
       loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold ),
@@ -85,6 +86,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
   const cc = ccRaw as unknown as {
     id: string
     wallet_pass_serial: string | null
+    wallet_auth_token: string | null
     loyalty_card_id: string
     near_completion_notified_at: string | null
     loyalty_cards: {
@@ -198,6 +200,17 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
   const skipWalletUpdate = businessPlan === 'free'
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.co'
   const customerEmail = cc.customers?.email
+  // Los enlaces de Wallet del correo necesitan el token del pase (sin él la ruta responde 401).
+  let walletToken = cc.wallet_auth_token
+  if (customerEmail && !walletToken) {
+    walletToken = crypto.randomUUID()
+    const { error: tokenError } = await serviceClient
+      .from('customer_cards')
+      .update({ wallet_auth_token: walletToken })
+      .eq('id', cc.id)
+    if (tokenError) walletToken = null
+  }
+  const walletQuery = walletToken ? `?token=${encodeURIComponent(walletToken)}` : ''
   const sideEffectNames = [
     'apns_push',
     'google_wallet_update',
@@ -219,8 +232,8 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
           to: customerEmail,
           customerName: cc.customers?.name ?? 'Cliente',
           businessName,
-          appleWalletUrl: `${appUrl}/api/wallet/apple/${cc.id}`,
-          googleWalletUrl: `${appUrl}/api/wallet/google/${cc.id}`,
+          appleWalletUrl: `${appUrl}/api/wallet/apple/${cc.id}${walletQuery}`,
+          googleWalletUrl: `${appUrl}/api/wallet/google/${cc.id}${walletQuery}`,
         })
       : Promise.resolve(),
     !isComplete && customerEmail
@@ -231,8 +244,8 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
           currentStamps,
           stampsRequired: card.stamps_required,
           benefit: card.benefit_description,
-          appleWalletUrl: `${appUrl}/api/wallet/apple/${cc.id}`,
-          googleWalletUrl: `${appUrl}/api/wallet/google/${cc.id}`,
+          appleWalletUrl: `${appUrl}/api/wallet/apple/${cc.id}${walletQuery}`,
+          googleWalletUrl: `${appUrl}/api/wallet/google/${cc.id}${walletQuery}`,
         })
       : Promise.resolve(),
     shouldNotifyProgress

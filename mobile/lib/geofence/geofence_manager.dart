@@ -10,6 +10,9 @@ class GeofenceManager {
     loiteringDelayMs: 60000,
     statusChangeDelayMs: 10000,
     geofenceRadiusSortType: GeofenceRadiusSortType.DESC,
+    // No usamos el reconocimiento de actividad (CoreMotion): en iOS sin NSMotionUsageDescription
+    // cerraba la app al iniciar las geocercas, y no hace falta para detectar la entrada al radio.
+    useActivityRecognition: false,
   );
 
   bool _running = false;

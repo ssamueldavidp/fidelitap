@@ -6,6 +6,8 @@
 		<string>FideliTap te avisa cuando estás cerca de un negocio y te faltan sellos (requiere acceso a ubicación siempre).</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>FideliTap usa tu ubicación para detectar negocios cercanos.</string>
+		<key>NSMotionUsageDescription</key>
+		<string>FideliTap usa el sensor de movimiento para ahorrar batería al avisarte de negocios cercanos.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>FideliTap usa la cámara para escanear códigos QR de tarjetas de fidelización.</string>
 		<key>NSPhotoLibraryUsageDescription</key>

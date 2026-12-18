@@ -430,6 +430,13 @@ class MobileApiClient {
             ? 'webp'
             : 'jpeg';  // ← 'jpeg', not 'jpg'
     final ext = mimeSubtype == 'jpeg' ? 'jpg' : mimeSubtype;  // filename uses .jpg
+    // La sesión pudo vencer mientras la persona elegía la foto: se renueva antes de subir.
+    final session = supabase.auth.currentSession;
+    if (session != null && session.isExpired) {
+      try {
+        await supabase.auth.refreshSession();
+      } catch (_) {}
+    }
     final req = http.MultipartRequest(
       'POST',
       Uri.parse('$_base$path'),
@@ -442,11 +449,22 @@ class MobileApiClient {
       filename: '$filenamePrefix.$ext',
       contentType: MediaType('image', mimeSubtype),  // ← use mimeSubtype here
     ));
-    final streamed = await req.send();
+    final streamed = await req.send().timeout(const Duration(seconds: 60));
     final body = await streamed.stream.bytesToString();
-    final json = jsonDecode(body) as Map<String, dynamic>;
-    if (streamed.statusCode != 201) throw Exception(json['error'] ?? 'Upload failed');
-    return json['public_url'] as String;
+    Map<String, dynamic>? json;
+    try {
+      json = jsonDecode(body) as Map<String, dynamic>;
+    } catch (_) {
+      json = null; // p. ej. 413 del servidor con texto plano
+    }
+    if (streamed.statusCode != 201 || json?['public_url'] is! String) {
+      final msg = json?['error'] as String? ??
+          (streamed.statusCode == 413
+              ? 'La imagen es muy pesada. Elige otra o recórtala.'
+              : 'No se pudo subir la imagen (código ${streamed.statusCode}).');
+      throw UploadException(msg);
+    }
+    return json!['public_url'] as String;
   }
 
   // ── Typed API methods ─────────────────────────────────────────────────
@@ -548,4 +566,13 @@ class MobileApiClient {
 
   Future<Map<String, dynamic>> cancelCampaign(String id) =>
       post('/api/mobile/campaigns/$id/cancel', {});
+}
+
+
+/// Error al subir una imagen, con un mensaje para mostrarle al dueño.
+class UploadException implements Exception {
+  UploadException(this.message);
+  final String message;
+  @override
+  String toString() => message;
 }

@@ -1,6 +1,7 @@
 import { isOptionalTrustedStorageUrl } from '@/lib/trusted-url'
 import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { NextRequest, NextResponse } from 'next/server'
+import { normalizeLevels } from '@/lib/card-levels'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { generateSlug } from '@/lib/slug'
@@ -126,9 +127,21 @@ export async function POST(req: NextRequest) {
       if (!Number.isInteger(Number(r.stamps_required)) || Number(r.stamps_required) < 1)
         return NextResponse.json({ error: 'stamps_required en reward debe ser ≥ 1' }, { status: 400 })
       if (!String(r.reward_label ?? '').trim())
-        return NextResponse.json({ error: 'reward_label requerido en cada nivel' }, { status: 400 })
+        return NextResponse.json({ error: 'Todos los niveles necesitan descripción' }, { status: 400 })
     }
   }
+  // Niveles ordenados; el total de sellos sube hasta el último nivel si hace falta.
+  const levelsResult = normalizeLevels(
+    stampsNum,
+    multi_rewards && Array.isArray(rewards)
+      ? rewards.map((r: { stamps_required: unknown; reward_label: unknown; color?: unknown }) => ({
+          stamps_required: Number(r.stamps_required),
+          reward_label: String(r.reward_label ?? '').trim(),
+          color: typeof r.color === 'string' && /^#[0-9A-Fa-f]{6}$/.test(r.color) ? r.color : '#00C896',
+        }))
+      : []
+  )
+  if ('error' in levelsResult) return NextResponse.json({ error: levelsResult.error }, { status: 400 })
 
   const serviceClient = createServiceClient()
   const { data: business, error: bizError } = await serviceClient
@@ -171,7 +184,7 @@ export async function POST(req: NextRequest) {
     .insert({
       business_id: business.id,
       name: name.trim(),
-      stamps_required: stampsNum,
+      stamps_required: levelsResult.stampsRequired,
       benefit_description: benefit_description.trim(),
       push_notify_threshold: pushThresholdNum,
       design_config,
@@ -189,12 +202,12 @@ export async function POST(req: NextRequest) {
   }
 
   let persistedRewards: { id: string; stamps_required: number; reward_label: string; color: string; sort_order: number }[] = []
-  if (multi_rewards && Array.isArray(rewards) && rewards.length > 0) {
-    const rewardRows = rewards.map((r: { stamps_required: number; reward_label: string; color?: string }, i: number) => ({
+  if (levelsResult.levels.length > 0) {
+    const rewardRows = levelsResult.levels.map((r, i) => ({
       loyalty_card_id: data.id,
-      stamps_required: Number(r.stamps_required),
-      reward_label: String(r.reward_label).trim(),
-      color: r.color ?? '#00C896',
+      stamps_required: r.stamps_required,
+      reward_label: r.reward_label,
+      color: r.color,
       sort_order: i,
     }))
     const { data: insertedRewards, error: rewardError } = await serviceClient

@@ -11,6 +11,7 @@ import { createCardAction, updateCardAction } from '@/app/(dashboard)/cards/acti
 import type { LoyaltyCard, CardDesignConfig } from '@/types/database'
 import type { CardStyle } from '@/components/cards/wallet-preview'
 import { resolveStorageUrl } from '@/lib/storage-url'
+import { MAX_STAMPS as MAX_LEVEL_STAMPS } from '@/lib/card-levels'
 
 const REWARD_COLORS = ['#00C896', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899']
 
@@ -59,11 +60,33 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
   const [logoFile,        setLogoFile]      = useState<File | null>(null)
   const [logoPreview,     setLogoPreview]   = useState<string | null>(resolveStorageUrl(existingDesign?.logo_url) ?? null)
   const [multiRewards,    setMultiRewards]  = useState(existingDesign?.multi_rewards ?? false)
+  const [levelNotice,     setLevelNotice]   = useState<string | null>(null)
   const [rewards,         setRewards]       = useState<RewardRow[]>(
     existingRewards && existingRewards.length > 0
       ? existingRewards.map(r => ({ stamps_required: r.stamps_required, reward_label: r.reward_label, color: r.color }))
       : [{ stamps_required: 5, reward_label: '', color: REWARD_COLORS[0] }]
   )
+
+  // Multinivel: el total de sellos tiene que alcanzar el último nivel. Si no, se sube solo y se
+  // le explica al dueño. Si un nivel no tiene sentido, se le dice cuál y por qué.
+  const levelIssue = (() => {
+    if (!multiRewards) return null
+    const nums = rewards.map(r => r.stamps_required)
+    const tooBig = rewards.find(r => r.stamps_required > MAX_LEVEL_STAMPS)
+    if (tooBig) return `Un nivel pide ${tooBig.stamps_required} sellos; el máximo de una tarjeta es ${MAX_LEVEL_STAMPS}.`
+    if (nums.some(n => !Number.isInteger(n) || n < 1)) return 'Cada nivel necesita al menos 1 sello.'
+    const dup = nums.find((n, i) => nums.indexOf(n) !== i)
+    if (dup !== undefined) return `Dos niveles piden ${dup} sellos. Cada nivel debe pedir una cantidad distinta.`
+    return null
+  })()
+  useEffect(() => {
+    if (!multiRewards) { setLevelNotice(null); return }
+    const last = Math.max(0, ...rewards.map(r => r.stamps_required).filter(n => Number.isFinite(n) && n <= MAX_LEVEL_STAMPS))
+    if (last > stampsRequired) {
+      setStampsRequired(last)
+      setLevelNotice(`Subimos los sellos de la tarjeta a ${last} para que el cliente alcance tu último nivel de premio.`)
+    }
+  }, [multiRewards, rewards, stampsRequired])
   const [hasExpiry,       setHasExpiry]     = useState(!!card?.expires_at)
   const [expiresAt,       setExpiresAt]     = useState(card?.expires_at ? card.expires_at.slice(0, 10) : '')
   // Premios por cliente: null = la tarjeta se renueva siempre; 1 = una sola vez; N = límite.
@@ -107,6 +130,7 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (levelIssue) { setError(levelIssue); return }
     const fd = new FormData()
     if (isEdit) fd.append('id', card.id)
     fd.append('name',               name)
@@ -195,7 +219,7 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
                       <input
                         type="number"
                         min={1}
-                        max={200}
+                        max={MAX_LEVEL_STAMPS}
                         value={r.stamps_required}
                         onChange={e => setRewards(prev => prev.map((row, idx) => idx === i ? { ...row, stamps_required: Number(e.target.value) } : row))}
                         aria-label={`Sellos del nivel ${i + 1}`}
@@ -221,11 +245,21 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
                       )}
                     </div>
                   ))}
-                  {rewards.length < 20 && (
+                  <p className="px-1 text-xs text-muted-foreground">
+                    Cada nivel es la cantidad de sellos para ganar ese premio. Se ordenan de menor a mayor y la tarjeta
+                    termina en el último ({stampsRequired} sellos).
+                  </p>
+                  {levelIssue && (
+                    <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">{levelIssue}</p>
+                  )}
+                  {levelNotice && !levelIssue && (
+                    <p className="rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground">{levelNotice}</p>
+                  )}
+                  {rewards.length < 20 && Math.max(0, ...rewards.map(r => r.stamps_required)) < MAX_LEVEL_STAMPS && (
                     <button
                       type="button"
                       onClick={() => setRewards(prev => [...prev, {
-                        stamps_required: (prev[prev.length - 1]?.stamps_required ?? 0) + 5,
+                        stamps_required: Math.min(MAX_LEVEL_STAMPS, (prev[prev.length - 1]?.stamps_required ?? 0) + 5),
                         reward_label: '',
                         color: REWARD_COLORS[prev.length % REWARD_COLORS.length],
                       }])}

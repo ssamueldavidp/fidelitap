@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { LEGAL } from '@/lib/legal'
+import { A, Bullets, LegalPage, Section } from '@/components/legal/legal-page'
 
 export const metadata = {
   title: 'Términos y condiciones — FideliTap',
@@ -8,41 +8,32 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center py-16 px-6">
-      <div className="w-full max-w-2xl">
-        <Link href="/" className="text-xl font-black tracking-tight block mb-12">
-          fideli<span className="text-[#00C896]">tap</span>
-        </Link>
+    <LegalPage title="Términos y condiciones" current="/terms">
+      <p>
+        Estos términos regulan el uso de FideliTap, operada por {LEGAL.razonSocial} (NIT {LEGAL.nit}). Al
+        registrarte como negocio, activar una tarjeta o usar la app aceptas estos términos, la{' '}
+        <A href="/privacy">política de tratamiento de datos</A> y, si eres un negocio, el{' '}
+        <A href="/encargo-datos">acuerdo de tratamiento de datos para negocios</A>.
+      </p>
 
-        <h1 className="text-3xl font-black mb-2">Términos y condiciones</h1>
-        <p className="text-slate-500 text-sm mb-10">
-          Última actualización: {LEGAL.lastUpdated}. Este documento es un borrador inicial y debe ser revisado
-          por un asesor legal antes de considerarse definitivo o vinculante.
+      <Section title="1. Objeto">
+        <p>
+          FideliTap es una plataforma que permite a negocios crear tarjetas de fidelización digitales y a sus
+          clientes activarlas, acumular sellos y reclamar premios desde la web, la app y Apple Wallet o
+          Google Wallet.
         </p>
+      </Section>
 
-        <div className="flex flex-col gap-8 text-sm text-slate-300 leading-relaxed">
-          <section>
-            <h2 className="text-lg font-bold text-white mb-2">1. Objeto</h2>
-            <p>
-              FideliTap es una plataforma que permite a negocios crear tarjetas de fidelización
-              digitales y a sus clientes activarlas, acumular sellos y reclamar premios. Estos
-              términos aplican tanto a negocios registrados como a clientes que activan una
-              tarjeta.
-            </p>
-          </section>
+      <Section title="2. Cuentas de negocio y planes">
+        <p>
+          Los negocios se registran eligiendo un plan (Gratis, Básico, Pro o Premium), cada uno con límites de
+          tarjetas, clientes y funciones. Los planes pagos son suscripciones mensuales que se cobran a través
+          de Mercado Pago y se renuevan automáticamente, según la sección 3. El negocio debe dar información
+          veraz y es responsable de lo que se haga con su cuenta.
+        </p>
+      </Section>
 
-          <section>
-            <h2 className="text-lg font-bold text-white mb-2">2. Cuentas de negocio y planes</h2>
-            <p>
-              Los negocios se registran eligiendo un plan (Gratis, Básico, Pro o Premium), cada uno
-              con límites de tarjetas y clientes activos. Los planes pagos son suscripciones
-              mensuales que se cobran a través de la pasarela de pagos integrada (Mercado Pago) y
-              se renuevan automáticamente, según se explica en la sección 3.
-            </p>
-          </section>
-
-          <section id="suscripciones">
-            <h2 className="text-lg font-bold text-white mb-2">3. Suscripción, renovación automática y cancelación</h2>
+      <Section id="suscripciones" title="3. Suscripción, renovación automática y cancelación">
             <ul className="list-disc pl-5 flex flex-col gap-2">
               <li>
                 <strong>Renovación automática.</strong> Al suscribirte a un plan pago autorizas el cobro
@@ -77,56 +68,84 @@ export default function TermsPage() {
                 notificaremos antes de que se aplique a tu siguiente cobro.
               </li>
             </ul>
-          </section>
+          </Section>
 
-          <section>
-            <h2 className="text-lg font-bold text-white mb-2">4. Uso por parte de clientes</h2>
-            <p>
-              Un cliente puede activar una tarjeta de fidelización por negocio, asociada a su
-              correo electrónico. Los sellos y premios son otorgados a discreción del negocio
-              correspondiente; FideliTap actúa únicamente como la plataforma tecnológica.
-            </p>
-          </section>
+      <Section title="4. Premios, sellos y promociones">
+        <Bullets>
+          <li>
+            Cada negocio define sus tarjetas, premios, vigencia, límite de renovaciones y condiciones, y es el
+            único responsable de entregar los premios y de cumplir las promociones que anuncia, según el
+            Estatuto del Consumidor (Ley 1480 de 2011).
+          </li>
+          <li>
+            Los sellos y premios no son dinero, no se pueden cambiar por dinero ni transferir a otra persona,
+            y solo valen en el negocio que los otorga.
+          </li>
+          <li>
+            Una tarjeta vencida no acepta sellos ni canjes. Si el negocio limita las renovaciones, la tarjeta
+            no se reinicia después del último premio permitido.
+          </li>
+          <li>FideliTap actúa solo como proveedor tecnológico y no es parte de la relación entre el negocio y su cliente.</li>
+        </Bullets>
+      </Section>
 
-          <section>
-            <h2 className="text-lg font-bold text-white mb-2">5. Uso aceptable</h2>
-            <p>
-              No está permitido usar la plataforma para fines fraudulentos, incluyendo la creación
-              de tarjetas o cuentas falsas para obtener premios indebidamente. FideliTap puede
-              suspender cuentas que incumplan esta condición.
-            </p>
-          </section>
+      <Section title="5. Uso por parte de clientes">
+        <p>
+          Un cliente puede tener una tarjeta por negocio, asociada a su correo verificado. El
+          cliente puede apagar las promociones y notificaciones de cada tienda cuando quiera.
+        </p>
+      </Section>
 
-          <section>
-            <h2 className="text-lg font-bold text-white mb-2">6. Disponibilidad del servicio</h2>
-            <p>
-              Hacemos esfuerzos razonables para mantener la plataforma disponible, pero no
-              garantizamos un funcionamiento ininterrumpido. No nos hacemos responsables por
-              pérdidas derivadas de interrupciones del servicio fuera de nuestro control razonable.
-            </p>
-          </section>
+      <Section title="6. Uso aceptable">
+        <p>No está permitido:</p>
+        <Bullets>
+          <li>Crear cuentas o tarjetas falsas, o sellar tarjetas sin una compra o visita real, para obtener premios indebidamente.</li>
+          <li>Enviar campañas engañosas, ofensivas o a personas que no las autorizaron.</li>
+          <li>Subir contenido que infrinja derechos de terceros o la ley.</li>
+          <li>Intentar acceder a datos de otros negocios o clientes, o afectar la seguridad de la plataforma.</li>
+        </Bullets>
+        <p>FideliTap puede suspender o cerrar las cuentas que incumplan estas reglas.</p>
+      </Section>
 
-          <section>
-            <h2 className="text-lg font-bold text-white mb-2">7. Tratamiento de datos</h2>
-            <p>
-              El tratamiento de datos personales se rige por nuestra{' '}
-              <Link href="/privacy" className="text-[#00C896] underline underline-offset-2">
-                política de tratamiento de datos
-              </Link>
-              .
-            </p>
-          </section>
+      <Section title="7. Propiedad intelectual">
+        <p>
+          La plataforma, la marca FideliTap y su diseño pertenecen a su titular. El negocio conserva los
+          derechos sobre su marca, logo e imágenes, y nos autoriza a usarlos solo para mostrar sus tarjetas,
+          pases, carteles y su perfil en el directorio de tiendas.
+        </p>
+      </Section>
 
-          <section>
-            <h2 className="text-lg font-bold text-white mb-2">8. Contacto</h2>
-            <p>Para preguntas sobre estos términos, escríbenos a {LEGAL.contactEmail}.</p>
-          </section>
-        </div>
+      <Section title="8. Disponibilidad y responsabilidad">
+        <p>
+          Hacemos esfuerzos razonables para mantener la plataforma disponible y segura, pero no garantizamos
+          un funcionamiento ininterrumpido. Algunas funciones dependen de terceros (Apple, Google, Mercado
+          Pago, proveedores de correo y notificaciones). En la medida que la ley lo permita, no respondemos
+          por daños indirectos ni por interrupciones fuera de nuestro control razonable.
+        </p>
+      </Section>
 
-        <div className="border border-slate-800 rounded-xl p-6 text-center mt-12">
-          <p className="text-xs text-slate-600">© 2026 FideliTap · fidelitap.co</p>
-        </div>
-      </div>
-    </div>
+      <Section title="9. Terminación">
+        <p>
+          Puedes eliminar tu cuenta cuando quieras, como se explica en{' '}
+          <A href="/eliminar-cuenta">fidelitap.co/eliminar-cuenta</A>. Si eres un negocio con plan pago,
+          primero cancelamos tu suscripción.
+        </p>
+      </Section>
+
+      <Section title="10. Cambios a estos términos">
+        <p>
+          Si cambiamos estos términos de forma importante, te avisaremos por correo o en la app antes de que
+          apliquen. Si sigues usando FideliTap después de esa fecha, entendemos que los aceptas.
+        </p>
+      </Section>
+
+      <Section title="11. Ley aplicable y contacto">
+        <p>
+          Estos términos se rigen por las leyes de la República de Colombia. Para preguntas, quejas o
+          solicitudes escríbenos a {LEGAL.contactEmail}. Como consumidor también puedes acudir a la
+          Superintendencia de Industria y Comercio.
+        </p>
+      </Section>
+    </LegalPage>
   )
 }

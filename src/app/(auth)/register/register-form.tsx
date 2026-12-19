@@ -205,7 +205,8 @@ export function RegisterForm({ initialPlan }: { initialPlan: string }) {
           Al registrarte aceptas nuestros{' '}
           <Link href="/terms" className="hover:underline">Términos</Link>
           {' '}y{' '}
-          <Link href="/privacy" className="hover:underline">Política de privacidad</Link>.
+          <Link href="/privacy" className="hover:underline">Política de tratamiento de datos</Link>, incluido el{' '}
+          <Link href="/encargo-datos" className="hover:underline">acuerdo de tratamiento de datos de tus clientes</Link>.
         </p>
       </form>
 

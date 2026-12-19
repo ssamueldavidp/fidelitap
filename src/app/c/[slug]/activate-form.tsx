@@ -125,7 +125,11 @@ export function ActivateForm({ loyaltyCardId, businessId, businessPlan, business
             <a href="/privacy" target="_blank" className="text-primary underline underline-offset-2">
               tratamiento de mis datos personales
             </a>{' '}
-            conforme a la Ley 1581 de 2012. <span className="text-red-400">*</span>
+            conforme a la Ley 1581 de 2012 y el{' '}
+            <a href="/aviso-privacidad" target="_blank" className="text-primary underline underline-offset-2">
+              aviso de privacidad
+            </a>
+            . <span className="text-red-400">*</span>
           </span>
         </label>
 

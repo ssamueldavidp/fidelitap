@@ -23,12 +23,15 @@ class AccountLegalSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            TextButton(onPressed: () => _open('/privacy'), child: const Text('Política de privacidad')),
+            TextButton(onPressed: () => _open('/privacy'), child: const Text('Tratamiento de datos')),
             Text('·', style: TextStyle(color: colors.textMuted)),
             TextButton(onPressed: () => _open('/terms'), child: const Text('Términos')),
+            Text('·', style: TextStyle(color: colors.textMuted)),
+            TextButton(onPressed: () => _open('/legal'), child: const Text('Legal')),
           ],
         ),
         const SizedBox(height: 4),

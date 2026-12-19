@@ -10,6 +10,7 @@ const PROTECTED_BUSINESS_ROUTES = [
   '/settings',
   '/poster',
   '/campaigns',
+  '/reports',
   '/onboarding',
 ]
 

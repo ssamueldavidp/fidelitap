@@ -72,6 +72,13 @@ try {
   await shot('05-customers')
   logResult('Customers page loads', page.url().includes('/customers'))
 
+  // ── Reports (30 y 90 días + export CSV para planes pagos) ──
+  await page.goto(`${BASE}/reports?days=90`, { waitUntil: 'networkidle' })
+  await shot('05b-reports')
+  logResult('Reports page loads', page.url().includes('/reports') && (await page.locator('h1:has-text("Reportes")').isVisible().catch(() => false)))
+  const csvRes = await page.request.get(`${BASE}/api/reports/csv?days=30`)
+  logResult('Reports CSV export', csvRes.ok() && (csvRes.headers()['content-type'] ?? '').includes('text/csv'), `status=${csvRes.status()}`)
+
   // ── Campaigns (Pro/Premium should show the form, not the upsell) ──
   await page.goto(`${BASE}/campaigns`, { waitUntil: 'networkidle' })
   await shot('06-campaigns')

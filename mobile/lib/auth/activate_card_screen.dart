@@ -7,6 +7,7 @@ import 'email_verification.dart';
 import '../data/mobile_api_client.dart';
 import '../core/supabase_client.dart';
 import '../core/session_role.dart';
+import '../shared/legal_consent.dart';
 
 /// A brand-new customer registers a card entirely inside the app: they
 /// scanned a business's activation QR (handled by ClaimCardScreen, which
@@ -170,10 +171,7 @@ class _ActivateCardScreenState extends State<ActivateCardScreen> {
                       onChanged: (v) => setState(() => _dataConsent = v ?? false),
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'Acepto el tratamiento de mis datos personales conforme a la Ley 1581 de 2012.',
-                        style: TextStyle(fontSize: 12),
-                      ),
+                      title: const DataConsentText(),
                     ),
                     CheckboxListTile(
                       value: _marketingConsent,

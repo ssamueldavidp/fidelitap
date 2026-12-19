@@ -29,6 +29,8 @@ class AccountLegalSection extends StatelessWidget {
           children: [
             TextButton(onPressed: () => _open('/privacy'), child: const Text('Tratamiento de datos')),
             Text('·', style: TextStyle(color: colors.textMuted)),
+            TextButton(onPressed: () => _open('/aviso-privacidad'), child: const Text('Aviso de privacidad')),
+            Text('·', style: TextStyle(color: colors.textMuted)),
             TextButton(onPressed: () => _open('/terms'), child: const Text('Términos')),
             Text('·', style: TextStyle(color: colors.textMuted)),
             TextButton(onPressed: () => _open('/legal'), child: const Text('Legal')),

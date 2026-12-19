@@ -6,6 +6,7 @@ import '../core/theme.dart';
 import '../shared/ui.dart';
 import 'campaigns_screen.dart';
 import 'poster_screen.dart';
+import 'reports_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, this.onOpenTab});
@@ -146,6 +147,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           fg: c.lilac,
                           bg: c.lilacSoft,
                           wide: true,
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportsScreen())),
+                          icon: const Icon(Ph.trendUp, size: 18),
+                          label: const Text('Ver reportes'),
+                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                         ),
                         const SizedBox(height: 28),
                         SizedBox(

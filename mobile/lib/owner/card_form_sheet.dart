@@ -9,6 +9,9 @@ import '../shared/stamp_icon_picker.dart';
 
 // Ícono del sello: catálogo compartido con la web (shared/stamp_icons.dart).
 
+/// Máximo de sellos de una tarjeta (igual que en la web y el servidor).
+const _maxStamps = 20;
+
 const _accentColors = [
   '#1d4ed8',
   '#0f766e',
@@ -61,6 +64,8 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
   DateTime? _expiresAt;
   /// Al canjear el premio: 'always' = se renueva, 'once' = un solo premio, 'limit' = hasta _maxUses.
   String _renewMode = 'always';
+  /// Aviso cuando el total de sellos se ajustó solo para alcanzar el último nivel.
+  String? _levelNotice;
   int _maxUses = 3;
   List<_RewardEntry> _rewards = [_RewardEntry(stamps: 5, label: '', color: '#00C896')];
   bool _saving = false;
@@ -103,7 +108,8 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       }
       if (_bgType == 'image') _bgTabController.index = 1;
     }
-    _hexInput.text = _color;
+    if (!RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(_color)) _color = '#00C896';
+    _hexInput.text = _color.toUpperCase();
   }
 
   @override
@@ -115,40 +121,110 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
     super.dispose();
   }
 
-  Future<void> _pickBackground() async {
-    final picker = ImagePicker();
-    final img = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
-    if (img == null) return;
+  /// Las fotos del celular pesan varios MB y el servidor acepta hasta 2 MB: se reducen al
+  /// elegirlas (JPEG, máx. 1600 px), que sobra para el fondo de la tarjeta.
+  Future<(List<int>, String)?> _pickImage({double maxSide = 1600}) async {
+    final img = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: maxSide,
+      maxHeight: maxSide,
+      imageQuality: 82,
+      requestFullMetadata: false,
+    );
+    if (img == null) return null;
     final bytes = await img.readAsBytes();
-    final mimeType = img.mimeType ?? 'image/jpeg';
-    setState(() => _uploadingBg = true);
+    // Detecta el formato por los bytes: en iOS mimeType suele venir vacío.
+    final isPng = bytes.length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+    final isWebp = bytes.length > 12 && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50;
+    return (bytes, isPng ? 'image/png' : isWebp ? 'image/webp' : 'image/jpeg');
+  }
+
+  Future<void> _pickBackground() async {
+    final picked = await _pickImage();
+    if (picked == null) return;
+    setState(() {
+      _uploadingBg = true;
+      _error = null;
+    });
     try {
-      final url = await _api.uploadBackground(bytes, mimeType);
+      final url = await _api.uploadBackground(picked.$1, picked.$2);
+      if (!mounted) return;
       setState(() {
         _bgImageUrl = url;
+        _bgType = 'image';
         _uploadingBg = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _error = 'Error al subir foto de fondo';
+        _error = e is UploadException ? e.message : 'No se pudo subir la foto de fondo. Revisa tu conexión e intenta de nuevo.';
         _uploadingBg = false;
       });
     }
   }
 
   Future<void> _pickLogo() async {
-    final picker = ImagePicker();
-    final img = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
-    if (img == null) return;
-    final bytes = await img.readAsBytes();
-    final mimeType = img.mimeType ?? 'image/jpeg';
+    final picked = await _pickImage(maxSide: 800);
+    if (picked == null) return;
+    setState(() => _error = null);
     try {
-      final url = await _api.uploadLogo(bytes, mimeType);
-      setState(() => _logoUrl = url);
+      final url = await _api.uploadLogo(picked.$1, picked.$2);
+      if (mounted) setState(() => _logoUrl = url);
     } catch (e) {
-      setState(() => _error = 'Error al subir logo');
+      if (mounted) {
+        setState(() => _error = e is UploadException ? e.message : 'No se pudo subir el logo. Revisa tu conexión e intenta de nuevo.');
+      }
     }
   }
+
+  /// Paleta + campo hex. El hex solo se aplica cuando está completo (#RRGGBB) y la paleta
+  /// actualiza el campo, para no guardar un color a medio escribir ("Color inválido").
+  List<Widget> _colorPicker() => [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: _accentColors.map((hex) {
+            final selected = _color.toUpperCase() == hex.toUpperCase();
+            return GestureDetector(
+              onTap: () => setState(() {
+                _color = hex;
+                _hexInput.text = hex;
+              }),
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: hexToColor(hex),
+                  shape: BoxShape.circle,
+                  border: selected ? Border.all(color: context.colors.textPrimary, width: 2.5) : null,
+                  boxShadow: selected ? [BoxShadow(color: context.colors.textPrimary.withValues(alpha: 0.3), blurRadius: 4)] : null,
+                ),
+                child: selected ? const Icon(Icons.check, size: 18, color: Colors.white) : null,
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _hexInput,
+          onChanged: (v) {
+            final t = v.trim();
+            final hex = t.startsWith('#') ? t : '#$t';
+            if (RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(hex)) setState(() => _color = hex.toUpperCase());
+          },
+          style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontFamily: 'monospace'),
+          decoration: InputDecoration(
+            hintText: '#1D4ED8',
+            hintStyle: TextStyle(color: context.colors.textMuted, fontFamily: 'monospace'),
+            helperText: 'Código de color de 6 dígitos, por ejemplo #1D4ED8',
+            prefixIcon: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Container(width: 18, height: 18, decoration: BoxDecoration(color: hexToColor(_color), shape: BoxShape.circle)),
+            ),
+            isDense: true,
+          ),
+        ),
+      ];
 
   List<Map<String, dynamic>> get _rewardsJson =>
       _rewards.map((r) => {'stamps_required': r.stamps, 'reward_label': r.label, 'color': r.color}).toList();
@@ -164,13 +240,18 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       setState(() => _error = 'Ingresa el premio base');
       return;
     }
+    final levelIssue = _levelIssue;
+    if (levelIssue != null) {
+      setState(() {
+        _error = levelIssue;
+        _tab = 1;
+      });
+      return;
+    }
     if (_multiRewards) {
-      for (final r in _rewards) {
-        if (r.label.isEmpty) {
-          setState(() => _error = 'Todos los niveles necesitan descripción');
-          return;
-        }
-      }
+      // Se guardan ordenados de menor a mayor y con el total ajustado al último nivel.
+      _rewards.sort((a, b) => a.stamps.compareTo(b.stamps));
+      _syncLevels();
     }
 
     setState(() {
@@ -347,14 +428,17 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
           _label('Sellos para completar'),
           Row(
             children: [
-              _iconBtn(Ph.minus, () => setState(() => _stamps = (_stamps - 1).clamp(2, 50))),
+              _iconBtn(Ph.minus, () => setState(() {
+                _stamps = (_stamps - 1).clamp(2, _maxStamps);
+                _syncLevels();
+              })),
               const SizedBox(width: 16),
               Text(
                 '$_stamps',
                 style: TextStyle(color: context.colors.textPrimary, fontSize: 22, fontWeight: FontWeight.w700),
               ),
               const SizedBox(width: 16),
-              _iconBtn(Ph.plus, () => setState(() => _stamps = (_stamps + 1).clamp(2, 50))),
+              _iconBtn(Ph.plus, () => setState(() => _stamps = (_stamps + 1).clamp(2, _maxStamps))),
             ],
           ),
           const SizedBox(height: 16),
@@ -423,34 +507,51 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
             'Multi-nivel de premios',
             'Recompensas en distintos puntos del camino',
             _multiRewards,
-            (v) => setState(() => _multiRewards = v),
+            (v) => setState(() {
+              _multiRewards = v;
+              _syncLevels();
+            }),
           ),
           if (_multiRewards) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Cada nivel es la cantidad de sellos para ganar ese premio. La tarjeta termina en el último ($_stamps sellos).',
+              style: TextStyle(color: context.colors.textMuted, fontSize: 12),
+            ),
             const SizedBox(height: 12),
             ..._rewards.asMap().entries.map(
               (e) => _RewardTile(
                 entry: e.value,
                 index: e.key,
-                onChanged: () => setState(() {}),
+                onChanged: () => setState(_syncLevels),
                 onRemove: _rewards.length > 1 ? () => setState(() => _rewards.removeAt(e.key)) : null,
               ),
             ),
             TextButton.icon(
-              onPressed: _rewards.length < 5
-                  ? () => setState(
-                      () => _rewards.add(
+              onPressed: _rewards.length < 5 && _rewards.last.stamps < _maxStamps
+                  ? () => setState(() {
+                      _rewards.add(
                         _RewardEntry(
-                          stamps: (_rewards.last.stamps + 5).clamp(1, 200),
+                          stamps: (_rewards.last.stamps + 5).clamp(1, _maxStamps),
                           label: '',
                           color: _accentColors[_rewards.length % _accentColors.length],
                         ),
-                      ),
-                    )
+                      );
+                      _syncLevels();
+                    })
                   : null,
               icon: const Icon(Ph.plus, size: 18),
               label: const Text('Agregar nivel'),
               style: TextButton.styleFrom(foregroundColor: const Color(0xFF087A47)),
             ),
+            if (_levelNotice != null)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: context.colors.brandSoft, borderRadius: BorderRadius.circular(14)),
+                child: Text(_levelNotice!,
+                    style: TextStyle(color: context.colors.brand, fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
           ],
           const SizedBox(height: 8),
         ];
@@ -526,41 +627,8 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
         ];
       case 3:
         return [
-          _label('Color del acento'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _accentColors.map((hex) {
-              final selected = _color == hex;
-              final parsed = int.tryParse('FF${hex.replaceAll('#', '')}', radix: 16) ?? 0xFF00C896;
-              return GestureDetector(
-                onTap: () => setState(() => _color = hex),
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Color(parsed),
-                    shape: BoxShape.circle,
-                    border: selected ? Border.all(color: context.colors.textPrimary, width: 2.5) : null,
-                    boxShadow: selected ? [BoxShadow(color: context.colors.textPrimary.withValues(alpha: 0.3), blurRadius: 4)] : null,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _hexInput,
-            onChanged: (v) {
-              if (RegExp(r'^#[0-9A-Fa-f]{0,6}$').hasMatch(v)) setState(() => _color = v);
-            },
-            style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontFamily: 'monospace'),
-            decoration: InputDecoration(
-              hintText: '#1d4ed8',
-              hintStyle: TextStyle(color: context.colors.textMuted, fontFamily: 'monospace'),
-              isDense: true,
-            ),
-          ),
+          _label('Color de la tarjeta'),
+          ..._colorPicker(),
           const SizedBox(height: 16),
 
           _label('Ícono del sello'),
@@ -599,13 +667,17 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       case 4:
       default:
         return [
-          _label('Foto de fondo (opcional)'),
+          _label('Fondo de la tarjeta'),
           Row(
             children: [
               _seg('Color', _bgType == 'solid', () => setState(() => _bgType = 'solid')),
               _seg('Foto', _bgType == 'image', () => setState(() => _bgType = 'image')),
             ],
           ),
+          if (_bgType == 'solid') ...[
+            const SizedBox(height: 12),
+            ..._colorPicker(),
+          ],
           if (_bgType == 'image') ...[
             const SizedBox(height: 8),
             GestureDetector(
@@ -630,13 +702,26 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
                       ),
                     const SizedBox(width: 8),
                     Text(
-                      _bgImageUrl != null ? 'Foto subida ✓ — toca para cambiar' : 'Subir foto de fondo',
+                      _uploadingBg
+                          ? 'Subiendo foto…'
+                          : _bgImageUrl != null
+                              ? 'Foto subida ✓ — toca para cambiar'
+                              : 'Subir foto de fondo',
                       style: TextStyle(color: _bgImageUrl != null ? const Color(0xFF087A47) : context.colors.textMuted, fontSize: 13),
                     ),
                   ],
                 ),
               ),
             ),
+            if (_bgImageUrl != null && !_uploadingBg)
+              TextButton.icon(
+                onPressed: () => setState(() {
+                  _bgImageUrl = null;
+                  _bgType = 'solid';
+                }),
+                icon: const Icon(Ph.trash, size: 16),
+                label: const Text('Quitar foto y usar color'),
+              ),
           ],
           const SizedBox(height: 16),
         ];
@@ -729,6 +814,36 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       child: SizedBox(width: 44, height: 44, child: Icon(icon, color: context.colors.brand, size: 22)),
     ),
   );
+
+  /// Multinivel: el total de sellos debe alcanzar el último nivel. Si no, se sube solo y se avisa.
+  void _syncLevels() {
+    if (!_multiRewards || _rewards.isEmpty) {
+      _levelNotice = null;
+      return;
+    }
+    final last = _rewards.map((r) => r.stamps).reduce((a, b) => a > b ? a : b);
+    if (last > _stamps && last <= _maxStamps) {
+      _stamps = last;
+      _levelNotice = 'Subimos los sellos de la tarjeta a $last para que el cliente alcance tu último nivel de premio.';
+    }
+  }
+
+  /// Problema de los niveles que impide guardar, con un mensaje claro; null si están bien.
+  String? get _levelIssue {
+    if (!_multiRewards) return null;
+    for (var i = 0; i < _rewards.length; i++) {
+      final r = _rewards[i];
+      if (r.label.trim().isEmpty) return 'Escribe el premio del nivel ${i + 1}.';
+      if (r.stamps < 1) return 'El nivel ${i + 1} necesita al menos 1 sello.';
+      if (r.stamps > _maxStamps) return 'El nivel ${i + 1} pide ${r.stamps} sellos; el máximo de una tarjeta es $_maxStamps.';
+      for (var j = 0; j < i; j++) {
+        if (_rewards[j].stamps == r.stamps) {
+          return 'Los niveles ${j + 1} y ${i + 1} piden ${r.stamps} sellos. Cada nivel debe pedir una cantidad distinta.';
+        }
+      }
+    }
+    return null;
+  }
 
   /// Qué pasa cuando el cliente canjea el premio: se renueva siempre, una sola vez o con límite.
   Widget _renewSection() {
@@ -956,7 +1071,7 @@ class _RewardTileState extends State<_RewardTile> {
             children: [
               InkWell(
                 onTap: () => setState(() {
-                  widget.entry.stamps = (widget.entry.stamps - 1).clamp(1, 200);
+                  widget.entry.stamps = (widget.entry.stamps - 1).clamp(1, _maxStamps);
                   widget.onChanged();
                 }),
                 child: Icon(Ph.minusCircle, color: context.colors.textMuted, size: 18),
@@ -964,7 +1079,7 @@ class _RewardTileState extends State<_RewardTile> {
               const SizedBox(width: 4),
               InkWell(
                 onTap: () => setState(() {
-                  widget.entry.stamps = (widget.entry.stamps + 1).clamp(1, 200);
+                  widget.entry.stamps = (widget.entry.stamps + 1).clamp(1, _maxStamps);
                   widget.onChanged();
                 }),
                 child: Icon(Ph.plusCircle, color: context.colors.textMuted, size: 18),

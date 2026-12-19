@@ -489,6 +489,29 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
                   ],
                 ]),
               ),
+              // Acceso rápido al QR, sin entrar al detalle.
+              if (!expired && !closed && (card['unique_code'] as String? ?? '').isNotEmpty)
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: Material(
+                    color: Colors.white,
+                    shape: const StadiumBorder(),
+                    elevation: 2,
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () => _showQuickQr(card),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Ph.qrCode, size: 18, color: color),
+                          const SizedBox(width: 6),
+                          Text('Mi QR', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 13)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
             ]),
           ),
           ),
@@ -509,6 +532,60 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
           ),
       ]),
     );
+  }
+
+  /// QR en pantalla completa, fondo blanco y grande para que el escáner lo lea fácil.
+  void _showQuickQr(Map<String, dynamic> card) {
+    final code = card['unique_code'] as String? ?? '';
+    if (code.isEmpty) return;
+    final lc = card['loyalty_cards'] as Map<String, dynamic>? ?? {};
+    final store = (lc['businesses'] as Map<String, dynamic>? ?? {})['name'] as String? ?? '';
+    HapticFeedback.selectionClick();
+    Navigator.of(context).push(PageRouteBuilder(
+      opaque: true,
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (ctx, _, _) => Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: GestureDetector(
+            onTap: () => Navigator.of(ctx).pop(),
+            child: Column(children: [
+              Align(
+                alignment: Alignment.topRight,
+                child: IconButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  icon: const Icon(Icons.close, color: Color(0xFF111111)),
+                ),
+              ),
+              const Spacer(),
+              Text(store,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFF111111), fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Muestra este código para recibir tu sello',
+                  style: TextStyle(color: Color(0xFF555555), fontSize: 14)),
+              const SizedBox(height: 24),
+              LayoutBuilder(builder: (_, box) {
+                final side = (box.maxWidth - 64).clamp(180.0, 340.0);
+                return QrImageView(
+                  data: code,
+                  size: side,
+                  backgroundColor: Colors.white,
+                  eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF000000)),
+                  dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF000000)),
+                );
+              }),
+              const SizedBox(height: 16),
+              Text(code.length > 12 ? '${code.substring(0, 6)}…${code.substring(code.length - 6)}' : code,
+                  style: const TextStyle(color: Color(0xFF888888), fontSize: 12, letterSpacing: 1)),
+              const Spacer(flex: 2),
+              const Text('Toca para cerrar', style: TextStyle(color: Color(0xFFAAAAAA), fontSize: 12)),
+              const SizedBox(height: 16),
+            ]),
+          ),
+        ),
+      ),
+    ));
   }
 
   /// QR que el negocio escanea para dar el sello (el mismo que va en el pase de Wallet).

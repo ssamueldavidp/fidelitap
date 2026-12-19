@@ -7,6 +7,7 @@ import '../shared/auth_ui.dart';
 
 import '../data/mobile_api_client.dart';
 import '../core/session_role.dart';
+import '../shared/legal_consent.dart';
 
 /// Registers a customer with no card yet — same profile fields as
 /// ActivateCardScreen, minus the card preview and the slug. Lands them back
@@ -99,10 +100,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
             onChanged: (v) => setState(() => _dataConsent = v ?? false),
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Acepto el tratamiento de mis datos personales conforme a la Ley 1581 de 2012.',
-              style: TextStyle(fontSize: 12),
-            ),
+            title: const DataConsentText(),
           ),
           CheckboxListTile(
             value: _marketingConsent,

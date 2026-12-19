@@ -2,6 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { isProPlan } from '@/lib/plan-features'
+import { expiredMessage } from '@/lib/scanner/add-stamp'
 
 // "Tiendas cercanas" — the Pro+ perk. One query shared by the mobile API
 // (/api/mobile/directory/businesses) and the public web page (/tiendas) so both
@@ -96,10 +97,10 @@ export async function queryDirectory(
     .map((biz): DirectoryStore | null => {
       // Un negocio puede tener varias tarjetas (Básico 3, Pro 10, Premium sin límite): se
       // listan todas las que el cliente puede activar hoy — activas, sin borrar y sin vencer.
-      const now = Date.now()
+      // expires_at es el último día válido (hora Colombia): misma regla que el escáner y la activación.
       const cards: DirectoryCard[] = (biz.loyalty_cards ?? [])
         .filter((c) => c.is_active && !c.deleted_at)
-        .filter((c) => !c.expires_at || new Date(c.expires_at).getTime() > now)
+        .filter((c) => !expiredMessage(c.expires_at))
         .sort((a, b) => a.created_at.localeCompare(b.created_at))
         .map((c) => ({
           id: c.id,

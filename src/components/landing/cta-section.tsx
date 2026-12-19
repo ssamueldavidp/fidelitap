@@ -29,6 +29,8 @@ export function CtaSection() {
             <Link href="/register">Registro</Link>
             <Link href="/privacy">Privacidad</Link>
             <Link href="/terms">Términos</Link>
+            <Link href="/cookies">Cookies</Link>
+            <Link href="/legal">Legal</Link>
           </nav>
           <p className="lp-foot-copy">© 2026 FideliTap. Hecho en Colombia.</p>
         </div>

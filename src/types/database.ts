@@ -727,6 +727,10 @@ export type Database = {
       }
       claim_reward: { Args: { p_card_id: string }; Returns: Json }
       get_business_metrics: { Args: { p_business_id: string }; Returns: Json }
+      get_business_report: {
+        Args: { p_business_id: string; p_days: number }
+        Returns: Json
+      }
       get_customers_list: {
         Args: { p_business_id: string; p_card_id?: string; p_q?: string }
         Returns: {

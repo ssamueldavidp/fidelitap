@@ -4,6 +4,8 @@
 import type { ComponentType, CSSProperties } from 'react'
 import type { IconProps as PhIconProps, IconWeight } from '@phosphor-icons/react'
 import {
+  ChartBar,
+  Clock as PhClock,
   ArrowLeft as PhArrowLeft,
   ArrowsClockwise,
   Bell as PhBell,
@@ -121,3 +123,5 @@ export const Megaphone = make(PhMegaphone, 'Megaphone')
 export const Settings = make(SlidersHorizontal, 'Settings')
 export const TrendingUp = make(TrendUp, 'TrendingUp')
 export const Users = make(PhUsers, 'Users')
+export const BarChart3 = make(ChartBar, 'BarChart3')
+export const Clock = make(PhClock, 'Clock')

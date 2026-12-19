@@ -289,7 +289,10 @@ export default async function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className={`${card} ${rise} p-7`} style={{ animationDelay: '400ms' }}>
           <div>
-            <h2 className="font-display text-[22px] font-bold tracking-tight">Sellos esta semana</h2>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-[22px] font-bold tracking-tight">Sellos esta semana</h2>
+              <Link href="/reports" className="text-sm font-bold text-primary">Ver reportes</Link>
+            </div>
             <p className="mt-1 text-sm text-muted-foreground">
               {overview.weekTotal} {overview.weekTotal === 1 ? 'sello' : 'sellos'} en los últimos 7 días
             </p>

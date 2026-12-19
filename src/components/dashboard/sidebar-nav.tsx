@@ -10,6 +10,7 @@ import {
   Image,
   Megaphone,
   Settings,
+  BarChart3,
 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/cards', label: 'Mis tarjetas', icon: CreditCard },
   { href: '/customers', label: 'Clientes', icon: Users },
+  { href: '/reports', label: 'Reportes', icon: BarChart3 },
   { href: '/scanner', label: 'Escanear', icon: ScanLine },
   { href: '/poster', label: 'Plantilla', icon: Image },
   { href: '/campaigns', label: 'Campañas', icon: Megaphone },

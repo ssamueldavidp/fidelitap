@@ -7,22 +7,81 @@ import type { PlanSlug } from '@/lib/plan-limits'
 // Se calcula en la base con get_business_report (service role) después de comprobar que el
 // usuario autenticado es el dueño del negocio.
 
-export const REPORT_PERIODS = [7, 30, 90] as const
+export const REPORT_PERIODS = [7, 30, 90, 365] as const
 export type ReportPeriod = (typeof REPORT_PERIODS)[number]
 
-/** Periodos y exportación según el plan: el gratis ve 7 y 30 días; los pagos, todo. */
-export function reportAccess(plan: string) {
-  const paid = (['basic', 'pro', 'premium'] as PlanSlug[]).includes(plan as PlanSlug)
+/** Partes del reporte que se habilitan por plan. */
+export type ReportSection = 'summary' | 'daily' | 'weekday' | 'hours' | 'segments' | 'insights' | 'progress' | 'cards'
+
+const PLAN_ORDER: PlanSlug[] = ['free', 'basic', 'pro', 'premium']
+export const PLAN_LABEL: Record<PlanSlug, string> = { free: 'Gratis', basic: 'Básico', pro: 'Pro', premium: 'Premium' }
+
+// Qué ve cada plan. Cada plan incluye todo lo del anterior.
+const SECTION_MIN_PLAN: Record<ReportSection, PlanSlug> = {
+  summary: 'free',
+  daily: 'free',
+  weekday: 'basic',
+  hours: 'basic',
+  segments: 'basic',
+  insights: 'pro',
+  progress: 'pro',
+  cards: 'pro',
+}
+const PERIOD_MIN_PLAN: Record<ReportPeriod, PlanSlug> = { 7: 'free', 30: 'basic', 90: 'pro', 365: 'premium' }
+const EXPORT_MIN_PLAN: PlanSlug = 'pro'
+
+function normPlan(plan: string): PlanSlug {
+  const p = (plan ?? '').toLowerCase().trim() as PlanSlug
+  return PLAN_ORDER.includes(p) ? p : 'free'
+}
+const atLeast = (plan: PlanSlug, min: PlanSlug) => PLAN_ORDER.indexOf(plan) >= PLAN_ORDER.indexOf(min)
+
+/** Lo que el plan permite ver en los reportes, y desde qué plan se desbloquea cada cosa. */
+export function reportAccess(rawPlan: string) {
+  const plan = normPlan(rawPlan)
   return {
-    periods: (paid ? REPORT_PERIODS : [7, 30]) as readonly ReportPeriod[],
-    canExport: paid,
+    plan,
+    planLabel: PLAN_LABEL[plan],
+    periods: REPORT_PERIODS.filter((d) => atLeast(plan, PERIOD_MIN_PLAN[d])) as ReportPeriod[],
+    sections: (Object.keys(SECTION_MIN_PLAN) as ReportSection[]).filter((k) => atLeast(plan, SECTION_MIN_PLAN[k])),
+    canExport: atLeast(plan, EXPORT_MIN_PLAN),
+    /** Plan mínimo de cada periodo / sección / exportar, para mostrar el candado con su nombre. */
+    unlocks: {
+      periods: Object.fromEntries(REPORT_PERIODS.map((d) => [d, PERIOD_MIN_PLAN[d]])) as Record<ReportPeriod, PlanSlug>,
+      sections: SECTION_MIN_PLAN,
+      export: EXPORT_MIN_PLAN,
+    },
   }
 }
+export type ReportAccess = ReturnType<typeof reportAccess>
 
+/** Qué incluyen los reportes en cada plan (para la tabla "Reportes por plan"). */
+export const PLAN_REPORT_FEATURES: { plan: PlanSlug; label: string; items: string[] }[] = [
+  { plan: 'free', label: 'Gratis', items: ['Últimos 7 días', 'Sellos, clientes nuevos, premios y retorno', 'Sellos por día'] },
+  { plan: 'basic', label: 'Básico', items: ['Hasta 30 días', 'Días y horas con más visitas', 'Clientes activos, en riesgo e inactivos'] },
+  { plan: 'pro', label: 'Pro', items: ['Hasta 90 días', 'Recomendaciones automáticas', 'Progreso hacia el premio y tarjetas más usadas', 'Exportar CSV'] },
+  { plan: 'premium', label: 'Premium', items: ['Último año completo (por mes)', 'Todo lo de Pro'] },
+]
+
+/** Periodo pedido si el plan lo permite; si no, el más largo que tenga (máx. 30 por defecto). */
 export function parsePeriod(raw: string | string[] | undefined, plan: string): ReportPeriod {
   const n = Number(Array.isArray(raw) ? raw[0] : raw)
   const { periods } = reportAccess(plan)
-  return (periods as readonly number[]).includes(n) ? (n as ReportPeriod) : 30
+  if ((periods as number[]).includes(n)) return n as ReportPeriod
+  return periods.includes(30) ? 30 : periods[periods.length - 1]
+}
+
+/** Quita del reporte lo que el plan no incluye: el servidor nunca manda datos bloqueados. */
+export function redactReport(r: BusinessReport, access: ReportAccess): BusinessReport {
+  const has = (k: ReportSection) => access.sections.includes(k)
+  return {
+    ...r,
+    by_weekday: has('weekday') ? r.by_weekday : [],
+    by_hour: has('hours') ? r.by_hour : [],
+    segments: has('segments') ? r.segments : { active: 0, at_risk: 0, inactive: 0 },
+    by_card: has('cards') ? r.by_card : [],
+    progress: has('progress') ? r.progress : { p0_25: 0, p25_50: 0, p50_75: 0, p75_100: 0, ready: 0, closed: 0 },
+  }
 }
 
 type Counts = {

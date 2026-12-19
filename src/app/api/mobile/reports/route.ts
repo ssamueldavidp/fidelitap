@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
-import { getBusinessReport, parsePeriod, reportAccess } from '@/lib/dashboard/report'
+import { getBusinessReport, parsePeriod, PLAN_LABEL, PLAN_REPORT_FEATURES, redactReport, reportAccess } from '@/lib/dashboard/report'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,8 +24,22 @@ export async function GET(req: NextRequest) {
   const report = await getBusinessReport(business.id, days)
   if (!report) return NextResponse.json({ error: 'No se pudo generar el reporte' }, { status: 500 })
 
+  // Lo que el plan no incluye no se manda; la app muestra el candado con el plan que lo abre.
   return NextResponse.json(
-    { report, periods: access.periods, can_export: access.canExport },
+    {
+      report: redactReport(report, access),
+      plan: access.plan,
+      plan_label: access.planLabel,
+      periods: access.periods,
+      sections: access.sections,
+      can_export: access.canExport,
+      unlocks: {
+        periods: Object.fromEntries(Object.entries(access.unlocks.periods).map(([d, p]) => [d, PLAN_LABEL[p]])),
+        sections: Object.fromEntries(Object.entries(access.unlocks.sections).map(([k, p]) => [k, PLAN_LABEL[p]])),
+        export: PLAN_LABEL[access.unlocks.export],
+      },
+      plan_table: PLAN_REPORT_FEATURES,
+    },
     { headers: { 'Cache-Control': 'private, no-store' } }
   )
 }

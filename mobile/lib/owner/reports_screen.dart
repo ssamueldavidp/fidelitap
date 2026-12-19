@@ -20,7 +20,13 @@ const _dowLong = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'vierne
 
 class _ReportsScreenState extends State<ReportsScreen> {
   int _days = 30;
-  List<int> _periods = const [7, 30];
+  /// null hasta que el servidor diga qué incluye el plan: mientras tanto no se muestran candados.
+  List<int>? _periods;
+  List<String> _sections = const [];
+  Map<String, dynamic> _unlocks = const {};
+  List<Map<String, dynamic>> _planTable = const [];
+  String _planLabel = '';
+  String _plan = '';
   Map<String, dynamic>? _report;
   bool _loading = true;
   String? _error;
@@ -42,7 +48,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
       if (res is Map<String, dynamic> && res['report'] is Map<String, dynamic>) {
         setState(() {
           _report = res['report'] as Map<String, dynamic>;
-          _periods = ((res['periods'] as List?) ?? const [7, 30]).map((e) => (e as num).toInt()).toList();
+          _periods = ((res['periods'] as List?) ?? const [7]).map((e) => (e as num).toInt()).toList();
+          _sections = ((res['sections'] as List?) ?? const []).cast<String>();
+          _unlocks = (res['unlocks'] as Map<String, dynamic>?) ?? const {};
+          _planTable = ((res['plan_table'] as List?) ?? const []).cast<Map<String, dynamic>>();
+          _planLabel = res['plan_label'] as String? ?? '';
+          _plan = res['plan'] as String? ?? '';
           _days = (_report!['days'] as num?)?.toInt() ?? _days;
           _loading = false;
         });
@@ -61,11 +72,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
+  bool _has(String section) => _sections.contains(section);
+  String _unlockPlan(String kind, String key) => ((_unlocks[kind] as Map?)?[key] as String?) ?? 'superior';
+  static String _periodLabel(int d) => d == 365 ? '1 año' : '$d días';
+
   void _setDays(int d) {
     if (d == _days) return;
-    if (!_periods.contains(d)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Los reportes de 90 días están disponibles desde el plan Básico. Puedes cambiar de plan en fidelitap.co.'),
+    if (_periods != null && !_periods!.contains(d)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${_periodLabel(d)} está disponible desde el plan ${_unlockPlan('periods', '$d')}. '
+            'Tu plan actual es $_planLabel; puedes cambiarlo en fidelitap.co.'),
       ));
       return;
     }
@@ -98,6 +114,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
             _periodPicker(c),
+            if (_planLabel.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('Plan $_planLabel', textAlign: TextAlign.center, style: TextStyle(color: c.textMuted, fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
             const SizedBox(height: 16),
             if (_loading && _report == null)
               const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator()))
@@ -116,9 +137,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.border)),
       child: Row(
-        children: [7, 30, 90].map((d) {
+        children: [7, 30, 90, 365].map((d) {
           final active = d == _days;
-          final locked = !_periods.contains(d);
+          final locked = _periods != null && !_periods!.contains(d);
           return Expanded(
             child: GestureDetector(
               onTap: () => _setDays(d),
@@ -128,7 +149,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 decoration: BoxDecoration(color: active ? c.brand : Colors.transparent, borderRadius: BorderRadius.circular(999)),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   if (locked) ...[Icon(Ph.lock, size: 13, color: c.textMuted), const SizedBox(width: 4)],
-                  Text('$d días',
+                  Text(_periodLabel(d),
                       style: TextStyle(
                         color: active ? c.onBrand : (locked ? c.textMuted : c.textPrimary),
                         fontWeight: FontWeight.w800,
@@ -142,6 +163,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ),
     );
   }
+
+  Widget _locked(AppColors c, String title, String section) => AppCard(
+        padding: const EdgeInsets.all(16),
+        child: Row(children: [
+          Icon(Ph.lock, color: c.textMuted, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 2),
+              Text('Disponible desde el plan ${_unlockPlan('sections', section)}.', style: TextStyle(color: c.textMuted, fontSize: 13)),
+            ]),
+          ),
+        ]),
+      );
 
   Widget _message(AppColors c, String text, {bool retry = false}) => Padding(
         padding: const EdgeInsets.only(top: 60),
@@ -184,7 +220,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final topDow = top(weekday);
     final topHour = top(hours);
     final near = cards.fold<int>(0, (a, x) => a + _n(x, 'near_reward'));
-    final tips = <String>[
+    final tips = !_has('insights') ? const <String>[] : <String>[
       if (topDow != null) 'Tus clientes vienen más los ${_dowLong[_n(topDow, 'dow')]}.',
       if (topHour != null) 'La hora con más visitas es a las ${_n(topHour, 'hour')}:00.',
       if (near > 0) '$near ${near == 1 ? 'cliente está' : 'clientes están'} a 1 o 2 sellos de su premio.',
@@ -194,7 +230,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     // En 90 días se agrupa por semana para que las barras se lean.
     final series = <(String, int)>[];
-    if (_days == 90) {
+    const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    if (_days == 365) {
+      final byMonth = <String, int>{};
+      for (final d in daily) {
+        final k = (d['date'] as String).substring(0, 7);
+        byMonth[k] = (byMonth[k] ?? 0) + _n(d, 'stamps');
+      }
+      byMonth.forEach((k, v) => series.add(('${months[int.parse(k.substring(5)) - 1]} ${k.substring(2, 4)}', v)));
+    } else if (_days == 90) {
       for (var i = 0; i < daily.length; i += 7) {
         final chunk = daily.sublist(i, (i + 7).clamp(0, daily.length));
         series.add(((chunk.first['date'] as String).substring(5), chunk.fold<int>(0, (a, d) => a + _n(d, 'stamps'))));
@@ -223,8 +267,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ],
       ),
       const SizedBox(height: 6),
-      Text('Comparado con los $_days días anteriores. Tasa de retorno: clientes que volvieron 2 días o más.',
+      Text('${_days == 365 ? 'Comparado con el año anterior' : 'Comparado con los $_days días anteriores'}. Tasa de retorno: clientes que volvieron 2 días o más.',
           style: TextStyle(color: c.textMuted, fontSize: 12)),
+      if (!_has('insights')) ...[
+        const SizedBox(height: 20),
+        _locked(c, 'Lo que dicen tus datos', 'insights'),
+      ],
       if (tips.isNotEmpty) ...[
         const SizedBox(height: 20),
         AppCard(
@@ -245,26 +293,25 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ],
       const SizedBox(height: 20),
       _ChartCard(
-        title: _days == 90 ? 'Sellos por semana' : 'Sellos por día',
+        title: _days == 365 ? 'Sellos por mes' : _days == 90 ? 'Sellos por semana' : 'Sellos por día',
         subtitle: '${_n(s, 'stamps')} sellos · ${_n(s, 'active_customers')} clientes',
         bars: series,
       ),
       const SizedBox(height: 16),
-      _ChartCard(
+      if (!_has('weekday')) _locked(c, 'Días y horas con más visitas', 'weekday') else _ChartCard(
         title: 'Días con más visitas',
         bars: weekday.map((d) => (_dowShort[_n(d, 'dow')], _n(d, 'stamps'))).toList(),
         highlight: topDow != null ? _dowShort[_n(topDow, 'dow')] : null,
         height: 110,
       ),
-      const SizedBox(height: 16),
-      _ChartCard(
+      if (_has('hours')) ...[const SizedBox(height: 16), _ChartCard(
         title: 'Horas con más visitas',
         bars: hours.where((h) => _n(h, 'hour') >= 6).map((h) => ('${_n(h, 'hour')}', _n(h, 'stamps'))).toList(),
         highlight: topHour != null ? '${_n(topHour, 'hour')}' : null,
         height: 110,
-      ),
+      )],
       const SizedBox(height: 16),
-      AppCard(
+      if (!_has('segments')) _locked(c, 'Tus clientes', 'segments') else AppCard(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Tus clientes', style: displayStyle(size: 17, color: c.textPrimary)),
@@ -279,7 +326,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ]),
       ),
       const SizedBox(height: 16),
-      AppCard(
+      if (!_has('progress')) _locked(c, 'Progreso hacia el premio y tarjetas más usadas', 'progress') else AppCard(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Progreso hacia el premio', style: displayStyle(size: 17, color: c.textPrimary)),
@@ -314,6 +361,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           }),
         ]),
       ),
+      if (_has('cards')) ...[
       const SizedBox(height: 16),
       Text('Tarjetas más usadas', style: displayStyle(size: 17, color: c.textPrimary)),
       const SizedBox(height: 8),
@@ -347,6 +395,39 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ]),
             ),
           )),
+      ],
+      if (_planTable.isNotEmpty) ...[
+        const SizedBox(height: 20),
+        Text('Reportes por plan', style: displayStyle(size: 17, color: c.textPrimary)),
+        const SizedBox(height: 8),
+        ..._planTable.map((f) {
+          final current = f['plan'] == _plan;
+          return Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: current ? c.brandSoft : c.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: current ? c.brand : c.border),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text(f['label'] as String? ?? '', style: TextStyle(color: c.textPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
+                if (current) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: c.brand, borderRadius: BorderRadius.circular(99)),
+                    child: Text('Tu plan', style: TextStyle(color: c.onBrand, fontSize: 11, fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 4),
+              ...((f['items'] as List?) ?? const []).map((i) => Text('•  $i', style: TextStyle(color: c.textMuted, fontSize: 13))),
+            ]),
+          );
+        }),
+      ],
       const SizedBox(height: 8),
       Text('Solo se muestran totales de tu negocio, sin datos personales de tus clientes. Hora de Colombia.',
           style: TextStyle(color: c.textMuted, fontSize: 11)),

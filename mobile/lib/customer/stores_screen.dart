@@ -167,22 +167,41 @@ class _StoresScreenState extends State<StoresScreen> {
   }
 
   Future<void> _openStore(StoreListingModel store) async {
-    if (store.joined) {
+    if (store.cards.length == 1) return _openCard(store, store.primaryCard);
+    // Varias tarjetas: el cliente elige cuál activar.
+    final card = await showModalBottomSheet<StoreCardModel>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.colors.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      builder: (sheetContext) => _StoreCardsSheet(store: store),
+    );
+    if (card != null && mounted) await _openCard(store, card);
+  }
+
+  Future<void> _openCard(StoreListingModel store, StoreCardModel card) async {
+    if (card.joined) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Ya tienes la tarjeta de ${store.name}. La encuentras en Mis tarjetas.'),
+        content: Text(store.cards.length == 1
+            ? 'Ya tienes la tarjeta de ${store.name}. La encuentras en Mis tarjetas.'
+            : 'Ya tienes "${card.name}". La encuentras en Mis tarjetas.'),
       ));
       return;
     }
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ActivateCardScreen(slug: store.primaryCardSlug)),
+      MaterialPageRoute(builder: (_) => ActivateCardScreen(slug: card.slug)),
     );
+    // Al volver, refresca para marcar la tarjeta recién activada.
+    if (mounted) await _load();
   }
 
   List<StoreListingModel> get _filtered {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return _stores;
     return _stores
-        .where((s) => s.name.toLowerCase().contains(q) || s.benefitDescription.toLowerCase().contains(q))
+        .where((s) =>
+            s.name.toLowerCase().contains(q) ||
+            s.cards.any((c) => c.name.toLowerCase().contains(q) || c.benefitDescription.toLowerCase().contains(q)))
         .toList();
   }
 
@@ -388,6 +407,7 @@ class _StoreTile extends StatelessWidget {
     final isUrgent = daysLeft != null && daysLeft <= 7;
     final icon = store.designConfig['stamp_icon'] as String? ?? 'ph:shopping-bag';
     final total = store.stampsRequired.clamp(1, 8);
+    final multi = store.cards.length > 1;
 
     return AppCard(
       padding: EdgeInsets.zero,
@@ -467,7 +487,11 @@ class _StoreTile extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(store.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: displayStyle(size: 19, color: colors.textPrimary)),
                     const SizedBox(height: 3),
-                    Text(store.benefitDescription, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textMuted, fontSize: 13)),
+                    Text(
+                        multi ? '${store.cards.length} tarjetas · ${store.benefitDescription}' : store.benefitDescription,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: colors.textMuted, fontSize: 13)),
                     if (isUrgent) ...[
                       const SizedBox(height: 4),
                       Text('Vence en $daysLeft ${daysLeft == 1 ? 'día' : 'días'}',
@@ -490,19 +514,110 @@ class _StoreTile extends StatelessWidget {
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Icon(Ph.checkCircle, size: 16, color: colors.brand),
                           const SizedBox(width: 5),
-                          Text('Activada', style: TextStyle(color: colors.brand, fontSize: 13, fontWeight: FontWeight.w800)),
+                          Text(multi ? 'Todas activadas' : 'Activada', style: TextStyle(color: colors.brand, fontSize: 13, fontWeight: FontWeight.w800)),
                         ]),
                       )
                     : Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         decoration: BoxDecoration(color: colors.brand, borderRadius: BorderRadius.circular(999)),
-                        child: Text('Unirme', style: TextStyle(color: colors.onBrand, fontSize: 13, fontWeight: FontWeight.w800)),
+                        child: Text(multi ? 'Ver tarjetas' : 'Unirme', style: TextStyle(color: colors.onBrand, fontSize: 13, fontWeight: FontWeight.w800)),
                       ),
               ),
             ]),
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Lista de tarjetas de una tienda con varias; devuelve la que el cliente toca.
+class _StoreCardsSheet extends StatelessWidget {
+  const _StoreCardsSheet({required this.store});
+  final StoreListingModel store;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(store.name, style: displayStyle(size: 20, color: colors.textPrimary)),
+            const SizedBox(height: 4),
+            Text('${store.cards.length} tarjetas · elige cuál quieres activar',
+                style: TextStyle(color: colors.textMuted, fontSize: 13)),
+            const SizedBox(height: 16),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: store.cards.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (_, i) => _StoreCardRow(
+                  card: store.cards[i],
+                  onTap: () => Navigator.of(context).pop(store.cards[i]),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _StoreCardRow extends StatelessWidget {
+  const _StoreCardRow({required this.card, required this.onTap});
+  final StoreCardModel card;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final accent = hexToColor(card.designConfig['color'] as String? ?? '#087A47');
+    final icon = card.designConfig['stamp_icon'] as String? ?? 'ph:shopping-bag';
+    final expiresAt = card.expiresAt != null ? DateTime.tryParse(card.expiresAt!) : null;
+    final daysLeft = expiresAt?.difference(DateTime.now()).inDays;
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      radius: 20,
+      child: Row(children: [
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(14)),
+          child: StampIcon(icon, size: 22, color: Colors.white),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(card.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: colors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text('${card.benefitDescription} · ${card.stampsRequired} sellos',
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textMuted, fontSize: 13)),
+            if (daysLeft != null && daysLeft <= 7)
+              Text('Vence en $daysLeft ${daysLeft == 1 ? 'día' : 'días'}',
+                  style: TextStyle(color: colors.coral, fontSize: 11, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        card.joined
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Ph.checkCircle, size: 16, color: colors.brand),
+                const SizedBox(width: 4),
+                Text('Activada', style: TextStyle(color: colors.brand, fontSize: 13, fontWeight: FontWeight.w800)),
+              ])
+            : Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(color: colors.brand, borderRadius: BorderRadius.circular(999)),
+                child: Text('Unirme', style: TextStyle(color: colors.onBrand, fontSize: 13, fontWeight: FontWeight.w800)),
+              ),
+      ]),
     );
   }
 }

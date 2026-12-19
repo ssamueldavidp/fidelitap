@@ -2,6 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { isProPlan } from '@/lib/plan-features'
+import { expiredMessage } from '@/lib/scanner/add-stamp'
 
 // "Tiendas cercanas" — the Pro+ perk. One query shared by the mobile API
 // (/api/mobile/directory/businesses) and the public web page (/tiendas) so both
@@ -23,15 +24,20 @@ export type DirectoryStore = {
   city: string | null
   avatar_url: string | null
   distance_km: number | null
-  primary_card: {
-    id: string
-    name: string
-    slug: string
-    benefit_description: string
-    stamps_required: number
-    expires_at: string | null
-    design_config: Record<string, unknown> | null
-  }
+  /** Todas las tarjetas activas y vigentes del negocio, la más antigua primero. */
+  cards: DirectoryCard[]
+  /** = cards[0]. Se mantiene para versiones viejas de la app que solo leen una tarjeta. */
+  primary_card: DirectoryCard
+}
+
+export type DirectoryCard = {
+  id: string
+  name: string
+  slug: string
+  benefit_description: string
+  stamps_required: number
+  expires_at: string | null
+  design_config: Record<string, unknown> | null
 }
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
@@ -89,11 +95,23 @@ export async function queryDirectory(
   return ((data ?? []) as unknown as RawBiz[])
     .filter((biz) => isProPlan(biz.plan))
     .map((biz): DirectoryStore | null => {
-      const activeCards = (biz.loyalty_cards ?? [])
+      // Un negocio puede tener varias tarjetas (Básico 3, Pro 10, Premium sin límite): se
+      // listan todas las que el cliente puede activar hoy — activas, sin borrar y sin vencer.
+      // expires_at es el último día válido (hora Colombia): misma regla que el escáner y la activación.
+      const cards: DirectoryCard[] = (biz.loyalty_cards ?? [])
         .filter((c) => c.is_active && !c.deleted_at)
+        .filter((c) => !expiredMessage(c.expires_at))
         .sort((a, b) => a.created_at.localeCompare(b.created_at))
-      if (activeCards.length === 0) return null
-      const primary = activeCards[0]
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          benefit_description: c.benefit_description,
+          stamps_required: c.stamps_required,
+          expires_at: c.expires_at,
+          design_config: c.design_config,
+        }))
+      if (cards.length === 0) return null
 
       const hasCoords = lat != null && lng != null && biz.latitude != null && biz.longitude != null
       const distance_km = hasCoords ? haversineKm(lat!, lng!, biz.latitude!, biz.longitude!) : null
@@ -107,15 +125,8 @@ export async function queryDirectory(
         city: biz.city,
         avatar_url: biz.avatar_url,
         distance_km,
-        primary_card: {
-          id: primary.id,
-          name: primary.name,
-          slug: primary.slug,
-          benefit_description: primary.benefit_description,
-          stamps_required: primary.stamps_required,
-          expires_at: primary.expires_at,
-          design_config: primary.design_config,
-        },
+        cards,
+        primary_card: cards[0],
       }
     })
     .filter((s): s is DirectoryStore => s !== null)

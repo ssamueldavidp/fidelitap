@@ -24,16 +24,23 @@ export async function GET(req: NextRequest) {
       city: p.get('city')?.trim() || null,
       category: p.get('category')?.trim() || null,
     })
-    // Marca las tiendas donde el cliente ya tiene tarjeta: la app muestra "Activada" en vez
-    // de "Unirme" (un correo = una tarjeta por negocio).
-    const joined = await joinedBusinessIds(service, user.id)
-    return NextResponse.json({ stores: stores.map((s) => ({ ...s, joined: joined.has(s.id) })) })
+    // Marca cada tarjeta que el cliente ya tiene (un correo = una tarjeta por cada tarjeta del
+    // negocio, no por negocio): la app muestra "Activada" en esa y "Unirme" en las demás.
+    // `joined` (por tienda) queda para versiones viejas de la app, que solo abren primary_card.
+    const joined = await joinedCardIds(service, user.id)
+    return NextResponse.json({
+      stores: stores.map((s) => ({
+        ...s,
+        joined: joined.has(s.primary_card.id),
+        joined_card_ids: s.cards.filter((c) => joined.has(c.id)).map((c) => c.id),
+      })),
+    })
   } catch {
     return NextResponse.json({ error: 'Error al cargar tiendas' }, { status: 500 })
   }
 }
 
-async function joinedBusinessIds(
+async function joinedCardIds(
   service: ReturnType<typeof createServiceClient>,
   authUserId: string
 ): Promise<Set<string>> {
@@ -46,11 +53,7 @@ async function joinedBusinessIds(
     : `linked_auth_user_id.eq.${authUserId}`
   const { data } = await service
     .from('customer_cards')
-    .select('loyalty_cards!inner(business_id)')
+    .select('loyalty_card_id')
     .or(filter)
-  const ids = new Set<string>()
-  for (const row of (data ?? []) as unknown as { loyalty_cards: { business_id: string } | null }[]) {
-    if (row.loyalty_cards?.business_id) ids.add(row.loyalty_cards.business_id)
-  }
-  return ids
+  return new Set((data ?? []).map((row) => row.loyalty_card_id))
 }

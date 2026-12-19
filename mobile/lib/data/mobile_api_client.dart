@@ -197,6 +197,41 @@ class PosterSettings {
       );
 }
 
+/// Una tarjeta de una tienda del directorio. Un negocio puede tener varias.
+class StoreCardModel {
+  final String id;
+  final String slug;
+  final String name;
+  final String benefitDescription;
+  final int stampsRequired;
+  final String? expiresAt;
+  final Map<String, dynamic> designConfig;
+  /// El cliente ya tiene esta tarjeta.
+  final bool joined;
+
+  const StoreCardModel({
+    required this.id,
+    required this.slug,
+    required this.name,
+    required this.benefitDescription,
+    required this.stampsRequired,
+    this.expiresAt,
+    required this.designConfig,
+    this.joined = false,
+  });
+
+  factory StoreCardModel.fromJson(Map<String, dynamic> j, {bool joined = false}) => StoreCardModel(
+        id: j['id'] as String,
+        slug: j['slug'] as String,
+        name: j['name'] as String,
+        benefitDescription: j['benefit_description'] as String,
+        stampsRequired: j['stamps_required'] as int,
+        expiresAt: j['expires_at'] as String?,
+        designConfig: (j['design_config'] as Map<String, dynamic>?) ?? {},
+        joined: joined,
+      );
+}
+
 class StoreListingModel {
   final String id;
   final String name;
@@ -205,15 +240,8 @@ class StoreListingModel {
   final String? avatarUrl;
   final double? distanceKm;
   final String? city;
-  final String primaryCardId;
-  final String primaryCardSlug;
-  final String primaryCardName;
-  final String benefitDescription;
-  final int stampsRequired;
-  final String? expiresAt;
-  final Map<String, dynamic> designConfig;
-  /// El cliente ya tiene una tarjeta de esta tienda.
-  final bool joined;
+  /// Todas las tarjetas activas de la tienda, la más antigua primero (nunca vacía).
+  final List<StoreCardModel> cards;
 
   const StoreListingModel({
     required this.id,
@@ -223,18 +251,25 @@ class StoreListingModel {
     this.avatarUrl,
     this.distanceKm,
     this.city,
-    required this.primaryCardId,
-    required this.primaryCardSlug,
-    required this.primaryCardName,
-    required this.benefitDescription,
-    required this.stampsRequired,
-    this.expiresAt,
-    required this.designConfig,
-    this.joined = false,
+    required this.cards,
   });
 
+  StoreCardModel get primaryCard => cards.first;
+  String get benefitDescription => primaryCard.benefitDescription;
+  int get stampsRequired => primaryCard.stampsRequired;
+  String? get expiresAt => primaryCard.expiresAt;
+  Map<String, dynamic> get designConfig => primaryCard.designConfig;
+  /// El cliente ya tiene todas las tarjetas de esta tienda.
+  bool get joined => cards.every((c) => c.joined);
+
   factory StoreListingModel.fromJson(Map<String, dynamic> j) {
-    final card = j['primary_card'] as Map<String, dynamic>;
+    // `cards` + `joined_card_ids` llegan desde que el directorio lista todas las tarjetas;
+    // un servidor viejo solo manda `primary_card` + `joined`.
+    final joinedIds = ((j['joined_card_ids'] as List?) ?? const []).cast<String>().toSet();
+    final rawCards = (j['cards'] as List?)?.cast<Map<String, dynamic>>();
+    final cards = rawCards != null && rawCards.isNotEmpty
+        ? rawCards.map((c) => StoreCardModel.fromJson(c, joined: joinedIds.contains(c['id']))).toList()
+        : [StoreCardModel.fromJson(j['primary_card'] as Map<String, dynamic>, joined: j['joined'] == true)];
     return StoreListingModel(
       id: j['id'] as String,
       name: j['name'] as String,
@@ -243,14 +278,7 @@ class StoreListingModel {
       avatarUrl: j['avatar_url'] as String?,
       distanceKm: (j['distance_km'] as num?)?.toDouble(),
       city: j['city'] as String?,
-      primaryCardId: card['id'] as String,
-      primaryCardSlug: card['slug'] as String,
-      primaryCardName: card['name'] as String,
-      benefitDescription: card['benefit_description'] as String,
-      stampsRequired: card['stamps_required'] as int,
-      expiresAt: card['expires_at'] as String?,
-      designConfig: (card['design_config'] as Map<String, dynamic>?) ?? {},
-      joined: j['joined'] == true,
+      cards: cards,
     );
   }
 }

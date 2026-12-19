@@ -87,35 +87,76 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
           <div className="flex flex-col gap-3">
             {stores.map((s) => {
               const icon = (s.primary_card.design_config?.stamp_icon as string | undefined) ?? 'ph:shopping-bag'
-              const expires = s.primary_card.expires_at ? new Date(s.primary_card.expires_at) : null
-              const daysLeft = expires ? Math.ceil((expires.getTime() - Date.now()) / 86_400_000) : null
+              const avatar = (
+                <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center text-2xl overflow-hidden shrink-0">
+                  {s.avatar_url
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={resolveStorageUrl(s.avatar_url) ?? undefined} alt="" className="w-full h-full object-cover" />
+                    : <StampIcon value={icon} size={26} className="text-foreground" />}
+                </div>
+              )
+              const meta = [s.category, s.city, s.distance_km != null ? `${s.distance_km.toFixed(1)} km` : s.address].filter(Boolean).join(' · ')
+
+              // Una sola tarjeta: toda la fila lleva a ella, como siempre.
+              if (s.cards.length === 1) {
+                const card = s.cards[0]
+                return (
+                  <Link
+                    key={s.id}
+                    href={`/c/${card.slug}`}
+                    className="flex items-center gap-4 bg-card border border-border rounded-2xl p-4 hover:border-primary/50 transition-colors"
+                  >
+                    {avatar}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold truncate">{s.name}</p>
+                      <p className="text-xs text-muted-foreground">{meta}</p>
+                      <p className="flex items-center gap-1 text-xs font-semibold mt-1.5 text-foreground/80 truncate">
+                        <Gift size={12} className="text-primary shrink-0" />
+                        {card.benefit_description}
+                      </p>
+                      <ExpiryWarning expiresAt={card.expires_at} />
+                    </div>
+                    <span className="text-xs font-bold text-primary shrink-0">Ver tarjeta →</span>
+                  </Link>
+                )
+              }
+
+              // Varias tarjetas: la tienda aparece una vez y debajo cada tarjeta con su enlace.
               return (
-                <Link
-                  key={s.id}
-                  href={`/c/${s.primary_card.slug}`}
-                  className="flex items-center gap-4 bg-card border border-border rounded-2xl p-4 hover:border-primary/50 transition-colors"
-                >
-                  <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center text-2xl overflow-hidden shrink-0">
-                    {s.avatar_url
-                      // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={resolveStorageUrl(s.avatar_url) ?? undefined} alt="" className="w-full h-full object-cover" />
-                      : <StampIcon value={icon} size={26} className="text-foreground" />}
+                <div key={s.id} className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-3">
+                  <div className="flex items-center gap-4">
+                    {avatar}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold truncate">{s.name}</p>
+                      <p className="text-xs text-muted-foreground">{meta}</p>
+                      <p className="text-xs font-semibold mt-1.5 text-primary">{s.cards.length} tarjetas disponibles</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold truncate">{s.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {[s.category, s.city, s.distance_km != null ? `${s.distance_km.toFixed(1)} km` : s.address].filter(Boolean).join(' · ')}
-                    </p>
-                    <p className="flex items-center gap-1 text-xs font-semibold mt-1.5 text-foreground/80 truncate">
-                      <Gift size={12} className="text-primary shrink-0" />
-                      {s.primary_card.benefit_description}
-                    </p>
-                    {daysLeft !== null && daysLeft <= 7 && daysLeft >= 0 && (
-                      <p className="text-[11px] text-red-400 font-semibold mt-1">⚠️ Vence en {daysLeft} días</p>
-                    )}
+                  <div className="flex flex-col gap-2">
+                    {s.cards.map((card) => (
+                      <Link
+                        key={card.id}
+                        href={`/c/${card.slug}`}
+                        className="flex items-center gap-3 rounded-xl border border-border bg-background/40 px-3 py-2.5 hover:border-primary/50 transition-colors"
+                      >
+                        <StampIcon
+                          value={(card.design_config?.stamp_icon as string | undefined) ?? 'ph:shopping-bag'}
+                          size={18}
+                          className="text-primary shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold truncate">{card.name}</p>
+                          <p className="flex items-center gap-1 text-xs text-muted-foreground truncate">
+                            <Gift size={12} className="text-primary shrink-0" />
+                            {card.benefit_description} · {card.stamps_required} sellos
+                          </p>
+                          <ExpiryWarning expiresAt={card.expires_at} />
+                        </div>
+                        <span className="text-xs font-bold text-primary shrink-0">Ver →</span>
+                      </Link>
+                    ))}
                   </div>
-                  <span className="text-xs font-bold text-primary shrink-0">Ver tarjeta →</span>
-                </Link>
+                </div>
               )
             })}
           </div>
@@ -123,4 +164,11 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
       </div>
     </div>
   )
+}
+
+function ExpiryWarning({ expiresAt }: { expiresAt: string | null }) {
+  if (!expiresAt) return null
+  const daysLeft = Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86_400_000)
+  if (daysLeft > 7 || daysLeft < 0) return null
+  return <p className="text-[11px] text-red-400 font-semibold mt-1">⚠️ Vence en {daysLeft} días</p>
 }

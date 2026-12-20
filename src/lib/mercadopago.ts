@@ -15,9 +15,9 @@ export const mpPayment = new Payment(mpClient)
 export type PlanSlug = 'basic' | 'pro' | 'premium'
 
 const PLAN_PRICES_COP: Record<PlanSlug, number> = {
-  basic:   49900,
-  pro:     99900,
-  premium: 179900,
+  basic:   29900,
+  pro:     59900,
+  premium: 119900,
 }
 
 const PLAN_NAMES: Record<PlanSlug, string> = {

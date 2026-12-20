@@ -93,9 +93,9 @@ src/
 | Plan | Precio COP | maxCustomers | maxCards |
 |---|---|---|---|
 | free | 0 | 20 | 1 |
-| basic | 49.900 | 500 | 3 |
-| pro | 99.900 | 2.000 | 10 |
-| premium | 179.900 | ilimitado | ilimitado |
+| basic | 29.900 | 1.000 | 3 |
+| pro | 59.900 | 3.000 | 10 |
+| premium | 119.900 | ilimitado | ilimitado |
 
 Fuente de verdad: `src/lib/plan-limits.ts` (límites), `src/lib/plan-features.ts` (qué incluye cada plan — lo usan el registro web, la pestaña de suscripción y `/api/mobile/settings`) y `src/lib/mercadopago.ts` (precios). El plan se activa vía webhook de MercadoPago cuando la suscripción queda autorizada y se renueva con cada cobro mensual aprobado. `external_reference` format: `${businessId}:${planSlug}`.
 

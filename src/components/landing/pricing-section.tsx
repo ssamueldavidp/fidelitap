@@ -15,12 +15,12 @@ const PLANS: {
   {
     key: 'basic',
     name: 'Básico',
-    price: '$49.900',
-    note: 'Menos que un café',
+    price: '$29.900',
+    note: 'Menos de $1.000 al día',
     cta: 'Elegir Básico',
     features: [
       { text: 'Hasta 3 tarjetas de fidelización' },
-      { text: 'Hasta 500 clientes activos' },
+      { text: 'Hasta 1.000 clientes activos' },
       { text: 'Apple & Google Wallet' },
       { text: 'Escaneo QR ilimitado' },
       { text: 'Cartel QR imprimible' },
@@ -33,13 +33,13 @@ const PLANS: {
   {
     key: 'pro',
     name: 'Pro',
-    price: '$99.900',
+    price: '$59.900',
     note: 'Si recuperas solo 2 clientes recurrentes al mes, el plan se paga solo.',
     cta: 'Quiero el Pro →',
     pro: true,
     features: [
       { text: '10 tarjetas de fidelización' },
-      { text: 'Hasta 2.000 clientes activos' },
+      { text: 'Hasta 3.000 clientes activos' },
       { text: 'Apple & Google Wallet' },
       { text: 'Escaneo QR ilimitado' },
       { text: 'Cartel QR imprimible' },
@@ -53,7 +53,7 @@ const PLANS: {
   {
     key: 'premium',
     name: 'Premium',
-    price: '$179.900',
+    price: '$119.900',
     note: 'Para negocios en serio',
     cta: 'Elegir Premium',
     features: [

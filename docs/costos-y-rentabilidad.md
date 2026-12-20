@@ -1,135 +1,104 @@
-# Fidelitap: costos y rentabilidad
+# Fidelitap: costos, competencia y precios de los planes
 
-> Documento de análisis. Precios de proveedores verificados en sus páginas oficiales el 2026-10-11 (salvo lo marcado como estimado). Los montos en pesos usan un supuesto de **1 USD = $4.000 COP**: cámbialo con la TRM real. No incluye impuesto de renta, ICA ni retenciones, ni el valor de tu tiempo: pregunta a un contador.
+> Actualizado el 2026-12-20. TRM usada: **1 USD = $3.445,69 COP** (TRM vigente 21-dic-2026). Precios de proveedores y competidores tomados de sus páginas públicas en diciembre de 2026. No incluye renta, ICA, retenciones ni el valor de tu tiempo: confírmalo con un contador.
 
-## 1. Tabla de costos
+## 1. Lo que cuesta la app hoy
 
-### Costos fijos mensuales (para operar en producción)
+### Costos fijos mensuales para vender en serio
 
-| Servicio | Para qué | USD/mes | COP/mes | Estado del dato |
+| Servicio | Para qué | USD/mes | COP/mes | Nota |
 |---|---|---:|---:|---|
-| Vercel Pro | Hosting web y API | 20.00 | $80.000 | Verificado |
-| Supabase Pro | Base de datos, login, archivos (incluye $10 de cómputo) | 25.00 | $100.000 | Verificado |
-| Dominio `.co` (anual ÷ 12) | fidelitap.co para web y correos | 2.50 | $10.000 | Estimado (USD 30/año) |
-| Apple Developer (anual ÷ 12) | App iOS, Apple Wallet, push | 8.25 | $33.000 | Verificado (USD 99/año) |
-| Resend | Correos transaccionales | 0.00 | $0 | Verificado: gratis hasta 3.000 correos/mes y 100/día |
-| Upstash Redis | Límite de intentos (seguridad) | 0.00 | $0 | Verificado: gratis hasta 500.000 comandos/mes |
-| Firebase (FCM) y Google Wallet | Push y tarjetas Android | 0.00 | $0 | Gratis según lo conocido, no verificado hoy |
-| **Total fijo base** |  | **55.75** | **$223.000** |  |
+| Vercel Pro | Web y API | 20,00 | $68.914 | Hobby es gratis pero solo para uso **no comercial** y solo permite crons diarios |
+| Supabase Pro | Base de datos, login, archivos, tiempo real | 25,00 | $86.142 | Free: 500 MB de base, 1 GB de archivos y **sin copias de seguridad**; se pausa tras 1 semana sin uso |
+| Apple Developer (99/año) | App iOS y Apple Wallet | 8,25 | $28.427 | Necesario para que Apple Wallet funcione |
+| Dominio fidelitap.co (~30/año) | Web y correos | 2,50 | $8.614 | Estimado |
+| Resend | Correos (códigos, bienvenidas) | 0 | $0 | Gratis hasta 3.000/mes y 100/día |
+| Upstash Redis | Límite de intentos | 0 | $0 | Gratis hasta 500.000 comandos/mes |
+| Firebase FCM, Google Wallet | Push y tarjeta Android | 0 | $0 | Sin costo |
+| **Total** |  | **55,75** | **$192.097** |  |
 
-Cuando pasas de ~30 negocios de pago, Resend gratis deja de alcanzar (supuesto: cada activación de cliente envía ~2 correos: código y bienvenida, y cada negocio activa ~50 clientes al mes). Entonces suma **Resend Pro USD 20/mes**: total fijo **$303.000/mes**.
+Si hoy sigues en los planes gratis de Vercel y Supabase, pagas casi solo el dominio (~$9.000/mes), pero no es una base segura para cobrar: sin copias de seguridad y fuera de los términos de Vercel Hobby.
 
-### Costos únicos
+**Cuándo sube:** con ~30 negocios activos Resend gratis se queda corto (cada activación manda ~2 correos). Resend Pro: USD 20 = $68.914/mes. Total: **$261.011/mes**. Supabase Pro alcanza hasta ~100.000 usuarios activos al mes, o sea miles de negocios.
 
-| Concepto | Costo |
-|---|---|
-| Cuenta Google Play (pago único) | USD 25 ≈ $100.000 |
-| Revisión legal de Privacidad y Términos (Ley 1581) | A cotizar con un abogado |
-| Logo, capturas y ficha de las tiendas | A cotizar (o hecho por ti) |
+**Costos únicos:** Google Play USD 25 (~$86.000), revisión legal de documentos (a cotizar).
 
-### Costo variable: comisión de MercadoPago (Colombia)
+### Costo por negocio (variable)
 
-**3,29% + $800 por cobro**, antes de impuestos. Cada negocio paga un cobro al mes.
+El costo de infraestructura por negocio adicional es prácticamente **$0**: correos, push, Wallet y base de datos caben en los planes fijos. El único costo real por negocio es la **comisión de MercadoPago: 3,29% + $800 + IVA (19%) sobre la comisión**, por cada cobro mensual (dinero disponible al instante; a 14 días baja a 2,79%).
 
-| Plan | Precio | Comisión MP | Te queda (antes de impuestos) |
+## 2. La competencia en Colombia (diciembre 2026)
+
+| Producto | Gratis | Plan de entrada | Plan medio | Plan alto |
+|---|---|---|---|---|
+| **Mi Tarjetica** (CO) | 20 clientes | **$29.900/mes**: 2.000 clientes, aviso de cercanía | ~$49.900/mes ($499.000/año): ilimitados, 3 tarjetas | ~$149.900/mes ($1.499.000/año): 3 sedes, 10 tarjetas |
+| **Sellame** (CO) | 10 clientes | **$45.000/mes**: clientes ilimitados, 3 tarjetas | — | — |
+| **FidelyStamp** (Medellín) | Plan de lanzamiento | $149.000/mes: 1.500 clientes | $299.000–399.000/mes | Desde $999.000/mes |
+| Retentia (LatAm, USD) | — | USD 30 ≈ $103.000 | USD 67 ≈ $231.000 | USD 87 ≈ $300.000 |
+| Loopy Loyalty (global) | — | USD 25 ≈ $86.000 | USD 69 ≈ $238.000 | USD 95 ≈ $327.000 |
+| Boomerangme (global) | — | USD 139 ≈ $479.000 | USD 199 | USD 259 |
+| **Fidelitap (antes)** | 20 clientes | $49.900: 500 clientes | $99.900: 2.000 clientes + push | $179.900: ilimitado |
+
+Lectura: los productos globales son caros, pero los **competidores colombianos directos para negocios pequeños están entre $29.900 y $49.900**, y dan más clientes que nuestro Básico anterior (500). Con $49.900 por 500 clientes y sin push, el Básico era el plan menos atractivo del mercado local.
+
+## 3. Precios nuevos
+
+| Plan | Antes | **Ahora** | Clientes | Tarjetas | Incluye |
+|---|---:|---:|---:|---:|---|
+| Gratis | $0 | **$0** | 20 | 1 | Wallet, scanner, cartel |
+| Básico | $49.900 | **$29.900** | 1.000 (antes 500) | 3 | + Wallet en vivo, reportes 30 días |
+| Pro | $99.900 | **$59.900** | 3.000 (antes 2.000) | 10 | + push, alertas de cercanía, Tiendas cercanas, reportes 90 días y CSV |
+| Premium | $179.900 | **$119.900** | Ilimitados | Ilimitadas | + reportes 365 días, soporte por WhatsApp |
+
+Por qué así:
+- **Básico $29.900** iguala el precio de entrada más bajo del mercado colombiano ("menos de $1.000 al día").
+- **Pro $59.900** queda cerca del plan medio de Mi Tarjetica (~$49.900) pero con lo que ellos no tienen: campañas push, directorio Tiendas cercanas y reportes exportables. Es el plan que conviene empujar: deja ~$56.600 netos por negocio.
+- **Premium $119.900** sigue por debajo de cualquier alternativa con clientes ilimitados y multi-tarjeta (Mi Tarjetica Empresa ~$149.900, FidelyStamp $149.000+).
+- El salto de 2x entre planes es simple de entender y empuja al Pro.
+
+### Lo que deja cada plan
+
+| Plan | Precio | Comisión MP con IVA | Neto (precio sin IVA)* | Neto (precio con IVA)* |
+|---|---:|---:|---:|---:|
+| Básico | $29.900 | $2.123 (7,1%) | $27.777 | $23.003 |
+| Pro | $59.900 | $3.297 (5,5%) | $56.603 | $47.039 |
+| Premium | $119.900 | $5.646 (4,7%) | $114.254 | $95.110 |
+
+\* Escenario A: el precio no lleva IVA. Escenario B: el precio publicado ya incluye IVA del 19%. Cuál aplica depende de tu régimen tributario.
+
+## 4. Rentabilidad con los precios nuevos
+
+Mezcla base (50% Básico, 35% Pro, 15% Premium): ingreso promedio **$53.900** por negocio, neto $50.838 (A) / $42.232 (B).
+
+| Negocios de pago | Ganancia/mes A | Ganancia/mes B |
+|---:|---:|---:|
+| 5 | $62.092 | $19.062 |
+| 10 | $316.280 | $230.222 |
+| 20 | $824.658 | $652.540 |
+| 30 | $1.264.122 | $1.005.945 |
+| 50 | $2.280.877 | $1.850.583 |
+| 100 | $4.822.765 | $3.962.177 |
+
+| Meta | Negocios (A) | Negocios (B) | Con precios anteriores (A / B) |
 |---|---:|---:|---:|
-| Basic | $49.900 | $2.442 (4,9%) | $47.458 |
-| Pro | $99.900 | $4.087 (4,1%) | $95.813 |
-| Premium | $179.900 | $6.719 (3,7%) | $173.181 |
+| Punto de equilibrio | 4 | 5 | 3 / 3 |
+| $1.000.000/mes | 24 | 29 | 15 / 18 |
+| $2.000.000/mes | 45 | 54 | 27 / 33 |
+| $5.000.000/mes | 104 | 125 | 64 / 77 |
 
-## 2. Supuestos del modelo
+Mezcla pesimista (80% Básico, 15% Pro, 5% Premium): equilibrio con 6–7 negocios; $2.000.000/mes con 63–75.
 
-- Todos los negocios de pago renuevan cada mes (sin churn). Ver riesgo en la sección 5.
-- Los negocios en plan Free no generan ingreso y su costo es casi cero (la infraestructura es de costo fijo).
-- **Escenario A (optimista):** los precios de los planes no llevan IVA y la comisión de MercadoPago tampoco.
-- **Escenario B (conservador):** el precio publicado ya incluye IVA del 19% (el ingreso neto es precio ÷ 1,19) y la comisión de MercadoPago lleva IVA. Cuál aplica depende de tu régimen tributario: confírmalo con un contador.
-- No se incluye inversión en marketing para conseguir negocios ni costo de soporte.
+**Conclusión:** la app sigue siendo rentable con muy pocos negocios porque el costo fijo es bajo (~$192.000/mes). Bajar precios exige ~65% más negocios para la misma ganancia, así que solo compensa si sube la conversión; frente a competidores locales a $29.900–$49.900, con los precios anteriores la conversión probablemente sería mucho menor.
 
-### Mezcla de planes: Base (50% Basic / 35% Pro / 15% Premium)
+## 5. Siguientes pasos recomendados
 
-Ingreso bruto promedio por negocio: **$86.900/mes**. Aporte neto por negocio: **$83.241** (A) y **$68.671** (B).
+1. **Plan anual con 2 meses gratis** (Básico $299.000, Pro $599.000, Premium $1.199.000): Mi Tarjetica ya lo ofrece, reduce cancelaciones y baja el peso de la comisión fija de $800. MercadoPago PreApproval admite cobro cada 12 meses.
+2. **Prueba gratis de 14 días del plan Pro** al registrarse: la competencia da 7 a 30 días.
+3. Confirmar con un contador si cobras IVA (escenario A o B).
+4. Medir conversión Gratis → pago y cancelaciones mensuales desde el primer mes.
 
-| Negocios de pago | Ingreso bruto | Costos fijos | Ganancia mensual A | Ganancia mensual B |
-|---:|---:|---:|---:|---:|
-| 2 | $173.800 | $223.000 | -$56.518 | -$85.658 |
-| 3 | $260.700 | $223.000 | $26.723 | -$16.987 |
-| 5 | $434.500 | $223.000 | $193.205 | $120.355 |
-| 10 | $869.000 | $223.000 | $609.410 | $463.710 |
-| 20 | $1.738.000 | $223.000 | $1.441.820 | $1.150.420 |
-| 30 | $2.607.000 | $303.000 | $2.194.230 | $1.757.130 |
-| 50 | $4.345.000 | $303.000 | $3.859.050 | $3.130.549 |
-| 100 | $8.690.000 | $303.000 | $8.021.099 | $6.564.099 |
-| 200 | $17.380.000 | $303.000 | $16.345.198 | $13.431.198 |
-| 500 | $43.450.000 | $303.000 | $41.317.495 | $34.032.494 |
+## 6. Suscripciones ya creadas
 
-**Negocios de pago necesarios para llegar a una ganancia mensual meta:**
+Un PreApproval de MercadoPago guarda el monto con el que se creó. Los negocios que ya pagan siguen con su precio anterior hasta que cambien de plan o hasta que se actualice el monto de su suscripción en MercadoPago. Los límites nuevos de clientes (1.000 y 3.000) aplican a todos de inmediato.
 
-| Meta de ganancia/mes | Escenario A | Escenario B |
-|---:|---:|---:|
-| Punto de equilibrio ($0) | 3 negocios | 4 negocios |
-| $1.000.000 | 15 negocios | 18 negocios |
-| $2.000.000 | 27 negocios | 34 negocios |
-| $3.000.000 | 40 negocios | 49 negocios |
-| $5.000.000 | 64 negocios | 78 negocios |
-| $10.000.000 | 124 negocios | 151 negocios |
-
-### Mezcla de planes: Pesimista (80% Basic / 15% Pro / 5% Premium)
-
-Ingreso bruto promedio por negocio: **$63.900/mes**. Aporte neto por negocio: **$60.998** (A) y **$50.244** (B).
-
-| Negocios de pago | Ingreso bruto | Costos fijos | Ganancia mensual A | Ganancia mensual B |
-|---:|---:|---:|---:|---:|
-| 2 | $127.800 | $223.000 | -$101.005 | -$122.513 |
-| 3 | $191.700 | $223.000 | -$40.007 | -$72.269 |
-| 5 | $319.500 | $223.000 | $81.988 | $28.219 |
-| 10 | $639.000 | $223.000 | $386.977 | $279.437 |
-| 20 | $1.278.000 | $223.000 | $996.954 | $781.875 |
-| 30 | $1.917.000 | $303.000 | $1.526.931 | $1.204.312 |
-| 50 | $3.195.000 | $303.000 | $2.746.884 | $2.209.187 |
-| 100 | $6.390.000 | $303.000 | $5.796.769 | $4.721.373 |
-| 200 | $12.780.000 | $303.000 | $11.896.538 | $9.745.746 |
-| 500 | $31.950.000 | $303.000 | $30.195.845 | $24.818.865 |
-
-**Negocios de pago necesarios para llegar a una ganancia mensual meta:**
-
-| Meta de ganancia/mes | Escenario A | Escenario B |
-|---:|---:|---:|
-| Punto de equilibrio ($0) | 4 negocios | 5 negocios |
-| $1.000.000 | 21 negocios | 25 negocios |
-| $2.000.000 | 38 negocios | 46 negocios |
-| $3.000.000 | 55 negocios | 66 negocios |
-| $5.000.000 | 87 negocios | 106 negocios |
-| $10.000.000 | 169 negocios | 206 negocios |
-
-## 3. ¿Es rentable?
-
-**Sí, el modelo es rentable con muy pocos clientes**, porque los costos fijos son bajos ($223.000/mes) y casi todo el costo de crecer es la comisión de MercadoPago (~4%).
-
-- **Punto de equilibrio:** 3 negocios de pago (escenario A) o 4 (escenario B) con la mezcla base; 4 y 5 con la mezcla pesimista.
-- **Ganancia de $2.000.000/mes:** 27 a 34 negocios de pago con la mezcla base (38 a 46 con la pesimista).
-- **Ganancia de $5.000.000/mes:** 64 a 78 negocios de pago con la mezcla base.
-- Cada negocio nuevo aporta entre $68.671 y $83.241 al mes, así que el margen mejora al crecer porque el costo fijo se reparte.
-
-## 4. Cuándo suben los costos fijos
-
-| Límite | Se alcanza aproximadamente con | Qué hacer |
-|---|---|---|
-| Resend gratis (3.000 correos/mes, 100/día) | ~30 negocios activos | Resend Pro, USD 20/mes |
-| Upstash gratis (500.000 comandos/mes) | Cientos de negocios | Pasar a pago por uso ($0,20 por 100.000 comandos) |
-| Supabase Pro (100.000 usuarios activos, 8 GB) | Más de ~2.000 negocios | Pagar excedentes o subir de cómputo |
-| Vercel Pro ($20 de crédito incluido) | Mucho tráfico | Revisar consumo |
-
-## 5. Riesgos que pueden romper el cálculo
-
-1. **Churn por falta de pago.** El cobro ya es una suscripción automática mensual (MercadoPago PreApproval): se renueva solo hasta que el negocio cancele, así que no depende de que se acuerde de pagar. Quedan dos fuentes de pérdida: cancelaciones voluntarias y tarjetas que fallan (3 días de gracia antes de bajar a Free). Conviene medir ambas.
-2. **Costo de adquirir clientes.** El modelo no incluye marketing, comisiones de ventas ni tu tiempo de soporte. Si cada negocio nuevo te cuesta, por ejemplo, $100.000 conseguirlo, tarda más de un mes en pagarse.
-3. **Impuestos.** Renta, IVA, ICA y retenciones pueden reducir la ganancia real de forma importante.
-4. **TRM.** Los servicios se pagan en dólares; si el dólar sube, los costos fijos suben en pesos.
-5. **Mezcla de planes.** Si la mayoría elige Basic, el aporte por negocio baja ~27% (ver mezcla pesimista).
-6. **Dependencia de la comisión.** Si MercadoPago cambia sus tarifas, cambia el margen.
-
-## 6. Para validar cuanto antes
-
-- Confirmar con un contador el tratamiento del IVA y el régimen (esto decide entre escenario A y B).
-- Medir cuántos correos reales envía cada activación de cliente para afinar el umbral de Resend.
-- Tener una meta realista de conversión: de cada 100 negocios que prueban el plan Free, ¿cuántos pasan a pago?
+Fuentes: [Mi Tarjetica](https://www.mitarjetica.com/), [Sellame](https://www.sellame.co/), [FidelyStamp](https://fidelystamp.com/pricing), [Retentia](https://retentia.co/), [Loopy Loyalty](https://docs.loopyloyalty.com/en/articles/803301-what-are-your-pricing-plans), [Boomerangme](https://www.spotsaas.com/product/boomerangme/pricing), [Supabase](https://supabase.com/pricing), [Vercel](https://vercel.com/pricing), [comisión MercadoPago](https://www.kytcode.lat/blog/wompi-vs-mercado-pago-vs-payu-colombia), [TRM](https://www.dolar-colombia.com/2026-12-21).

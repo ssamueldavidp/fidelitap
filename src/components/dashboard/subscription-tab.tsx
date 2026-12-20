@@ -22,9 +22,9 @@ type SubscriptionData = {
 }
 
 const PLAN_PRICES: Record<string, number> = {
-  basic:   49900,
-  pro:     99900,
-  premium: 179900,
+  basic:   29900,
+  pro:     59900,
+  premium: 119900,
 }
 
 const PLAN_LABELS: Record<string, string> = {

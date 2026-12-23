@@ -105,8 +105,9 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       wallet_auth_token,
       loyalty_card_id,
       near_completion_notified_at,
+      linked_auth_user_id,
       loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold, expires_at, max_uses_per_customer ),
-      customers ( name, email )
+      customers ( name, email, auth_user_id )
     `)
     .eq('unique_code', uniqueCode.trim())
     .maybeSingle()
@@ -119,6 +120,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
     wallet_auth_token: string | null
     loyalty_card_id: string
     near_completion_notified_at: string | null
+    linked_auth_user_id: string | null
     loyalty_cards: {
       id: string
       stamps_required: number
@@ -128,7 +130,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       expires_at: string | null
       max_uses_per_customer: number | null
     } | null
-    customers: { name: string; email: string | null } | null
+    customers: { name: string; email: string | null; auth_user_id: string | null } | null
   }
 
   const card = cc.loyalty_cards
@@ -250,16 +252,25 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
     if (tokenError) walletToken = null
   }
   const walletQuery = walletToken ? `?token=${encodeURIComponent(walletToken)}` : ''
+  // Único correo de progreso: "te falta 1 sello", y solo a quien no tiene otro canal (ni la app ni
+  // notificaciones web). Pasa una vez por ciclo porque los sellos solo suben hasta canjear.
+  const remainingStamps = card.stamps_required - currentStamps
+  const sendLastStampEmail =
+    !isComplete && remainingStamps === 1 && !!customerEmail && !(await hasOtherChannel(serviceClient, cc))
+
   const sideEffectNames = [
     'apns_push',
     'google_wallet_update',
     'completion_email',
-    'stamp_email',
+    'last_stamp_email',
     'progress_web_push',
     'completion_web_push',
   ]
   // Se ESPERA (con tope de 12 s): en Vercel lo que queda suelto tras responder se corta y el sello
   // no llegaba a Wallet ni al correo.
+  // No hay correo por cada sello (era casi todo el volumen de Resend): el progreso llega por el pase
+  // de Wallet, la app en tiempo real y el push de "ya casi". Correos: "te falta 1 sello" (solo sin
+  // app ni push) y premio completado.
   await Promise.race([
     Promise.allSettled([
     !skipWalletUpdate && pushTokens.length > 0 ? sendApnsPush(pushTokens) : Promise.resolve(),
@@ -275,9 +286,9 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
           googleWalletUrl: `${appUrl}/api/wallet/google/${cc.id}${walletQuery}`,
         })
       : Promise.resolve(),
-    !isComplete && customerEmail
+    sendLastStampEmail
       ? sendStampAdded({
-          to: customerEmail,
+          to: customerEmail!,
           customerName: cc.customers?.name ?? 'Cliente',
           businessName,
           currentStamps,
@@ -318,6 +329,25 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
     timesCompleted,
     status,
   }
+}
+
+/** ¿El cliente recibe avisos por otro medio (app con token FCM o notificaciones web activas)? */
+async function hasOtherChannel(
+  db: SupabaseClient,
+  cc: { id: string; linked_auth_user_id: string | null; customers: { auth_user_id: string | null } | null }
+): Promise<boolean> {
+  const userIds = [cc.linked_auth_user_id, cc.customers?.auth_user_id].filter((v): v is string => !!v)
+  const [tokens, subs] = await Promise.all([
+    userIds.length > 0
+      ? db.from('device_tokens').select('id', { count: 'exact', head: true }).in('user_id', userIds)
+      : Promise.resolve({ count: 0 }),
+    db
+      .from('push_subscriptions')
+      .select('id', { count: 'exact', head: true })
+      .eq('customer_card_id', cc.id)
+      .eq('active', true),
+  ])
+  return (tokens.count ?? 0) > 0 || (subs.count ?? 0) > 0
 }
 
 export async function claimRewardForBusiness(

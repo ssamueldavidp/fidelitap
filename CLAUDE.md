@@ -90,14 +90,14 @@ src/
 
 ## Planes y límites
 
-| Plan | Precio COP | maxCustomers | maxCards |
-|---|---|---|---|
-| free | 0 | 20 | 1 |
-| basic | 49.900 | 500 | 3 |
-| pro | 99.900 | 2.000 | 10 |
-| premium | 179.900 | ilimitado | ilimitado |
+| Plan | Mensual COP | Anual COP (paga 11, usa 12) | maxCustomers | maxCards |
+|---|---|---|---|---|
+| free | 0 | — | 20 | 1 |
+| basic | 49.900 | 549.000 | 500 | 3 |
+| pro | 99.900 | 1.099.000 | 2.000 | 10 |
+| premium | 179.900 | 1.979.000 | ilimitado | ilimitado |
 
-Fuente de verdad: `src/lib/plan-limits.ts` (límites), `src/lib/plan-features.ts` (qué incluye cada plan — lo usan el registro web, la pestaña de suscripción y `/api/mobile/settings`) y `src/lib/mercadopago.ts` (precios). El plan se activa vía webhook de MercadoPago cuando la suscripción queda autorizada y se renueva con cada cobro mensual aprobado. `external_reference` format: `${businessId}:${planSlug}`.
+Fuente de verdad: `src/lib/plan-limits.ts` (límites), `src/lib/plan-features.ts` (qué incluye cada plan — lo usan el registro web, la pestaña de suscripción y `/api/mobile/settings`) y `src/lib/plan-pricing.ts` (precios mensual y anual; sin `server-only`, lo usan la landing, el registro, Ajustes y `src/lib/mercadopago.ts`). El plan se activa vía webhook de MercadoPago cuando la suscripción queda autorizada y se renueva con cada cobro mensual aprobado. `external_reference` format: `${businessId}:${planSlug}` (mensual) o `${businessId}:${planSlug}:annual` (anual: PreApproval con `frequency: 12`, fecha de corte a 365 días). La periodicidad vigente no se guarda en la base: Ajustes la deduce del monto del último cobro (`billingFromAmount`) y `POST /api/subscriptions/create` la lee de MercadoPago para permitir pasar de mensual a anual en el mismo plan.
 
 **Funciones exclusivas Pro/Premium:** notificaciones Web Push (campañas, recordatorio de re-engagement a 14 días, aviso de progreso de sellos); geofencing de proximidad (app móvil); aparecer en el directorio "Tiendas cercanas" (app móvil y página pública `/tiendas` en la web; misma consulta en `src/lib/directory.ts`).
 

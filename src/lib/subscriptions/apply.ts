@@ -28,20 +28,23 @@ export type MpAuthorizedPayment = {
   payment?: { id?: number | string; status?: string } | null
 }
 
-export function parseExternalReference(ref?: string | null): { businessId: string; plan: PaidPlan } | null {
+export type Billing = 'monthly' | 'annual'
+
+// `${businessId}:${plan}` (mensual) o `${businessId}:${plan}:annual`.
+export function parseExternalReference(ref?: string | null): { businessId: string; plan: PaidPlan; billing: Billing } | null {
   if (!ref?.includes(':')) return null
-  const [businessId, plan] = ref.split(':')
+  const [businessId, plan, period] = ref.split(':')
   if (!businessId || !PAID_PLANS.includes(plan as PaidPlan)) return null
-  return { businessId, plan: plan as PaidPlan }
+  return { businessId, plan: plan as PaidPlan, billing: period === 'annual' ? 'annual' : 'monthly' }
 }
 
 // Fecha hasta la que el plan queda pagado. Si MercadoPago ya programó el próximo cobro
 // (más de 2 días adelante) esa es la fecha de corte; si no (primer cobro en curso) se
-// asume un ciclo mensual completo.
-export function computePeriodEnd(nextPaymentDate: string | null | undefined, now = new Date()): Date {
+// asume un ciclo completo: 30 días, o 365 si la suscripción es anual.
+export function computePeriodEnd(nextPaymentDate: string | null | undefined, now = new Date(), billing: Billing = 'monthly'): Date {
   const next = nextPaymentDate ? new Date(nextPaymentDate) : null
   if (next && !Number.isNaN(next.getTime()) && next.getTime() > now.getTime() + 2 * DAY_MS) return next
-  return new Date(now.getTime() + 30 * DAY_MS)
+  return new Date(now.getTime() + (billing === 'annual' ? 365 : 30) * DAY_MS)
 }
 
 const BIZ_COLUMNS = 'id, plan, subscription_status, subscription_end_date, mp_preapproval_id'
@@ -84,7 +87,7 @@ export async function applyPreapproval(db: Db, pre: MpPreapproval, deps: Deps): 
       plan: ref.plan,
       subscription_status: 'active',
       mp_preapproval_id: pre.id,
-      subscription_end_date: computePeriodEnd(pre.next_payment_date, now).toISOString(),
+      subscription_end_date: computePeriodEnd(pre.next_payment_date, now, ref.billing).toISOString(),
     }).eq('id', biz.id)
 
     if (changed) {
@@ -119,7 +122,7 @@ export async function applyPreapproval(db: Db, pre: MpPreapproval, deps: Deps): 
   return 'ignored'
 }
 
-// Notificación "subscription_authorized_payment": se intentó el cobro mensual.
+// Notificación "subscription_authorized_payment": se intentó un cobro (mensual o anual).
 export async function applyAuthorizedPayment(
   db: Db,
   ap: MpAuthorizedPayment,
@@ -149,7 +152,7 @@ export async function applyAuthorizedPayment(
         ...(ref ? { plan: ref.plan } : {}),
         subscription_status: 'active',
         mp_preapproval_id: ap.preapproval_id,
-        subscription_end_date: computePeriodEnd(pre.next_payment_date, now).toISOString(),
+        subscription_end_date: computePeriodEnd(pre.next_payment_date, now, ref?.billing).toISOString(),
       }).eq('id', biz.id)
     }
     await db.from('payment_events').insert({

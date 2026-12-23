@@ -202,6 +202,16 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 .lp-free-t { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
 .lp-free-d { margin-top: 6px; font-size: 16px; color: var(--muted); }
 .lp-btn-outline { height: 48px; padding: 0 24px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border-radius: 999px; border: 1px solid rgba(18, 22, 28, 0.14); }
+.lp-billing { margin: 28px auto 0; display: inline-flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--bg-alt); }
+.lp-billing button { height: 44px; padding: 0 20px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer; }
+.lp-billing button[aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(18, 22, 28, 0.1); }
+.lp-save { padding: 3px 9px; border-radius: 999px; background: #5be0a3; color: #08301d; font-size: 12px; font-weight: 800; }
+.lp-bill-note { margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.lp-bill-note s { color: var(--soft); }
+.lp-bill-note strong { color: var(--ink); }
+.lp-plan.pro .lp-bill-note { color: #c3cad6; }
+.lp-plan.pro .lp-bill-note strong { color: #fff; }
+.lp-plan.pro .lp-bill-note s { color: #8a93a3; }
 .lp-plans { margin-top: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
 .lp-plan { padding: 36px 30px; border-radius: 34px; background: #fff; border: 1px solid rgba(18, 22, 28, 0.1); display: flex; flex-direction: column; gap: 22px; }
 .lp-plan.pro { background: var(--ink); color: #fff; border-color: transparent; box-shadow: 0 30px 70px rgba(18, 22, 28, 0.25); }

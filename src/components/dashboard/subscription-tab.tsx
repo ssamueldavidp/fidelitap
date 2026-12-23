@@ -6,11 +6,15 @@ import { useSearchParams } from 'next/navigation'
 import { CheckCircle2, AlertTriangle, XCircle, Loader2, Check } from '@/components/ui/icons'
 import { getPlanFeatures, isProPlan } from '@/lib/plan-features'
 import type { PlanSlug } from '@/lib/plan-limits'
+import {
+  annualPerMonth, annualSavings, formatCOP, isPaidPlan, PLAN_PRICES, type Billing,
+} from '@/lib/plan-pricing'
 
 type SubscriptionData = {
   plan: string
   subscriptionStatus: string
   subscriptionEndDate: string | null
+  billing?: Billing
   paymentHistory: {
     id: string
     event_type: string
@@ -19,12 +23,6 @@ type SubscriptionData = {
     status: string | null
     created_at: string
   }[]
-}
-
-const PLAN_PRICES: Record<string, number> = {
-  basic:   49900,
-  pro:     99900,
-  premium: 179900,
 }
 
 const PLAN_LABELS: Record<string, string> = {
@@ -51,14 +49,6 @@ const EVENT_LABELS: Record<string, string> = {
   plan_downgraded:        'Plan cambiado a Gratis',
 }
 
-function formatCOP(amount: number) {
-  return new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    minimumFractionDigits: 0,
-  }).format(amount)
-}
-
 function formatDate(iso: string) {
   return new Intl.DateTimeFormat('es-CO', { dateStyle: 'long' }).format(new Date(iso))
 }
@@ -71,6 +61,7 @@ export function SubscriptionTab() {
   const [error, setError]     = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
   const [cancelMsg, setCancelMsg]    = useState<string | null>(null)
+  const [billing, setBilling]        = useState<Billing>('annual')
 
   useEffect(() => {
     fetch('/api/subscriptions/status')
@@ -79,12 +70,12 @@ export function SubscriptionTab() {
       .catch(() => { setError('Error cargando datos de suscripción'); setLoading(false) })
   }, [])
 
-  const handleUpgrade = (planSlug: string) => {
+  const handleUpgrade = (planSlug: string, billingPeriod: Billing) => {
     startTransition(async () => {
       const res  = await fetch('/api/subscriptions/create', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ planSlug }),
+        body:    JSON.stringify({ planSlug, billing: billingPeriod }),
       })
       const json = await res.json()
       if (json.init_point) {
@@ -130,7 +121,11 @@ export function SubscriptionTab() {
   const statusCfg  = STATUS_CONFIG[data.subscriptionStatus as keyof typeof STATUS_CONFIG] ?? STATUS_CONFIG.active
   const StatusIcon = statusCfg.icon
   const isPaid     = data.plan !== 'free'
-  const planPrice  = PLAN_PRICES[data.plan]
+  const currentBilling: Billing = data.billing ?? 'monthly'
+  const planPrice  = isPaidPlan(data.plan) ? PLAN_PRICES[data.plan][currentBilling] : null
+  const periodWord = currentBilling === 'annual' ? 'año' : 'mes'
+  // Un plan pago mensual y activo puede pasarse al anual del mismo plan.
+  const canGoAnnual = isPaidPlan(data.plan) && currentBilling === 'monthly' && data.subscriptionStatus === 'active'
   const upgradePlans = (['basic', 'pro', 'premium'] as const).filter(
     (slug) => PLAN_ORDER.indexOf(slug) > PLAN_ORDER.indexOf(data.plan)
   )
@@ -145,7 +140,7 @@ export function SubscriptionTab() {
             <p className="text-2xl font-black text-foreground">{PLAN_LABELS[data.plan] ?? data.plan}</p>
           </div>
           {isPaid && planPrice && (
-            <p className="text-sm text-muted-foreground">{formatCOP(planPrice)}/mes</p>
+            <p className="text-sm text-muted-foreground">{formatCOP(planPrice)}/{periodWord}</p>
           )}
         </div>
 
@@ -171,7 +166,7 @@ export function SubscriptionTab() {
         {isPaid && data.subscriptionStatus === 'active' && data.subscriptionEndDate && planPrice && (
           <p className="mt-4 text-xs text-muted-foreground bg-muted rounded-lg px-3 py-2">
             <span className="font-semibold text-foreground">Renovación automática:</span> el{' '}
-            {formatDate(data.subscriptionEndDate)} se cobrarán {formatCOP(planPrice)} y tu plan se renovará un mes más.
+            {formatDate(data.subscriptionEndDate)} se cobrarán {formatCOP(planPrice)} y tu plan se renovará un {periodWord} más.
             Si no quieres que se renueve, cancela antes de esa fecha de corte.
           </p>
         )}
@@ -205,15 +200,50 @@ export function SubscriptionTab() {
         </div>
       )}
 
+      {/* Pasar al pago anual del mismo plan */}
+      {canGoAnnual && isPaidPlan(data.plan) && (
+        <div className="flex items-center justify-between gap-3 bg-primary/10 border border-primary/30 rounded-xl px-4 py-3">
+          <div>
+            <p className="font-semibold text-foreground text-sm">Pásate al pago anual y ahorra {formatCOP(annualSavings(data.plan))}</p>
+            <p className="text-xs text-muted-foreground">
+              {formatCOP(PLAN_PRICES[data.plan].annual)} al año (un mes gratis). Al activarse se cancela tu cobro mensual.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleUpgrade(data.plan, 'annual')}
+            disabled={isPending}
+            className="shrink-0 bg-primary text-primary-foreground text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          >
+            Pagar anual
+          </button>
+        </div>
+      )}
+
       {/* Upgrade options */}
       {upgradePlans.length > 0 && (
         <div className="flex flex-col gap-3">
-          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-            {data.plan === 'free' ? 'Elige tu plan' : 'Mejorar plan'}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              {data.plan === 'free' ? 'Elige tu plan' : 'Mejorar plan'}
+            </p>
+            <div className="inline-flex rounded-full bg-muted p-0.5 text-[11px] font-bold" role="group" aria-label="Forma de pago">
+              {(['monthly', 'annual'] as const).map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  aria-pressed={billing === b}
+                  onClick={() => setBilling(b)}
+                  className={`rounded-full px-2.5 py-1 transition-colors ${billing === b ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}
+                >
+                  {b === 'monthly' ? 'Mensual' : 'Anual · 1 mes gratis'}
+                </button>
+              ))}
+            </div>
+          </div>
           <p className="text-xs text-muted-foreground -mt-1">
-            Los planes pagos son una suscripción mensual con <span className="text-foreground font-semibold">renovación automática</span>:
-            se cobra cada mes en tu fecha de corte hasta que canceles. Puedes cancelar cuando quieras desde esta pantalla;
+            Los planes pagos son una suscripción con <span className="text-foreground font-semibold">renovación automática</span>:
+            se cobra cada {billing === 'annual' ? 'año' : 'mes'} en tu fecha de corte hasta que canceles. Puedes cancelar cuando quieras desde esta pantalla;
             si no cancelas antes de la fecha de corte, se renueva. Más detalles en los{' '}
             <Link href="/terms#suscripciones" target="_blank" className="underline hover:text-foreground">términos</Link>.
             {data.plan !== 'free' && ' Al activarse el nuevo plan se cancela el actual.'}
@@ -222,14 +252,21 @@ export function SubscriptionTab() {
             <div key={slug} className="flex items-center justify-between bg-card border border-border rounded-xl px-4 py-3">
               <div>
                 <p className="font-semibold text-foreground text-sm">{PLAN_LABELS[slug]}</p>
-                <p className="text-xs text-muted-foreground">{formatCOP(PLAN_PRICES[slug])}/mes</p>
+                {billing === 'annual' ? (
+                  <p className="text-xs text-muted-foreground">
+                    {formatCOP(PLAN_PRICES[slug].annual)}/año · equivale a {formatCOP(annualPerMonth(slug))}/mes ·{' '}
+                    <span className="text-primary font-semibold">ahorras {formatCOP(annualSavings(slug))}</span>
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">{formatCOP(PLAN_PRICES[slug].monthly)}/mes</p>
+                )}
                 {isProPlan(slug) && !isProPlan(data.plan) && (
                   <p className="text-[11px] text-primary mt-1">Incluye Tiendas cercanas, push y alertas de proximidad</p>
                 )}
               </div>
               <button
                 type="button"
-                onClick={() => handleUpgrade(slug)}
+                onClick={() => handleUpgrade(slug, billing)}
                 disabled={isPending}
                 className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
               >

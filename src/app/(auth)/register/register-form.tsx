@@ -8,37 +8,23 @@ import { Check } from '@/components/ui/icons'
 import { PasswordInput } from '@/components/ui/password-input'
 import { getPlanFeatures } from '@/lib/plan-features'
 import type { PlanSlug } from '@/lib/plan-limits'
+import {
+  annualSavings, formatCOP, isPaidPlan, PLAN_PRICES, type Billing,
+} from '@/lib/plan-pricing'
 
-const PLANS = [
-  {
-    slug: 'free',
-    label: 'Gratis',
-    price: null,
-    badge: null,
-    description: 'Empieza sin riesgo. Sin tarjeta de crédito.',
-  },
-  {
-    slug: 'basic',
-    label: 'Básico',
-    price: '$49.900/mes',
-    badge: null,
-    description: 'Hasta 3 tarjetas y 500 clientes.',
-  },
-  {
-    slug: 'pro',
-    label: 'Pro',
-    price: '$99.900/mes',
-    badge: 'Más popular',
-    description: 'Hasta 10 tarjetas y 2.000 clientes.',
-  },
-  {
-    slug: 'premium',
-    label: 'Premium',
-    price: '$179.900/mes',
-    badge: null,
-    description: 'Tarjetas y clientes ilimitados.',
-  },
+const PLANS: { slug: PlanSlug; label: string; badge: string | null; description: string }[] = [
+  { slug: 'free',    label: 'Gratis',  badge: null,          description: 'Empieza sin riesgo. Sin tarjeta de crédito.' },
+  { slug: 'basic',   label: 'Básico',  badge: null,          description: 'Hasta 3 tarjetas y 500 clientes.' },
+  { slug: 'pro',     label: 'Pro',     badge: 'Más popular', description: 'Hasta 10 tarjetas y 2.000 clientes.' },
+  { slug: 'premium', label: 'Premium', badge: null,          description: 'Tarjetas y clientes ilimitados.' },
 ]
+
+function priceLabel(slug: PlanSlug, billing: Billing): string {
+  if (!isPaidPlan(slug)) return 'Gratis'
+  return billing === 'annual'
+    ? `${formatCOP(PLAN_PRICES[slug].annual)}/año`
+    : `${formatCOP(PLAN_PRICES[slug].monthly)}/mes`
+}
 
 function SubmitButton({ isPaid }: { isPaid: boolean }) {
   const { pending } = useFormStatus()
@@ -57,8 +43,9 @@ function SubmitButton({ isPaid }: { isPaid: boolean }) {
   )
 }
 
-export function RegisterForm({ initialPlan }: { initialPlan: string }) {
+export function RegisterForm({ initialPlan, initialBilling }: { initialPlan: string; initialBilling: Billing }) {
   const [selectedPlan, setSelectedPlan] = useState(initialPlan)
+  const [billing, setBilling] = useState<Billing>(initialBilling)
   const [state, formAction] = useFormState<RegisterResult, FormData>(registerAction, null)
   const [cfToken, setCfToken] = useState('')
   const [cfReset, setCfReset] = useState(0)
@@ -82,6 +69,21 @@ export function RegisterForm({ initialPlan }: { initialPlan: string }) {
       {/* Plan selector */}
       <div className="mb-6">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Selecciona tu plan</p>
+        <div className="mb-2">
+          <div className="grid grid-cols-2 rounded-full bg-muted p-0.5 text-xs font-bold" role="group" aria-label="Forma de pago">
+            {(['monthly', 'annual'] as const).map((b) => (
+              <button
+                key={b}
+                type="button"
+                aria-pressed={billing === b}
+                onClick={() => setBilling(b)}
+                className={`rounded-full px-3 py-1.5 transition-colors whitespace-nowrap ${billing === b ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}
+              >
+                {b === 'monthly' ? 'Mensual' : <>Anual <span className="text-primary">· 1 mes gratis</span></>}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           {PLANS.map((plan) => {
             const active = selectedPlan === plan.slug
@@ -107,7 +109,7 @@ export function RegisterForm({ initialPlan }: { initialPlan: string }) {
                       {plan.label}
                     </p>
                     <p className="text-[10px] text-muted-foreground mt-0.5">
-                      {plan.price ?? 'Gratis'}
+                      {priceLabel(plan.slug, billing)}
                     </p>
                   </div>
                   {active && (
@@ -130,6 +132,7 @@ export function RegisterForm({ initialPlan }: { initialPlan: string }) {
 
       <form action={formAction} className="flex flex-col gap-4">
         <input type="hidden" name="plan" value={selectedPlan} />
+        <input type="hidden" name="billing" value={billing} />
         <input type="hidden" name="cf_token" value={cfToken} />
 
         <div>
@@ -188,12 +191,22 @@ export function RegisterForm({ initialPlan }: { initialPlan: string }) {
           </div>
         )}
 
-        {isPaid && (
+        {isPaidPlan(selectedPlan) && (
           <p className="text-xs text-muted-foreground leading-relaxed bg-muted border border-border rounded-xl px-4 py-3">
             <span className="font-semibold text-foreground">Suscripción con renovación automática.</span>{' '}
-            Se te cobrará {PLANS.find((p) => p.slug === selectedPlan)?.price} cada mes, en la misma fecha del primer cobro,
-            hasta que canceles. Puedes cancelar cuando quieras desde Ajustes → Suscripción; si no cancelas antes de la fecha
-            de corte, se renueva y se cobra el siguiente mes.{' '}
+            {billing === 'annual' ? (
+              <>
+                Se te cobrará {formatCOP(PLAN_PRICES[selectedPlan].annual)} una vez al año (ahorras{' '}
+                {formatCOP(annualSavings(selectedPlan))} frente a pagar mes a mes), en la misma fecha del primer cobro,
+                hasta que canceles. Si no cancelas antes de la fecha de corte, se renueva por otro año.
+              </>
+            ) : (
+              <>
+                Se te cobrará {formatCOP(PLAN_PRICES[selectedPlan].monthly)} cada mes, en la misma fecha del primer cobro,
+                hasta que canceles. Si no cancelas antes de la fecha de corte, se renueva y se cobra el siguiente mes.
+              </>
+            )}{' '}
+            Puedes cancelar cuando quieras desde Ajustes → Suscripción.{' '}
             <Link href="/terms#suscripciones" target="_blank" className="underline hover:text-foreground">Ver política de cancelación</Link>.
           </p>
         )}

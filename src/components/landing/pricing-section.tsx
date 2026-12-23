@@ -1,12 +1,18 @@
+'use client'
+
+import { useState } from 'react'
 import Link from 'next/link'
 import { Reveal } from './reveal'
+import {
+  annualPerMonth, annualSavings, formatCOP, PLAN_PRICES, pricePerDay, twelveMonthsPrice,
+  type Billing, type PaidPlanSlug,
+} from '@/lib/plan-pricing'
 
 type Feature = { text: string; included?: boolean }
 
 const PLANS: {
-  key: string
+  key: PaidPlanSlug
   name: string
-  price: string
   note: string
   cta: string
   pro?: boolean
@@ -15,8 +21,7 @@ const PLANS: {
   {
     key: 'basic',
     name: 'Básico',
-    price: '$49.900',
-    note: 'Menos que un café',
+    note: 'Para empezar a fidelizar',
     cta: 'Elegir Básico',
     features: [
       { text: 'Hasta 3 tarjetas de fidelización' },
@@ -33,7 +38,6 @@ const PLANS: {
   {
     key: 'pro',
     name: 'Pro',
-    price: '$99.900',
     note: 'Si recuperas solo 2 clientes recurrentes al mes, el plan se paga solo.',
     cta: 'Quiero el Pro →',
     pro: true,
@@ -53,7 +57,6 @@ const PLANS: {
   {
     key: 'premium',
     name: 'Premium',
-    price: '$179.900',
     note: 'Para negocios en serio',
     cta: 'Elegir Premium',
     features: [
@@ -71,13 +74,23 @@ const PLANS: {
 ]
 
 export function PricingSection() {
+  // El anual se muestra primero: el precio por mes se ve más bajo y el ahorro, en pesos.
+  const [billing, setBilling] = useState<Billing>('annual')
+  const annual = billing === 'annual'
+
   return (
     <section id="precios" className="lp-sec">
       <div className="lp-wrap">
         <Reveal className="lp-center">
           <div className="lp-kicker">Precios</div>
           <h2 className="lp-h2">Elige el plan de tu negocio</h2>
-          <p className="lp-lead">Se cobra cada mes de forma automática. Cancela cuando quieras.</p>
+          <p className="lp-lead">Se cobra de forma automática. Cancela cuando quieras.</p>
+          <div className="lp-billing" role="group" aria-label="Forma de pago">
+            <button type="button" aria-pressed={!annual} onClick={() => setBilling('monthly')}>Mensual</button>
+            <button type="button" aria-pressed={annual} onClick={() => setBilling('annual')}>
+              Anual <span className="lp-save">1 mes gratis</span>
+            </button>
+          </div>
         </Reveal>
 
         <Reveal>
@@ -99,7 +112,20 @@ export function PricingSection() {
                     <h3 className="lp-plan-name">{p.name}</h3>
                     {p.pro && <span className="lp-pop">Más popular</span>}
                   </div>
-                  <div className="lp-price"><b>{p.price}</b><span>/mes</span></div>
+                  <div className="lp-price">
+                    <b>{formatCOP(annual ? annualPerMonth(p.key) : PLAN_PRICES[p.key].monthly)}</b>
+                    <span>/mes</span>
+                  </div>
+                  {annual ? (
+                    <p className="lp-bill-note">
+                      <s>{formatCOP(twelveMonthsPrice(p.key))}</s>{' '}
+                      <strong>{formatCOP(PLAN_PRICES[p.key].annual)} al año</strong>
+                      <br />
+                      Ahorras {formatCOP(annualSavings(p.key))}: un mes gratis
+                    </p>
+                  ) : (
+                    <p className="lp-bill-note">Menos de {formatCOP(pricePerDay(p.key, 'monthly'))} al día</p>
+                  )}
                   <p className="lp-plan-note">{p.note}</p>
                 </div>
                 <ul className="lp-list">
@@ -107,15 +133,15 @@ export function PricingSection() {
                     <li key={f.text} className={`lp-li${f.included === false ? ' no' : ''}`}>{f.text}</li>
                   ))}
                 </ul>
-                <Link href={`/register?plan=${p.key}`} className="lp-btn lp-plan-cta">{p.cta}</Link>
+                <Link href={`/register?plan=${p.key}&billing=${billing}`} className="lp-btn lp-plan-cta">{p.cta}</Link>
               </div>
             </Reveal>
           ))}
         </div>
 
         <p className="lp-fine">
-          Precios en pesos colombianos. Los planes pagos se renuevan automáticamente cada mes hasta que canceles desde Ajustes.
-          Lee la <Link href="/terms#suscripciones">política de cancelación</Link>.
+          Precios en pesos colombianos. Los planes pagos se renuevan automáticamente cada mes, o cada año si eliges el pago anual,
+          hasta que canceles desde Ajustes. Lee la <Link href="/terms#suscripciones">política de cancelación</Link>.
         </p>
       </div>
     </section>

@@ -27,7 +27,7 @@ export default function TermsPage() {
       <Section title="2. Cuentas de negocio y planes">
         <p>
           Los negocios se registran eligiendo un plan (Gratis, Básico, Pro o Premium), cada uno con límites de
-          tarjetas, clientes y funciones. Los planes pagos son suscripciones mensuales que se cobran a través
+          tarjetas, clientes y funciones. Los planes pagos son suscripciones mensuales o anuales que se cobran a través
           de Mercado Pago y se renuevan automáticamente, según la sección 3. El negocio debe dar información
           veraz y es responsable de lo que se haga con su cuenta.
         </p>
@@ -37,13 +37,13 @@ export default function TermsPage() {
             <ul className="list-disc pl-5 flex flex-col gap-2">
               <li>
                 <strong>Renovación automática.</strong> Al suscribirte a un plan pago autorizas el cobro
-                recurrente del valor del plan cada mes, en la misma fecha del primer cobro (la &quot;fecha
-                de corte&quot;), hasta que canceles.
+                recurrente del valor del plan cada mes, o cada año si eliges el pago anual, en la misma
+                fecha del primer cobro (la &quot;fecha de corte&quot;), hasta que canceles.
               </li>
               <li>
                 <strong>Cómo cancelar.</strong> Puedes cancelar en cualquier momento desde Ajustes →
                 Suscripción en la versión web. Si no cancelas antes de la fecha de corte, la suscripción
-                se renueva y se cobra el mes siguiente.
+                se renueva y se cobra el periodo siguiente (un mes o un año, según tu forma de pago).
               </li>
               <li>
                 <strong>Efecto de la cancelación.</strong> Al cancelar dejamos de cobrarte. Mantienes tu
@@ -56,8 +56,10 @@ export default function TermsPage() {
                 gracia, tu cuenta pasa al plan Gratis.
               </li>
               <li>
-                <strong>Cambio de plan.</strong> Cambiar de plan inicia una nueva suscripción con su propia
-                fecha de corte; la suscripción anterior se cancela cuando se activa la nueva.
+                <strong>Cambio de plan.</strong> Cambiar de plan, o pasar de pago mensual a anual, inicia una
+                nueva suscripción con su propia fecha de corte; la suscripción anterior se cancela cuando se
+                activa la nueva. El pago anual no se reembolsa de forma proporcional si cancelas antes de
+                terminar el año: conservas el plan hasta el final del periodo pagado.
               </li>
               <li>
                 <strong>Reembolsos.</strong> Los cobros de períodos ya iniciados no se reembolsan, sin

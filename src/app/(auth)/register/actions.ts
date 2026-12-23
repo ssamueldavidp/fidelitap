@@ -22,6 +22,7 @@ const registerSchema = z.object({
     .regex(/[A-Z]/, 'Debe tener al menos una mayúscula')
     .regex(/[0-9]/, 'Debe tener al menos un número'),
   plan: z.enum(['free', 'basic', 'pro', 'premium']).default('free'),
+  billing: z.enum(['monthly', 'annual']).default('monthly'),
 })
 
 export type RegisterResult =
@@ -51,12 +52,13 @@ export async function registerAction(
     email: formData.get('email'),
     password: formData.get('password'),
     plan: formData.get('plan') || 'free',
+    billing: formData.get('billing') || 'monthly',
   })
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
   }
 
-  const { businessName, email, password, plan } = parsed.data
+  const { businessName, email, password, plan, billing } = parsed.data
 
   // 1. Crear usuario en Supabase Auth
   const supabase = await createClient()
@@ -98,6 +100,7 @@ export async function registerAction(
       businessId: newBiz.id,
       businessEmail: email,
       planSlug: plan as PlanSlug,
+      billing,
     })
 
     return { checkoutUrl }

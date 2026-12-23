@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import { billingFromAmount, isPaidPlan } from '@/lib/plan-pricing'
 
 export async function GET() {
   const supabase = await createClient()
@@ -28,12 +29,18 @@ export async function GET() {
     .order('created_at', { ascending: false })
     .limit(10)
 
+  // Periodicidad vigente: según el último cobro aprobado del plan actual (los anuales valen
+  // más de 5 mensualidades). Sin cobros todavía se asume mensual.
+  const lastPaid = (events ?? []).find((e) => e.status === 'approved' && e.plan_slug === business.plan && e.amount_cop)
+  const billing = isPaidPlan(business.plan) ? billingFromAmount(business.plan, lastPaid?.amount_cop) : 'monthly'
+
   // No exponer mp_preapproval_id ni mp_payer_email al cliente
   return NextResponse.json(
     {
       plan:                business.plan,
       subscriptionStatus:  business.subscription_status,
       subscriptionEndDate: business.subscription_end_date,
+      billing,
       hasActiveSubscription: !!business.subscription_status && business.subscription_status !== 'canceled',
       paymentHistory:      events ?? [],
     },

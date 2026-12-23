@@ -2,19 +2,22 @@
 
 import { useState } from 'react'
 import { StampIcon } from '@/components/cards/stamp-icon'
-import { Gift, MapPin, Navigation, Search, Check, CreditCard, Users } from '@/components/ui/icons'
+import { MapPin, Search, CreditCard, Users, ChevronDown, Building2, Check } from '@/components/ui/icons'
 
-// Demo animada de cómo un cliente encuentra el negocio en "Tiendas cercanas":
-// 1) mapa con tiendas alrededor, 2) lista con tu tienda destacada, 3) tu tarjeta lista para activar.
+// Demo animada de cómo un cliente encuentra el negocio en "Tiendas cercanas". Reproduce las
+// pantallas reales de la app (mobile/lib/customer/stores_screen.dart y
+// auth/activate_card_screen.dart): 1) elegir ubicación o ciudad, 2) la lista con la tienda
+// tal como se ve, 3) el formulario para activar la tarjeta.
 // Avanza sola (la barra de progreso de cada paso dispara el siguiente al terminar su
 // animación) y se pausa al pasar el mouse o al elegir un paso. Con "reducir movimiento"
 // no avanza sola.
 
 type Props = {
   businessName: string
+  cardName: string
   category: string | null
   city: string | null
-  logoUrl: string | null
+  avatarUrl: string | null
   color: string
   stampIcon: string
   stampsRequired: number
@@ -24,15 +27,15 @@ type Props = {
 const STEPS = [
   {
     title: 'Te buscan cerca',
-    body: 'En la app o en fidelitap.co/tiendas, ven las tiendas que tienen alrededor.',
+    body: 'En la pestaña Tiendas de la app o en fidelitap.co/tiendas, usan su ubicación o buscan su ciudad.',
   },
   {
     title: 'Ven tu tienda y tu premio',
-    body: 'Tu logo, tu categoría, a cuántos metros estás y lo que pueden ganar.',
+    body: 'Tu tarjeta sale con tu categoría, tu ciudad, a qué distancia estás y tu premio.',
   },
   {
-    title: 'Activan tu tarjeta',
-    body: 'Queda en su Wallet y empieza a sumar sellos contigo.',
+    title: 'Se unen con un toque',
+    body: 'Tocan Unirme, dejan su nombre y correo, lo confirman con un código y ya pueden sumar sellos contigo.',
   },
 ] as const
 
@@ -55,9 +58,9 @@ export function DirectoryShowcase(props: Props) {
     >
       <Phone>
         <div key={step} className="absolute inset-0 animate-in fade-in slide-in-from-bottom-2 duration-500">
-          {step === 0 && <MapScreen {...props} />}
+          {step === 0 && <SearchScreen {...props} />}
           {step === 1 && <ListScreen {...props} />}
-          {step === 2 && <CardScreen {...props} />}
+          {step === 2 && <ActivateScreen {...props} />}
         </div>
       </Phone>
 
@@ -114,225 +117,163 @@ function Phone({ children }: { children: React.ReactNode }) {
   // Se dibuja a 280×560 y se reduce para que la demo acompañe sin dominar la página.
   return (
     <div className="h-[448px] w-[224px] shrink-0">
-    <div className="relative h-[560px] w-[280px] origin-top-left scale-[0.8] rounded-[46px] bg-[#12161C] p-[10px]">
-      <div className="relative h-full w-full overflow-hidden rounded-[37px] bg-[#F7FAF8] text-[#0B1F16]">
-        <div className="absolute left-1/2 top-2.5 z-20 h-[22px] w-[86px] -translate-x-1/2 rounded-full bg-[#0B1F16]" />
-        {children}
-      </div>
-    </div>
-    </div>
-  )
-}
-
-function Logo({ name, url, color, size = 40 }: { name: string; url: string | null; color: string; size?: number }) {
-  return (
-    <span
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-2xl font-display font-bold text-white"
-      style={{ width: size, height: size, background: color, fontSize: size * 0.42 }}
-    >
-      {url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className="h-full w-full object-cover" />
-      ) : (
-        name.charAt(0).toUpperCase()
-      )}
-    </span>
-  )
-}
-
-function ScreenHeader({ title }: { title: string }) {
-  return (
-    <div className="px-5 pt-12">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#087A47]">fidelitap</p>
-      <p className="font-display text-[22px] font-bold leading-tight tracking-tight">{title}</p>
-    </div>
-  )
-}
-
-/* Paso 1: mapa con el cliente y las tiendas alrededor */
-function MapScreen({ businessName, logoUrl, color, city }: Props) {
-  return (
-    <div className="relative h-full">
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 260 540" preserveAspectRatio="xMidYMid slice" aria-hidden>
-        <rect width="260" height="540" fill="#E9F3EE" />
-        <rect x="150" y="70" width="90" height="70" rx="10" fill="#D5EBDF" />
-        <rect x="18" y="300" width="80" height="90" rx="10" fill="#D5EBDF" />
-        <g stroke="#FFFFFF" strokeLinecap="round">
-          <path d="M-10 190 L270 160" strokeWidth="16" />
-          <path d="M80 -10 L120 560" strokeWidth="14" />
-          <path d="M-10 420 L270 380" strokeWidth="12" />
-          <path d="M200 -10 L180 560" strokeWidth="9" />
-          <path d="M-10 280 L270 300" strokeWidth="7" />
-        </g>
-      </svg>
-
-      <div className="absolute inset-x-0 top-0 z-10 px-4 pt-11">
-        <div className="flex items-center gap-2 rounded-2xl bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#5B6B63] shadow-[0_8px_20px_rgba(11,31,22,0.10)]">
-          <Search size={16} className="shrink-0" />
-          <span className="truncate">{city ? `Tiendas en ${city}` : 'Tiendas cerca de mí'}</span>
-        </div>
-      </div>
-
-      {/* Tiendas vecinas */}
-      <MiniPin x={58} y={150} />
-      <MiniPin x={196} y={250} />
-      <MiniPin x={40} y={360} />
-
-      {/* Tu tienda */}
-      <div className="absolute z-10" style={{ left: 150, top: 196 }}>
-        <div className="ft-bob -translate-x-1/2 -translate-y-full">
-          <div className="mb-1.5 whitespace-nowrap rounded-full bg-[#087A47] px-3 py-1 text-center text-[11px] font-extrabold text-white shadow-lg">
-            {businessName}
-          </div>
-          <div className="mx-auto flex w-fit flex-col items-center">
-            <div className="rounded-[18px] bg-white p-1 shadow-[0_10px_24px_rgba(8,122,71,0.35)]">
-              <Logo name={businessName} url={logoUrl} color={color} size={40} />
-            </div>
-            <span className="-mt-1 h-3 w-3 rotate-45 bg-white" />
-          </div>
-        </div>
-      </div>
-
-      {/* El cliente */}
-      <div className="absolute" style={{ left: 112, top: 330 }}>
-        <span className="absolute -left-10 -top-10 h-20 w-20 animate-ping rounded-full bg-[#2F80ED]/25 [animation-duration:2.2s]" />
-        <span className="absolute -left-[9px] -top-[9px] block h-[18px] w-[18px] rounded-full border-[3px] border-white bg-[#2F80ED] shadow-md" />
-      </div>
-
-      <div className="absolute inset-x-3 bottom-3 z-10 rounded-3xl bg-white p-4 shadow-[0_-6px_24px_rgba(11,31,22,0.10)]">
-        <p className="text-[13px] font-bold text-[#5B6B63]">Cerca de ti</p>
-        <div className="mt-2 flex items-center gap-3">
-          <Logo name={businessName} url={logoUrl} color={color} size={36} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-bold">{businessName}</p>
-            <p className="flex items-center gap-1 text-[12px] text-[#5B6B63]">
-              <Navigation size={12} /> a 350 m
-            </p>
-          </div>
-          <span className="rounded-full bg-[#E3F4EB] px-2.5 py-1 text-[11px] font-extrabold text-[#087A47]">Ver</span>
+      <div className="relative h-[560px] w-[280px] origin-top-left scale-[0.8] rounded-[46px] bg-[#12161C] p-[10px]">
+        <div className="relative h-full w-full overflow-hidden rounded-[37px] bg-[#F5F7FA] text-[#12161C]">
+          <div className="absolute left-1/2 top-2.5 z-30 h-[22px] w-[86px] -translate-x-1/2 rounded-full bg-[#12161C]" />
+          {children}
         </div>
       </div>
     </div>
   )
 }
 
-function MiniPin({ x, y }: { x: number; y: number }) {
-  return (
-    <span className="absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#9AA9A1] shadow-md" style={{ left: x, top: y }}>
-      <MapPin size={15} />
-    </span>
-  )
-}
+const MUTED = '#6B7280'
 
-/* Paso 2: lista del directorio con tu tienda destacada */
-function ListScreen({ businessName, category, logoUrl, color, stampsRequired, benefit, stampIcon }: Props) {
+/* Cabecera real de la pestaña Tiendas: "Cerca de", buscador y categorías */
+function StoresHeader({ location, category }: { location: string; category: string | null }) {
   const chips = ['Todas', category ?? 'Cafetería', 'Barbería']
   return (
-    <div className="relative h-full">
-      <ScreenHeader title="Tiendas cercanas" />
-      <div className="mt-3 flex gap-1.5 overflow-hidden px-5">
+    <div className="px-4 pt-11">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EAF7F0] text-[#087A47]">
+          <MapPin size={18} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold" style={{ color: MUTED }}>Cerca de</p>
+          <p className="flex items-center gap-1 text-[13px] font-bold">
+            <span className="truncate">{location}</span> <ChevronDown size={14} />
+          </p>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 text-[12px]" style={{ color: MUTED }}>
+        <Search size={15} /> Busca tiendas o premios
+      </div>
+      <div className="mt-3 flex gap-1.5 overflow-hidden">
         {chips.map((c, i) => (
           <span
             key={c + i}
             className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold ${
-              i === 1 ? 'bg-[#087A47] text-white' : 'border border-[#DCE6E0] bg-white text-[#5B6B63]'
+              (category ? i === 1 : i === 0) ? 'bg-[#087A47] text-white' : 'bg-white text-[#6B7280]'
             }`}
           >
             {c}
           </span>
         ))}
       </div>
-
-      <div className="mt-4 flex flex-col gap-2.5 px-4">
-        <div className="relative rounded-3xl border-2 border-[#087A47] bg-white p-3.5 shadow-[0_14px_30px_rgba(8,122,71,0.18)]">
-          <span className="absolute -top-2.5 right-4 rounded-full bg-[#087A47] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
-            Tu tienda
-          </span>
-          <div className="flex items-center gap-3">
-            <Logo name={businessName} url={logoUrl} color={color} size={44} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-bold">{businessName}</p>
-              <p className="truncate text-[12px] text-[#5B6B63]">
-                {category ?? 'Tu categoría'} · a 350 m
-              </p>
-            </div>
-          </div>
-          <div className="mt-3 flex items-center gap-2 rounded-2xl bg-[#F1F8F4] px-3 py-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white" style={{ color }}>
-              <StampIcon value={stampIcon} size={16} />
-            </span>
-            <p className="min-w-0 flex-1 truncate text-[12px] font-semibold">
-              {stampsRequired} sellos = {benefit}
-            </p>
-          </div>
-        </div>
-
-        <GhostStore name="Tienda vecina" meta="a 600 m" />
-        <GhostStore name="Otra tienda" meta="a 1,2 km" />
-      </div>
-
-      <div className="absolute inset-x-0 bottom-0 flex justify-around border-t border-[#E3EBE6] bg-white px-4 pb-5 pt-2.5 text-[10px] font-bold text-[#9AA9A1]">
-        <span className="flex flex-col items-center gap-1"><CreditCard size={20} />Mis tarjetas</span>
-        <span className="flex flex-col items-center gap-1 text-[#087A47]"><MapPin size={20} weight="fill" />Tiendas</span>
-        <span className="flex flex-col items-center gap-1"><Users size={20} />Perfil</span>
-      </div>
+      <p className="mt-4 font-display text-[18px] font-bold tracking-tight">Tiendas cerca de ti</p>
     </div>
   )
 }
 
-function GhostStore({ name, meta }: { name: string; meta: string }) {
-  return (
-    <div className="flex items-center gap-3 rounded-3xl bg-white/70 p-3.5 opacity-60">
-      <span className="h-10 w-10 shrink-0 rounded-2xl bg-[#DCE6E0]" />
-      <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-bold text-[#5B6B63]">{name}</p>
-        <p className="text-[12px] text-[#9AA9A1]">{meta}</p>
-      </div>
-    </div>
-  )
-}
-
-/* Paso 3: la tarjeta de tu tienda, lista para activar */
-function CardScreen({ businessName, logoUrl, color, stampsRequired, benefit, stampIcon }: Props) {
-  const shown = Math.min(stampsRequired, 10)
+/* Paso 1: el cliente elige dónde buscar (hoja "¿Dónde buscamos?") */
+function SearchScreen({ city }: Props) {
   return (
     <div className="relative h-full">
-      <ScreenHeader title={businessName} />
-      <div className="mx-4 mt-4 overflow-hidden rounded-3xl p-4 text-white shadow-[0_16px_34px_rgba(11,31,22,0.25)]" style={{ background: color }}>
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-xl bg-white/90 p-0.5">
-            <Logo name={businessName} url={logoUrl} color={color} size={30} />
-          </span>
-          <p className="truncate text-[14px] font-bold">{businessName}</p>
+      <StoresHeader location="Elige tu ubicación" category={null} />
+      <div className="mx-4 mt-3 h-24 rounded-[22px] bg-white/70" />
+      <div className="absolute inset-0 bg-[#12161C]/30" />
+      <div className="absolute inset-x-0 bottom-0 rounded-t-[26px] bg-[#F5F7FA] px-5 pb-7 pt-5">
+        <p className="text-[16px] font-extrabold">¿Dónde buscamos?</p>
+        <div className="relative mt-4">
+          <div className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#087A47] text-[13px] font-bold text-white">
+            <MapPin size={16} /> Usar mi ubicación actual
+          </div>
+          <span className="ft-tap pointer-events-none absolute left-1/2 top-1/2 h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50" />
         </div>
-        <div className="mt-4 grid grid-cols-5 gap-2">
-          {Array.from({ length: shown }).map((_, i) => (
-            <span key={i} className="flex aspect-square items-center justify-center rounded-full border border-white/40 bg-white/15">
-              {i === shown - 1 ? <Gift size={15} /> : <StampIcon value={stampIcon} size={15} color="rgba(255,255,255,0.7)" />}
-            </span>
-          ))}
+        <div className="my-3 flex items-center gap-3 text-[11px]" style={{ color: MUTED }}>
+          <span className="h-px flex-1 bg-[#E6E9EE]" />o<span className="h-px flex-1 bg-[#E6E9EE]" />
         </div>
-        <p className="mt-3 text-[12px] font-semibold opacity-90">
-          {stampsRequired} sellos = {benefit}
-        </p>
+        <div className="flex items-center gap-2 rounded-2xl bg-white px-3 py-2.5 text-[12px]" style={{ color: city ? '#12161C' : MUTED }}>
+          <Building2 size={15} /> {city ?? 'Buscar por ciudad o dirección'}
+        </div>
       </div>
+    </div>
+  )
+}
 
+/* Paso 2: la lista, con la tarjeta de la tienda igual que en la app */
+function ListScreen({ businessName, category, city, avatarUrl, color, stampsRequired, benefit, stampIcon }: Props) {
+  const dots = Math.min(Math.max(stampsRequired, 1), 8)
+  return (
+    <div className="relative h-full">
+      <StoresHeader location="Tu ubicación actual" category={category} />
+      <div className="mt-3 px-4">
+        <div className="overflow-hidden rounded-[22px] bg-white ring-2 ring-[#087A47]/70">
+          <div className="relative h-[92px]" style={{ background: `linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 65%, black))` }}>
+            {avatarUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
+            )}
+            <span className="absolute -right-5 -top-6 h-24 w-24 rounded-full bg-white/10" />
+            <span className="absolute left-3 top-3 max-w-[150px] truncate rounded-full bg-[#12161C]/55 px-2.5 py-1 text-[10px] font-extrabold text-white">
+              {[category ?? 'Tienda', city].filter(Boolean).join(' · ')}
+            </span>
+            <span className="absolute right-3 top-3 rounded-full bg-white px-2.5 py-1 text-[10px] font-extrabold">350 m</span>
+            <div className="absolute bottom-3 left-3.5 flex gap-1">
+              {Array.from({ length: dots }).map((_, i) => (
+                <span
+                  key={i}
+                  className={`h-4 w-4 rounded-full border-2 border-white/75 ${i < Math.round(dots * 0.6) ? 'bg-white' : ''}`}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 px-3.5 pb-3.5">
+            <span
+              className="-mt-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border-[3px] border-white text-white"
+              style={{ background: color }}
+            >
+              <StampIcon value={stampIcon} size={18} color="#fff" />
+            </span>
+            <div className="min-w-0 flex-1 pt-2">
+              <p className="line-clamp-2 font-display text-[14px] font-bold leading-tight">{businessName}</p>
+              <p className="truncate text-[11px]" style={{ color: MUTED }}>{benefit}</p>
+            </div>
+            <span className="mt-2 shrink-0 rounded-full bg-[#087A47] px-2.5 py-1.5 text-[10px] font-extrabold text-white">Unirme</span>
+          </div>
+        </div>
+        <div className="mt-3 h-20 rounded-[22px] bg-white/60" />
+      </div>
+      <TabBar />
+    </div>
+  )
+}
+
+function TabBar() {
+  return (
+    <div className="absolute inset-x-0 bottom-0 flex justify-around border-t border-[#E6E9EE] bg-white px-4 pb-5 pt-2.5 text-[10px] font-bold text-[#9AA3AD]">
+      <span className="flex flex-col items-center gap-1"><CreditCard size={20} />Tarjetas</span>
+      <span className="flex flex-col items-center gap-1 text-[#087A47]"><MapPin size={20} weight="fill" />Tiendas</span>
+      <span className="flex flex-col items-center gap-1"><Users size={20} />Perfil</span>
+    </div>
+  )
+}
+
+/* Paso 3: pantalla "Activar tarjeta" de la app */
+function ActivateScreen({ businessName, cardName, benefit, stampsRequired }: Props) {
+  return (
+    <div className="relative h-full">
+      <p className="pt-11 text-center text-[14px] font-bold">Activar tarjeta</p>
+      <div className="mx-4 mt-3 rounded-[22px] bg-gradient-to-br from-[#0FB36A] to-[#087A47] p-4 text-white">
+        <p className="truncate text-[9px] font-extrabold uppercase tracking-[0.12em] opacity-85">{businessName}</p>
+        <p className="mt-1 truncate font-display text-[19px] font-bold leading-tight">{cardName}</p>
+        <p className="mt-1 truncate text-[12px] opacity-90">{benefit}</p>
+        <span className="mt-3 inline-block rounded-full bg-white/20 px-3 py-1 text-[10px] font-bold">{stampsRequired} sellos para completar</span>
+      </div>
       <div className="mx-4 mt-4">
-        <div className="relative">
-          <div className="flex h-12 items-center justify-center rounded-full bg-[#087A47] text-[14px] font-extrabold text-white shadow-[0_10px_22px_rgba(8,122,71,0.35)]">
+        <p className="text-[13px] font-bold">Tus datos</p>
+        {['Nombre completo', 'Email', 'Celular (opcional)'].map((f) => (
+          <div key={f} className="mt-2 rounded-xl bg-white px-3 py-2.5 text-[11px]" style={{ color: MUTED }}>{f}</div>
+        ))}
+        <div className="mt-2.5 flex items-center gap-2 text-[10px]" style={{ color: MUTED }}>
+          <span className="flex h-3.5 w-3.5 items-center justify-center rounded bg-[#087A47] text-white"><Check size={9} strokeWidth={3} /></span>
+          Acepto el tratamiento de mis datos
+        </div>
+        <div className="relative mt-3">
+          <div className="flex h-11 items-center justify-center rounded-full bg-[#087A47] text-[13px] font-extrabold text-white">
             Activar mi tarjeta
           </div>
-          <span className="ft-tap pointer-events-none absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50" />
-        </div>
-      </div>
-
-      <div className="ft-toast absolute inset-x-4 bottom-5 flex items-center gap-3 rounded-2xl bg-[#0B1F16] px-4 py-3 text-white shadow-xl">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#34D399] text-[#0B1F16]">
-          <Check size={16} strokeWidth={3} />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[13px] font-bold">¡Nuevo cliente!</p>
-          <p className="truncate text-[11px] opacity-75">Se unió desde Tiendas cercanas</p>
+          <span className="ft-tap pointer-events-none absolute left-1/2 top-1/2 h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50" />
         </div>
       </div>
     </div>

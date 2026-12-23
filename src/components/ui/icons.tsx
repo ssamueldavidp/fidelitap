@@ -51,6 +51,11 @@ import {
   WarningCircle,
   X as PhX,
   XCircle as PhXCircle,
+  Storefront,
+  NavigationArrow,
+  ArrowRight as PhArrowRight,
+  ArrowSquareOut,
+  UserPlus as PhUserPlus,
 } from '@phosphor-icons/react/dist/ssr'
 
 export interface IconProps {
@@ -125,3 +130,8 @@ export const TrendingUp = make(TrendUp, 'TrendingUp')
 export const Users = make(PhUsers, 'Users')
 export const BarChart3 = make(ChartBar, 'BarChart3')
 export const Clock = make(PhClock, 'Clock')
+export const Store = make(Storefront, 'Store')
+export const Navigation = make(NavigationArrow, 'Navigation')
+export const ArrowRight = make(PhArrowRight, 'ArrowRight')
+export const ExternalLink = make(ArrowSquareOut, 'ExternalLink')
+export const UserPlus = make(PhUserPlus, 'UserPlus')

@@ -108,3 +108,13 @@
 @media (prefers-reduced-motion: reduce) {
   .bar-grow { animation: none; }
 }
+
+/* Tiendas cercanas — demo animada del directorio (tiendas-cercanas/directory-showcase.tsx) */
+@keyframes ft-progress { from { width: 0%; } to { width: 100%; } }
+.ft-progress { width: 0%; animation-name: ft-progress; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes ft-tap { 0%, 35% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 45% { opacity: 0.9; } 70% { transform: translate(-50%, -50%) scale(5); opacity: 0; } 100% { opacity: 0; } }
+.ft-tap { animation: ft-tap 4.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .ft-progress { animation: none; width: 100%; }
+  .ft-tap { animation: none; opacity: 0; }
+  }

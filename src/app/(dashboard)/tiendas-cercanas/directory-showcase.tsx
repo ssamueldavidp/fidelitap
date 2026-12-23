@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { StampIcon } from '@/components/cards/stamp-icon'
-import { Gift, MapPin, Navigation, Search, Store, UserPlus, Check, CreditCard, Users } from '@/components/ui/icons'
+import { Gift, MapPin, Navigation, Search, Check, CreditCard, Users } from '@/components/ui/icons'
 
 // Demo animada de cómo un cliente encuentra el negocio en "Tiendas cercanas":
 // 1) mapa con tiendas alrededor, 2) lista con tu tienda destacada, 3) tu tarjeta lista para activar.
@@ -23,19 +23,16 @@ type Props = {
 
 const STEPS = [
   {
-    title: 'Un cliente busca cerca',
-    body: 'Abre Fidelitap y ve las tiendas que tiene alrededor, en la app o en fidelitap.co/tiendas.',
-    icon: Search,
+    title: 'Te buscan cerca',
+    body: 'En la app o en fidelitap.co/tiendas, ven las tiendas que tienen alrededor.',
   },
   {
-    title: 'Ve tu tienda y tu premio',
-    body: 'Le aparece tu logo, tu categoría, a cuántos metros estás y lo que puede ganar.',
-    icon: Store,
+    title: 'Ven tu tienda y tu premio',
+    body: 'Tu logo, tu categoría, a cuántos metros estás y lo que pueden ganar.',
   },
   {
-    title: 'Activa tu tarjeta en un toque',
-    body: 'Queda guardada en su Wallet y empieza a sumar sellos contigo. Un cliente nuevo.',
-    icon: UserPlus,
+    title: 'Activan tu tarjeta',
+    body: 'Queda en su Wallet y empieza a sumar sellos contigo.',
   },
 ] as const
 
@@ -52,7 +49,7 @@ export function DirectoryShowcase(props: Props) {
 
   return (
     <div
-      className="grid items-center gap-8 lg:grid-cols-[auto_1fr] lg:gap-12"
+      className="flex flex-col items-center gap-8 sm:flex-row sm:gap-10"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
@@ -64,66 +61,65 @@ export function DirectoryShowcase(props: Props) {
         </div>
       </Phone>
 
-      <ol className="flex flex-col gap-3" aria-label="Cómo te encuentran">
-        {STEPS.map((s, i) => {
-          const active = i === step
-          const Icon = s.icon
-          return (
-            <li key={s.title}>
-              <button
-                type="button"
-                onClick={() => pick(i)}
-                aria-current={active ? 'step' : undefined}
-                className={`group relative w-full overflow-hidden rounded-3xl border p-5 text-left transition-all ${
-                  active
-                    ? 'border-[#087A47]/30 bg-card shadow-card'
-                    : 'border-transparent bg-transparent hover:bg-card/60'
-                }`}
-              >
-                <div className="flex items-start gap-4">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.1em] text-muted-foreground">Así te ven</p>
+        <p className="mt-1 font-display text-[21px] font-bold leading-tight tracking-tight">Con tu nombre, tu logo y tu premio</p>
+        <ol className="mt-3 flex flex-col" aria-label="Cómo te encuentran">
+          {STEPS.map((s, i) => {
+            const active = i === step
+            return (
+              <li key={s.title}>
+                <button
+                  type="button"
+                  onClick={() => pick(i)}
+                  aria-current={active ? 'step' : undefined}
+                  className="flex w-full items-start gap-3 py-2.5 text-left"
+                >
                   <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-colors ${
-                      active ? 'bg-[#087A47] text-white' : 'bg-muted text-muted-foreground'
+                    className={`relative mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold transition-colors ${
+                      active ? 'bg-[#087A47] text-white' : 'border border-border text-muted-foreground'
                     }`}
                   >
-                    <Icon size={22} />
+                    {i + 1}
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-muted-foreground">Paso {i + 1}</p>
-                    <p className={`mt-0.5 font-display text-lg font-bold tracking-tight ${active ? 'text-foreground' : 'text-muted-foreground'}`}>
+                  <span className="min-w-0">
+                    <span className={`block text-[15px] ${active ? 'font-bold text-foreground' : 'font-medium text-muted-foreground'}`}>
                       {s.title}
-                    </p>
-                    <p className={`mt-1 text-[15px] leading-relaxed text-muted-foreground transition-all ${active ? 'opacity-100' : 'line-clamp-1 opacity-70'}`}>
-                      {s.body}
-                    </p>
-                  </div>
-                </div>
-                {active && (
-                  <span className="absolute inset-x-5 bottom-0 h-[3px] overflow-hidden rounded-full bg-muted">
-                    <span
-                      key={`${step}-${paused}`}
-                      className="ft-progress block h-full rounded-full bg-[#087A47]"
-                      style={{ animationDuration: `${DURATION_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }}
-                      onAnimationEnd={() => setStep((n) => (n + 1) % STEPS.length)}
-                    />
+                    </span>
+                    {active && (
+                      <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground animate-in fade-in duration-300">{s.body}</span>
+                    )}
+                    {active && (
+                      <span className="mt-2 block h-[2px] w-24 overflow-hidden rounded-full bg-muted">
+                        <span
+                          key={`${step}-${paused}`}
+                          className="ft-progress block h-full rounded-full bg-[#087A47]"
+                          style={{ animationDuration: `${DURATION_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+                          onAnimationEnd={() => setStep((n) => (n + 1) % STEPS.length)}
+                        />
+                      </span>
+                    )}
                   </span>
-                )}
-              </button>
-            </li>
-          )
-        })}
-      </ol>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
     </div>
   )
 }
 
 function Phone({ children }: { children: React.ReactNode }) {
+  // Se dibuja a 280×560 y se reduce para que la demo acompañe sin dominar la página.
   return (
-    <div className="relative mx-auto h-[560px] w-[280px] shrink-0 rounded-[46px] bg-[#0B1F16] p-[10px] shadow-[0_30px_60px_rgba(8,122,71,0.28)]">
+    <div className="h-[448px] w-[224px] shrink-0">
+    <div className="relative h-[560px] w-[280px] origin-top-left scale-[0.8] rounded-[46px] bg-[#12161C] p-[10px]">
       <div className="relative h-full w-full overflow-hidden rounded-[37px] bg-[#F7FAF8] text-[#0B1F16]">
         <div className="absolute left-1/2 top-2.5 z-20 h-[22px] w-[86px] -translate-x-1/2 rounded-full bg-[#0B1F16]" />
         {children}
       </div>
+    </div>
     </div>
   )
 }

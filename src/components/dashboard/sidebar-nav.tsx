@@ -52,7 +52,7 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
           >
             <Icon size={20} strokeWidth={1.9} />
             {label}
-            {(href === '/campaigns' || href === '/tiendas-cercanas') && (
+            {href === '/campaigns' && (
               <span
                 className={cn(
                   'ml-auto rounded-full px-2 py-0.5 text-[11px] font-extrabold tracking-wider',

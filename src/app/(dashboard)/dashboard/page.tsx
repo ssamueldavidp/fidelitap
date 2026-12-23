@@ -153,11 +153,11 @@ export default async function DashboardPage() {
   })
   const directoryNote = directory.listed
     ? directory.doneCount === directory.total
-      ? 'Ya apareces. Los clientes cercanos pueden encontrarte y activar tu tarjeta.'
-      : `Ya apareces. Completa ${directory.total - directory.doneCount === 1 ? '1 dato más' : `${directory.total - directory.doneCount} datos más`} para que te encuentren más fácil.`
+      ? 'Los clientes cerca de ti pueden encontrarte.'
+      : 'Completa tus datos para que te encuentren más fácil.'
     : directory.planOk
       ? 'Activa una tarjeta para empezar a aparecer.'
-      : 'Aparece en la app y en la web para que nuevos clientes te encuentren.'
+      : 'Que nuevos clientes te encuentren en la app y en la web.'
 
   return (
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 p-5 md:p-8">
@@ -305,36 +305,26 @@ export default async function DashboardPage() {
         <Kpi icon={TrendingUp} tone="lilac" label="Clientes que regresan" value={hasMetrics ? `${m.retencion_pct}%` : '—'} note="30 días" delay={380} />
       </div>
 
-      {/* Tiendas cercanas */}
+      {/* Tiendas cercanas: fila discreta */}
       <Link
         href="/tiendas-cercanas"
-        className={`${card} ${rise} group flex flex-wrap items-center gap-5 p-5 transition-transform hover:-translate-y-0.5 sm:flex-nowrap sm:p-6`}
-        style={{ animationDelay: '390ms' }}
+        className="group flex items-center gap-3.5 rounded-[18px] border border-border bg-card px-4 py-3.5 transition-colors hover:bg-muted/40 sm:px-5"
       >
-        <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-          <MapPin size={28} />
-          {directory.listed && (
-            <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0FB36A] opacity-75" />
-              <span className="relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-card bg-[#0FB36A]" />
-            </span>
-          )}
+        <MapPin size={22} className="shrink-0 text-primary" />
+        <p className="min-w-0 flex-1 text-[14.5px]">
+          <span className="font-bold">Tiendas cercanas</span>
+          <span className="hidden text-muted-foreground sm:inline"> · {directoryNote}</span>
+        </p>
+        <span
+          className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold sm:inline-flex ${
+            directory.listed ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'
+          }`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${directory.listed ? 'bg-[#087A47]' : 'bg-muted-foreground/40'}`} />
+          {directory.listed ? 'Ya apareces' : 'Aún no apareces'}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 font-display text-[19px] font-bold tracking-tight">
-            Tiendas cercanas
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${
-                directory.listed ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'
-              }`}
-            >
-              {directory.listed ? 'Ya apareces' : 'Aún no apareces'}
-            </span>
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">{directoryNote}</p>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-extrabold text-primary">
-          Ver cómo te ven <ArrowRight size={16} strokeWidth={2.4} className="transition-transform group-hover:translate-x-0.5" />
+        <span className="inline-flex shrink-0 items-center gap-1 text-[13.5px] font-bold text-primary">
+          Ver <ArrowRight size={14} strokeWidth={2.4} className="transition-transform group-hover:translate-x-0.5" />
         </span>
       </Link>
 

@@ -86,7 +86,7 @@ export default async function SettingsPage({
       {/* Cuenta tab */}
       {activeTab === 'cuenta' && (
         <section className="flex flex-col gap-6">
-          <div>
+          <div id="datos-negocio" className="scroll-mt-6">
             <h2 className="text-xs font-bold text-muted-foreground mb-4 uppercase tracking-wider">
               Datos del negocio
             </h2>

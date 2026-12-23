@@ -17,7 +17,11 @@ import {
   ScanLine,
   Check,
   Sparkles,
+  MapPin,
+  ArrowRight,
 } from '@/components/ui/icons'
+import { expiredMessage } from '@/lib/scanner/add-stamp'
+import { getDirectoryStatus } from '@/lib/directory-status'
 
 const card = 'rounded-[28px] border border-border bg-card shadow-card'
 const rise = 'animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both'
@@ -93,7 +97,7 @@ export default async function DashboardPage() {
 
   const { data: business } = await supabase
     .from('businesses')
-    .select('id, name, plan')
+    .select('id, name, plan, subscription_status, category, city, latitude, longitude')
     .eq('owner_id', user.id)
     .single()
   if (!business) redirect('/onboarding')
@@ -104,7 +108,7 @@ export default async function DashboardPage() {
     getDashboardOverview(business.id),
     supabase
       .from('loyalty_cards')
-      .select('id, name, benefit_description, stamps_required, design_config')
+      .select('id, name, benefit_description, stamps_required, design_config, is_active, expires_at')
       .eq('business_id', business.id)
       .is('deleted_at', null)
       .order('created_at', { ascending: true }),
@@ -138,6 +142,22 @@ export default async function DashboardPage() {
   const todayLabel = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1)
   const hasMetrics = m !== null
   const showUpsell = business.plan === 'free' || business.plan === 'basic'
+  const directory = getDirectoryStatus({
+    plan: business.plan,
+    subscriptionStatus: business.subscription_status,
+    hasLiveCard: cards.some((c) => c.is_active && !expiredMessage(c.expires_at)),
+    latitude: business.latitude,
+    longitude: business.longitude,
+    city: business.city,
+    category: business.category,
+  })
+  const directoryNote = directory.listed
+    ? directory.doneCount === directory.total
+      ? 'Ya apareces. Los clientes cercanos pueden encontrarte y activar tu tarjeta.'
+      : `Ya apareces. Completa ${directory.total - directory.doneCount === 1 ? '1 dato más' : `${directory.total - directory.doneCount} datos más`} para que te encuentren más fácil.`
+    : directory.planOk
+      ? 'Activa una tarjeta para empezar a aparecer.'
+      : 'Aparece en la app y en la web para que nuevos clientes te encuentren.'
 
   return (
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 p-5 md:p-8">
@@ -284,6 +304,39 @@ export default async function DashboardPage() {
         <Kpi icon={Gift} tone="sun" label="Premios canjeados" value={hasMetrics ? String(m.canjes_totales) : '—'} note={`${overview.rewardsThisMonth} este mes`} delay={320} />
         <Kpi icon={TrendingUp} tone="lilac" label="Clientes que regresan" value={hasMetrics ? `${m.retencion_pct}%` : '—'} note="30 días" delay={380} />
       </div>
+
+      {/* Tiendas cercanas */}
+      <Link
+        href="/tiendas-cercanas"
+        className={`${card} ${rise} group flex flex-wrap items-center gap-5 p-5 transition-transform hover:-translate-y-0.5 sm:flex-nowrap sm:p-6`}
+        style={{ animationDelay: '390ms' }}
+      >
+        <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
+          <MapPin size={28} />
+          {directory.listed && (
+            <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0FB36A] opacity-75" />
+              <span className="relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-card bg-[#0FB36A]" />
+            </span>
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 font-display text-[19px] font-bold tracking-tight">
+            Tiendas cercanas
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${
+                directory.listed ? 'bg-accent text-accent-foreground' : 'bg-muted text-muted-foreground'
+              }`}
+            >
+              {directory.listed ? 'Ya apareces' : 'Aún no apareces'}
+            </span>
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{directoryNote}</p>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-extrabold text-primary">
+          Ver cómo te ven <ArrowRight size={16} strokeWidth={2.4} className="transition-transform group-hover:translate-x-0.5" />
+        </span>
+      </Link>
 
       {/* Gráfica + actividad */}
       <div className="grid gap-6 lg:grid-cols-2">

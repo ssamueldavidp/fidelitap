@@ -227,7 +227,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
             label: const Text('Ver mi tienda en el directorio'),
           )
         else if (!planOk)
-          ElevatedButton(onPressed: widget.onOpenPlan, child: const Text('Incluido desde el plan Pro · Ver planes'))
+          ElevatedButton(onPressed: widget.onOpenPlan, child: const Text('Incluido en Pro y Premium · Ver mi plan'))
         else
           ElevatedButton(onPressed: () => _complete('card'), child: const Text('Activa una tarjeta para aparecer')),
       ],
@@ -290,7 +290,7 @@ class _NearbyStoresScreenState extends State<NearbyStoresScreen> {
           TextButton(
             onPressed: () => _complete(key),
             style: TextButton.styleFrom(foregroundColor: _green, padding: const EdgeInsets.symmetric(horizontal: 8)),
-            child: Text(key == 'plan' ? 'Ver planes' : 'Completar', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+            child: Text(key == 'plan' ? 'Ver mi plan' : 'Completar', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           ),
         ],
       ]),

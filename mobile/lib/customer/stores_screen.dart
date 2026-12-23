@@ -346,7 +346,7 @@ class _StoresScreenState extends State<StoresScreen> {
                               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                               itemCount: stores.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 16),
-                              itemBuilder: (_, i) => _StoreTile(store: stores[i], onTap: () => _openStore(stores[i])),
+                              itemBuilder: (_, i) => StoreTile(store: stores[i], onTap: () => _openStore(stores[i])),
                             ),
                           ),
           ),
@@ -392,10 +392,12 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
-class _StoreTile extends StatelessWidget {
+/// Tarjeta de una tienda en "Tiendas cercanas". La usa también la app del dueño
+/// (owner/nearby_stores_screen.dart) para mostrarle cómo lo ven los clientes.
+class StoreTile extends StatelessWidget {
   final StoreListingModel store;
   final VoidCallback onTap;
-  const _StoreTile({required this.store, required this.onTap});
+  const StoreTile({super.key, required this.store, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

@@ -49,10 +49,10 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
 
   return (
     <div className="min-h-screen bg-background text-foreground px-4 py-10">
-      <div className="max-w-2xl mx-auto flex flex-col gap-6">
+      <div className="max-w-4xl mx-auto flex flex-col gap-6">
         <div>
           <p className="text-primary text-xs font-bold uppercase tracking-widest mb-1">FideliTap</p>
-          <h1 className="text-3xl font-black">Tiendas cercanas</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight">Tiendas cercanas</h1>
           <p className="text-muted-foreground text-sm mt-1">
             Negocios con tarjeta de fidelización. Únete y empieza a acumular sellos.
           </p>
@@ -84,75 +84,97 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
             No hay tiendas por aquí todavía.
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             {stores.map((s) => {
-              const icon = (s.primary_card.design_config?.stamp_icon as string | undefined) ?? 'ph:shopping-bag'
-              const avatar = (
-                <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center text-2xl overflow-hidden shrink-0">
-                  {s.avatar_url
-                    // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={resolveStorageUrl(s.avatar_url) ?? undefined} alt="" className="w-full h-full object-cover" />
-                    : <StampIcon value={icon} size={26} className="text-foreground" />}
-                </div>
-              )
-              const meta = [s.category, s.city, s.distance_km != null ? `${s.distance_km.toFixed(1)} km` : s.address].filter(Boolean).join(' · ')
+              const design = s.primary_card.design_config ?? {}
+              const icon = (design.stamp_icon as string | undefined) ?? 'ph:shopping-bag'
+              const color = (design.color as string | undefined) ?? '#087A47'
+              const distance = s.distance_km != null
+                ? s.distance_km < 1 ? `${Math.round(s.distance_km * 1000)} m` : `${s.distance_km.toFixed(1)} km`
+                : null
+              const multi = s.cards.length > 1
+              const dots = Math.min(Math.max(s.primary_card.stamps_required, 1), 8)
 
-              // Una sola tarjeta: toda la fila lleva a ella, como siempre.
-              if (s.cards.length === 1) {
-                const card = s.cards[0]
+              // Misma tarjeta que la pestaña Tiendas de la app (mobile/lib/customer/stores_screen.dart).
+              const tile = (
+                <>
+                  <div className="relative h-28" style={{ background: `linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 62%, black))` }}>
+                    {s.avatar_url && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={resolveStorageUrl(s.avatar_url) ?? undefined} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
+                    )}
+                    <span className="pointer-events-none absolute -right-6 -top-8 h-32 w-32 rounded-full bg-white/10" />
+                    <span className="absolute left-3 top-3 max-w-[70%] truncate rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-extrabold text-white">
+                      {[s.category ?? 'Tienda', s.city].filter(Boolean).join(' · ')}
+                    </span>
+                    {distance && (
+                      <span className="absolute right-3 top-3 rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#12161C]">{distance}</span>
+                    )}
+                    <div className="absolute bottom-3 left-4 flex gap-1.5">
+                      {Array.from({ length: dots }).map((_, i) => (
+                        <span key={i} className={`h-[18px] w-[18px] rounded-full border-2 border-white/75 ${i < Math.round(dots * 0.6) ? 'bg-white' : ''}`} />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 px-4 pb-4">
+                    <span
+                      className="-mt-4 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-4 border-card text-white"
+                      style={{ background: color }}
+                    >
+                      <StampIcon value={icon} size={22} color="#fff" />
+                    </span>
+                    <div className="min-w-0 flex-1 pt-2">
+                      <p className="truncate font-display text-[17px] font-bold tracking-tight">{s.name}</p>
+                      <p className="truncate text-[13px] text-muted-foreground">
+                        {multi ? `${s.cards.length} tarjetas · ${s.primary_card.benefit_description}` : s.primary_card.benefit_description}
+                      </p>
+                      {!multi && <ExpiryWarning expiresAt={s.primary_card.expires_at} />}
+                    </div>
+                    {!multi && (
+                      <span className="mt-2 shrink-0 rounded-full bg-primary px-4 py-2 text-[13px] font-extrabold text-primary-foreground">Unirme</span>
+                    )}
+                  </div>
+                </>
+              )
+
+              // Una sola tarjeta: toda la tarjeta lleva a ella.
+              if (!multi) {
                 return (
                   <Link
                     key={s.id}
-                    href={`/c/${card.slug}`}
-                    className="flex items-center gap-4 bg-card border border-border rounded-2xl p-4 hover:border-primary/50 transition-colors"
+                    href={`/c/${s.primary_card.slug}`}
+                    className="overflow-hidden rounded-[28px] border border-border bg-card transition-transform hover:-translate-y-0.5"
                   >
-                    {avatar}
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold truncate">{s.name}</p>
-                      <p className="text-xs text-muted-foreground">{meta}</p>
-                      <p className="flex items-center gap-1 text-xs font-semibold mt-1.5 text-foreground/80 truncate">
-                        <Gift size={12} className="text-primary shrink-0" />
-                        {card.benefit_description}
-                      </p>
-                      <ExpiryWarning expiresAt={card.expires_at} />
-                    </div>
-                    <span className="text-xs font-bold text-primary shrink-0">Ver tarjeta →</span>
+                    {tile}
                   </Link>
                 )
               }
 
               // Varias tarjetas: la tienda aparece una vez y debajo cada tarjeta con su enlace.
               return (
-                <div key={s.id} className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-3">
-                  <div className="flex items-center gap-4">
-                    {avatar}
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold truncate">{s.name}</p>
-                      <p className="text-xs text-muted-foreground">{meta}</p>
-                      <p className="text-xs font-semibold mt-1.5 text-primary">{s.cards.length} tarjetas disponibles</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-2">
+                <div key={s.id} className="overflow-hidden rounded-[28px] border border-border bg-card">
+                  {tile}
+                  <div className="flex flex-col gap-2 px-4 pb-4">
                     {s.cards.map((card) => (
                       <Link
                         key={card.id}
                         href={`/c/${card.slug}`}
-                        className="flex items-center gap-3 rounded-xl border border-border bg-background/40 px-3 py-2.5 hover:border-primary/50 transition-colors"
+                        className="flex items-center gap-3 rounded-2xl bg-muted/60 px-3 py-2.5 transition-colors hover:bg-muted"
                       >
                         <StampIcon
                           value={(card.design_config?.stamp_icon as string | undefined) ?? 'ph:shopping-bag'}
                           size={18}
-                          className="text-primary shrink-0"
+                          className="shrink-0 text-primary"
                         />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold truncate">{card.name}</p>
-                          <p className="flex items-center gap-1 text-xs text-muted-foreground truncate">
-                            <Gift size={12} className="text-primary shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{card.name}</p>
+                          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                            <Gift size={12} className="shrink-0 text-primary" />
                             {card.benefit_description} · {card.stamps_required} sellos
                           </p>
                           <ExpiryWarning expiresAt={card.expires_at} />
                         </div>
-                        <span className="text-xs font-bold text-primary shrink-0">Ver →</span>
+                        <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-extrabold text-primary-foreground">Unirme</span>
                       </Link>
                     ))}
                   </div>

@@ -5,6 +5,7 @@ import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../shared/wallet_preview_card.dart';
+import '../core/features.dart';
 import '../shared/stamp_icon_picker.dart';
 
 // Ícono del sello: catálogo compartido con la web (shared/stamp_icons.dart).
@@ -93,7 +94,7 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       _bgType = c.bgType;
       _bgImageUrl = c.bgImageUrl;
       _logoUrl = c.logoUrl;
-      _multiRewards = c.multiRewards;
+      _multiRewards = multiLevelRewardsEnabled && c.multiRewards;
       final mu = c.maxUsesPerCustomer;
       if (mu != null && mu > 0) {
         _renewMode = mu == 1 ? 'once' : 'limit';
@@ -275,8 +276,10 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
       'logo_url': _logoUrl,
       'expires_at': _hasExpiry && _expiresAt != null ? _expiresAt!.toIso8601String() : null,
       'max_uses_per_customer': _renewMode == 'always' ? null : _renewMode == 'once' ? 1 : _maxUses,
-      'multi_rewards': _multiRewards,
-      'rewards': _multiRewards ? _rewardsJson : [],
+      if (multiLevelRewardsEnabled) ...{
+        'multi_rewards': _multiRewards,
+        'rewards': _multiRewards ? _rewardsJson : [],
+      },
     };
 
     try {
@@ -499,11 +502,11 @@ class _CardFormSheetState extends State<CardFormSheet> with SingleTickerProvider
         ];
       case 1:
         return [
-          _label('Premio (nivel base)'),
+          _label(multiLevelRewardsEnabled ? 'Premio (nivel base)' : 'Premio'),
           _field(_benefit, 'ej. Café gratis'),
           const SizedBox(height: 20),
 
-          _toggleRow(
+          if (multiLevelRewardsEnabled) _toggleRow(
             'Multi-nivel de premios',
             'Recompensas en distintos puntos del camino',
             _multiRewards,

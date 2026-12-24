@@ -1,7 +1,7 @@
 import { isOptionalTrustedStorageUrl } from '@/lib/trusted-url'
 import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { NextRequest, NextResponse } from 'next/server'
-import { normalizeLevels } from '@/lib/card-levels'
+import { normalizeLevels, MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { generateSlug } from '@/lib/slug'
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
 
   const cards = (data ?? []).map((c: RawCard) => {
     const cfg = (c.design_config as Record<string, string | boolean | null> | null) ?? {}
-    const rewards = (c.card_rewards as RawReward[] | null) ?? []
+    const rewards = MULTI_LEVEL_ENABLED ? ((c.card_rewards as RawReward[] | null) ?? []) : []
     return {
       id: c.id,
       name: c.name,
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
       bg_value: (cfg.bg_value as string) ?? '#0f172a',
       bg_image_url: (cfg.bg_image_url as string | null) ?? null,
       font: (cfg.font as string) ?? 'default',
-      multi_rewards: (cfg.multi_rewards as boolean) ?? false,
+      multi_rewards: MULTI_LEVEL_ENABLED && ((cfg.multi_rewards as boolean) ?? false),
       rewards,
     }
   })
@@ -74,6 +74,10 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
 
   const body = await req.json().catch(() => null)
+  if (!MULTI_LEVEL_ENABLED && body && typeof body === 'object') {
+    delete body.rewards
+    delete body.multi_rewards
+  }
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Cuerpo inválido' }, { status: 400 })
   const {
     name,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { mobileSupabaseClient, getMobileUser } from '@/lib/mobile/auth'
+import { MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 
 export async function GET(req: NextRequest) {
   const user = await getMobileUser(req)
@@ -44,7 +45,13 @@ export async function GET(req: NextRequest) {
       ...cc,
       loyalty_cards: {
         ...lc,
-        design_config: { ...cfg, logo_url: (cfg.logo_url as string | null) ?? lc.logo_url ?? null },
+        // Multinivel apagado: el cliente ve solo el premio de la tarjeta.
+        ...(MULTI_LEVEL_ENABLED ? {} : { card_rewards: [] }),
+        design_config: {
+          ...cfg,
+          logo_url: (cfg.logo_url as string | null) ?? lc.logo_url ?? null,
+          ...(MULTI_LEVEL_ENABLED ? {} : { multi_rewards: false }),
+        },
       },
     }
   })

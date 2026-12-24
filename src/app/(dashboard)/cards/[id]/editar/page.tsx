@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
+import { MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 import { CardEditor } from '@/components/cards/card-editor'
 
 export default async function EditarCardPage({
@@ -30,5 +31,5 @@ export default async function EditarCardPage({
   if (!card) notFound()
 
   const { card_rewards, ...cardFields } = card
-  return <CardEditor card={cardFields} existingRewards={card_rewards} businessName={business.name} />
+  return <CardEditor card={cardFields} existingRewards={MULTI_LEVEL_ENABLED ? card_rewards : []} businessName={business.name} />
 }

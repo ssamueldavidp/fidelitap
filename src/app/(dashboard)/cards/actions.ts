@@ -9,7 +9,7 @@ import { isCardLimitError } from '@/lib/customer-limit'
 import { generateSlug } from '@/lib/slug'
 import { readValidatedImage } from '@/lib/uploads'
 import { z } from 'zod'
-import { normalizeLevels } from '@/lib/card-levels'
+import { normalizeLevels, MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 
 const cardFormSchema = z.object({
   name: z.string().min(2, 'Mínimo 2 caracteres').max(50, 'Máximo 50 caracteres').trim(),
@@ -126,7 +126,8 @@ export async function createCardAction(
   })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
-  const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, multi_rewards, expires_at, max_uses_per_customer } = parsed.data
+  const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, expires_at, max_uses_per_customer } = parsed.data
+  const multi_rewards = MULTI_LEVEL_ENABLED && parsed.data.multi_rewards
 
   const rewardsParsed = multi_rewards ? parseRewards(formData.get('rewards_json')) : { rewards: [] }
   if ('error' in rewardsParsed) return rewardsParsed
@@ -244,7 +245,8 @@ export async function updateCardAction(
   })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
-  const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, multi_rewards, expires_at, max_uses_per_customer } = parsed.data
+  const { name, benefit_description, stamps_required, push_notify_threshold, stamp_icon, bg_type, color, style, bg_mode, expires_at, max_uses_per_customer } = parsed.data
+  const multi_rewards = MULTI_LEVEL_ENABLED && parsed.data.multi_rewards
   const existingConfig = card.design_config as Record<string, unknown>
 
   const rewardsParsed = multi_rewards ? parseRewards(formData.get('rewards_json')) : { rewards: [] }
@@ -297,8 +299,11 @@ export async function updateCardAction(
   if (error) return { error: 'Error actualizando tarjeta.' }
 
   // Replace the reward tiers wholesale — simplest correct approach for an edit.
-  const { error: deleteRewardsError } = await supabase.from('card_rewards').delete().eq('loyalty_card_id', cardId)
-  if (deleteRewardsError) return { error: 'Error actualizando los niveles de premio.' }
+  // Con el multinivel apagado no se tocan: los niveles guardados se conservan para cuando vuelva.
+  if (MULTI_LEVEL_ENABLED) {
+    const { error: deleteRewardsError } = await supabase.from('card_rewards').delete().eq('loyalty_card_id', cardId)
+    if (deleteRewardsError) return { error: 'Error actualizando los niveles de premio.' }
+  }
   if (multi_rewards && rewardsResult.rewards.length > 0) {
     const { error: rewardError } = await supabase.from('card_rewards').insert(
       rewardsResult.rewards.map((r, i) => ({

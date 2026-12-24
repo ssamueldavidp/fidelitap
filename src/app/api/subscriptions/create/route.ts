@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { createSubscriptionLink, getSubscriptionBilling, type PlanSlug } from '@/lib/mercadopago'
+import { hasUsedAnnualTrial, trialChargeDate } from '@/lib/subscriptions/trial'
 import { parseBilling } from '@/lib/plan-pricing'
 
 const VALID_PLANS: PlanSlug[] = ['basic', 'pro', 'premium']
@@ -72,6 +73,10 @@ export async function POST(request: NextRequest) {
       businessEmail: billing.email,
       planSlug,
       billing: billingPeriod,
+      // Prueba gratis de 5 días: solo en el anual y una vez por negocio.
+      firstChargeAt: billingPeriod === 'annual' && !(await hasUsedAnnualTrial(createServiceClient(), business.id))
+        ? trialChargeDate()
+        : undefined,
     })
     return NextResponse.json({ init_point: initPoint })
   } catch (err) {

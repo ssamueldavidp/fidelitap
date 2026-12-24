@@ -3,6 +3,7 @@
 // así se puede probar contra la base local sin tocar la API de MercadoPago.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+import { looksLikeTrial } from './trial'
 
 type Db = SupabaseClient<Database>
 
@@ -95,6 +96,13 @@ export async function applyPreapproval(db: Db, pre: MpPreapproval, deps: Deps): 
         business_id: biz.id, mp_preapproval_id: pre.id, event_type: 'subscription_created',
         plan_slug: ref.plan, status: 'authorized',
       })
+      // Anual con el primer cobro dentro de unos días = prueba gratis (ver trial.ts).
+      if (ref.billing === 'annual' && looksLikeTrial(pre.next_payment_date, now)) {
+        await db.from('payment_events').insert({
+          business_id: biz.id, mp_preapproval_id: pre.id, event_type: 'trial_started',
+          plan_slug: ref.plan, status: 'trialing',
+        })
+      }
     }
     return 'activated'
   }

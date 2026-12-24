@@ -1,12 +1,14 @@
-# Reembolso del pago anual (manual, por soporte)
+# Reembolso del pago anual (excepciones, por soporte)
 
-Regla (Términos, sección 3, "Pago anual"): reembolso total si el negocio lo pide dentro de los
-**5 días hábiles** (lunes a viernes, sin festivos de Colombia) siguientes a un cobro anual, el
-primero o una renovación. Cuenta la fecha en que escribe. Nunca aplica al pago mensual.
+**La regla vigente ya no es un reembolso:** el plan anual empieza con **5 días de prueba gratis**
+(Términos, sección 3, "Pago anual"; `src/lib/subscriptions/trial.ts`). MercadoPago cobra el año
+al quinto día y, si el negocio cancela antes desde Ajustes → Suscripción, no se le cobra nada.
+Después del cobro no hay reembolso.
 
-Hoy el negocio lo pide escribiendo a soporte@fidelitap.co. En Ajustes → Suscripción ve hasta
-qué fecha puede pedirlo. El botón automático está hecho pero apagado
-(`SELF_SERVICE_REFUND` en `src/lib/subscriptions/refund.ts`).
+Esta guía queda para **excepciones** que decidas atender (un cobro por error, un reclamo).
+El script revisa si el último cobro anual está dentro de 5 días hábiles; si quieres
+reembolsar fuera de ese plazo, hazlo desde los paneles (abajo). El botón automático sigue hecho
+pero apagado (`SELF_SERVICE_REFUND` en `src/lib/subscriptions/refund.ts`).
 
 ## Cuando llega un correo pidiendo el reembolso
 

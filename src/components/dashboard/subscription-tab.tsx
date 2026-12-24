@@ -20,6 +20,10 @@ type SubscriptionData = {
   refundableUntil?: string | null
   /** true: botón de reembolso automático; false: se pide a soporte. */
   selfServiceRefund?: boolean
+  /** Prueba gratis del anual en curso: fecha del primer cobro (o fin, si canceló). */
+  trialChargeDate?: string | null
+  /** El negocio todavía no usó su prueba de 5 días del anual. */
+  annualTrialAvailable?: boolean
   paymentHistory: {
     id: string
     event_type: string
@@ -53,6 +57,11 @@ const EVENT_LABELS: Record<string, string> = {
   payment_received:       'Pago recibido',
   plan_downgraded:        'Plan cambiado a Gratis',
   payment_refunded:       'Reembolso',
+}
+
+/** Días que faltan para el cobro, contando el día de hoy como uno si queda algo. */
+function trialDaysLeft(iso: string) {
+  return Math.max(1, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000))
 }
 
 function formatDate(iso: string) {
@@ -112,7 +121,9 @@ export function SubscriptionTab() {
 
   const handleCancel = () => {
     const until = data?.subscriptionEndDate ? ` hasta el ${formatDate(data.subscriptionEndDate)}` : ' hasta el final del período pagado'
-    const question = data?.billing === 'annual'
+    const question = data?.trialChargeDate
+      ? `¿Cancelar la prueba? No se te cobrará nada. Puedes seguir usando el plan hasta el ${formatDate(data.trialChargeDate)}; después pasará al plan Gratis.`
+      : data?.billing === 'annual'
       ? `¿Cancelar la renovación anual? No se te cobrará el próximo año y tu plan seguirá activo${until}. Después pasará al plan Gratis.`
       : `¿Cancelar tu suscripción? Dejaremos de cobrarte y tu plan seguirá activo${until}. Después pasará al plan Gratis.`
     if (!confirm(question)) return
@@ -189,14 +200,34 @@ export function SubscriptionTab() {
           ))}
         </ul>
 
-        {isPaid && data.subscriptionStatus === 'active' && data.subscriptionEndDate && planPrice && (
+        {data.trialChargeDate && planPrice && (
+          <div className="mt-5 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
+            {data.subscriptionStatus === 'pending_cancel' ? (
+              <p className="text-sm text-foreground">
+                <strong>Prueba cancelada:</strong> no se te cobrará nada. Tu plan sigue hasta el{' '}
+                {formatDate(data.trialChargeDate)}.
+              </p>
+            ) : (
+              <>
+                <p className="text-sm font-semibold text-foreground">
+                  Prueba gratis del plan anual · {trialDaysLeft(data.trialChargeDate) === 1 ? 'te queda 1 día' : `te quedan ${trialDaysLeft(data.trialChargeDate)} días`}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  El {formatDate(data.trialChargeDate)} se cobrarán {formatCOP(planPrice)} por el año. Si cancelas antes, no pagas nada.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
+        {isPaid && data.subscriptionStatus === 'active' && data.subscriptionEndDate && planPrice && !data.trialChargeDate && (
           <p className="mt-5 text-xs text-muted-foreground">
             Próximo cobro: <span className="font-semibold text-foreground">{formatCOP(planPrice)}</span> el{' '}
             {formatDate(data.subscriptionEndDate)}. Se renueva solo; cancela antes de esa fecha si no quieres renovar.
           </p>
         )}
 
-        {data.subscriptionStatus === 'pending_cancel' && data.subscriptionEndDate && (
+        {data.subscriptionStatus === 'pending_cancel' && data.subscriptionEndDate && !data.trialChargeDate && (
           <p className="mt-4 text-sm text-amber-500">
             {currentBilling === 'annual' ? 'Renovación anual cancelada: no se te cobrará el próximo año.' : 'Suscripción cancelada: no se te volverá a cobrar.'}{' '}
             Tu plan sigue activo hasta el {formatDate(data.subscriptionEndDate)}.
@@ -256,6 +287,7 @@ export function SubscriptionTab() {
               <p className="text-sm font-semibold text-foreground">Paga anual y ahorra {formatCOP(annualSavings(data.plan))}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {formatCOP(PLAN_PRICES[data.plan].annual)} al año. Tu cobro mensual se cancela al activarse.
+                {data.annualTrialAvailable && ' Pruébalo 5 días gratis: si cancelas antes, no pagas.'}
               </p>
             </div>
             <button
@@ -329,6 +361,7 @@ export function SubscriptionTab() {
                         <span className="font-semibold text-primary">Ahorras {formatCOP(annualSavings(slug))}</span>
                         <br />
                         Equivale a {formatCOP(annualPerMonth(slug))}/mes
+                        {data.annualTrialAvailable && (<><br /><span className="font-semibold text-foreground">5 días gratis para probar</span></>)}
                       </>
                     ) : (
                       'Se cobra cada mes'
@@ -368,6 +401,7 @@ export function SubscriptionTab() {
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             Suscripción con renovación automática: se cobra cada {billing === 'annual' ? 'año' : 'mes'} en tu fecha de corte
             hasta que canceles desde esta pantalla.
+            {billing === 'annual' && data.annualTrialAvailable && ' El anual empieza con 5 días gratis: el primer cobro llega al quinto día y, si cancelas antes, no se te cobra nada.'}
             {data.plan !== 'free' && ' Al activarse el nuevo plan se cancela el actual.'}{' '}
             <Link href="/terms#suscripciones" target="_blank" className="underline hover:text-foreground">Ver términos</Link>.
           </p>
@@ -382,7 +416,7 @@ export function SubscriptionTab() {
           disabled={isPending}
           className="text-sm text-muted-foreground hover:text-red-400 transition-colors self-start disabled:opacity-50"
         >
-          {isPending ? 'Cancelando...' : currentBilling === 'annual' ? 'Cancelar renovación anual' : 'Cancelar suscripción'}
+          {isPending ? 'Cancelando...' : data.trialChargeDate ? 'Cancelar prueba (sin cobro)' : currentBilling === 'annual' ? 'Cancelar renovación anual' : 'Cancelar suscripción'}
         </button>
       )}
 

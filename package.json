@@ -13,6 +13,7 @@
     "test:plans": "node --env-file=.env.local e2e/plans.mjs",
     "test:subscriptions": "node --env-file=.env.local --import tsx --test src/lib/subscriptions/apply.test.ts",
     "test:refund": "node --env-file=.env.local --import tsx --test src/lib/subscriptions/refund.test.ts",
+    "test:trial": "node --env-file=.env.local --import tsx --test src/lib/subscriptions/trial.test.ts",
     "refund:annual": "node --env-file=.env.local --import tsx scripts/refund-annual.ts"
   },
   "dependencies": {

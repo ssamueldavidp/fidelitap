@@ -51,6 +51,8 @@ export async function createSubscriptionLink(opts: {
   businessEmail: string
   planSlug: PlanSlug
   billing?: Billing
+  /** Primer cobro en esta fecha (prueba gratis del anual); sin ella, se cobra al autorizar. */
+  firstChargeAt?: Date
 }): Promise<string> {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.co'
   const annual = opts.billing === 'annual'
@@ -66,6 +68,7 @@ export async function createSubscriptionLink(opts: {
         frequency_type:     'months',
         transaction_amount: getPlanPrice(opts.planSlug, annual ? 'annual' : 'monthly'),
         currency_id:        'COP',
+        ...(opts.firstChargeAt ? { start_date: opts.firstChargeAt.toISOString() } : {}),
       },
     },
   })

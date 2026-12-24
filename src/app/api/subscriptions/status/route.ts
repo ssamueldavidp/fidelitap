@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { billingFromAmount, isPaidPlan } from '@/lib/plan-pricing'
 import { checkAnnualRefund, SELF_SERVICE_REFUND } from '@/lib/subscriptions/refund'
+import { getActiveTrial, hasUsedAnnualTrial } from '@/lib/subscriptions/trial'
 
 export async function GET() {
   const supabase = await createClient()
@@ -33,10 +34,16 @@ export async function GET() {
   // Periodicidad vigente: según el último cobro aprobado del plan actual (los anuales valen
   // más de 5 mensualidades). Sin cobros todavía se asume mensual.
   const lastPaid = (events ?? []).find((e) => e.status === 'approved' && e.plan_slug === business.plan && e.amount_cop)
-  const billing = isPaidPlan(business.plan) ? billingFromAmount(business.plan, lastPaid?.amount_cop) : 'monthly'
+  // Prueba gratis del anual en curso: todavía no hay cobro, pero la suscripción es anual.
+  const trial = isPaidPlan(business.plan)
+    ? await getActiveTrial(serviceClient, business.id, business.plan, business.subscription_end_date)
+    : null
+  const billing = trial ? 'annual' : isPaidPlan(business.plan) ? billingFromAmount(business.plan, lastPaid?.amount_cop) : 'monthly'
+  const annualTrialAvailable = !(await hasUsedAnnualTrial(serviceClient, business.id))
 
   // Hasta cuándo puede pedir el reembolso del pago anual (null si no aplica).
-  const refund = billing === 'annual' ? await checkAnnualRefund(serviceClient, business.id) : null
+  // El reembolso por soporte reemplazó al botón; la pantalla solo lo ofrece si se enciende.
+  const refund = SELF_SERVICE_REFUND && billing === 'annual' ? await checkAnnualRefund(serviceClient, business.id) : null
   const refundableUntil = refund?.eligible ? refund.deadline.toISOString() : null
 
   // No exponer mp_preapproval_id ni mp_payer_email al cliente
@@ -48,6 +55,8 @@ export async function GET() {
       billing,
       refundableUntil,
       selfServiceRefund: SELF_SERVICE_REFUND,
+      trialChargeDate: trial?.chargeDate ?? null,
+      annualTrialAvailable,
       hasActiveSubscription: !!business.subscription_status && business.subscription_status !== 'canceled',
       paymentHistory:      events ?? [],
     },

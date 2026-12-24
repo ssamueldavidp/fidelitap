@@ -112,7 +112,10 @@ export function SubscriptionTab() {
 
   const handleCancel = () => {
     const until = data?.subscriptionEndDate ? ` hasta el ${formatDate(data.subscriptionEndDate)}` : ' hasta el final del período pagado'
-    if (!confirm(`¿Cancelar tu suscripción? Dejaremos de cobrarte y tu plan seguirá activo${until}. Después pasará al plan Gratis.`)) return
+    const question = data?.billing === 'annual'
+      ? `¿Cancelar la renovación anual? No se te cobrará el próximo año y tu plan seguirá activo${until}. Después pasará al plan Gratis.`
+      : `¿Cancelar tu suscripción? Dejaremos de cobrarte y tu plan seguirá activo${until}. Después pasará al plan Gratis.`
+    if (!confirm(question)) return
     startTransition(async () => {
       const res  = await fetch('/api/subscriptions/cancel', { method: 'POST' })
       const json = await res.json()
@@ -195,7 +198,8 @@ export function SubscriptionTab() {
 
         {data.subscriptionStatus === 'pending_cancel' && data.subscriptionEndDate && (
           <p className="mt-4 text-sm text-amber-500">
-            Suscripción cancelada: no se te volverá a cobrar. Tu plan sigue activo hasta el {formatDate(data.subscriptionEndDate)}.
+            {currentBilling === 'annual' ? 'Renovación anual cancelada: no se te cobrará el próximo año.' : 'Suscripción cancelada: no se te volverá a cobrar.'}{' '}
+            Tu plan sigue activo hasta el {formatDate(data.subscriptionEndDate)}.
           </p>
         )}
 
@@ -378,7 +382,7 @@ export function SubscriptionTab() {
           disabled={isPending}
           className="text-sm text-muted-foreground hover:text-red-400 transition-colors self-start disabled:opacity-50"
         >
-          {isPending ? 'Cancelando...' : 'Cancelar suscripción'}
+          {isPending ? 'Cancelando...' : currentBilling === 'annual' ? 'Cancelar renovación anual' : 'Cancelar suscripción'}
         </button>
       )}
 

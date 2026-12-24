@@ -138,16 +138,19 @@ await check('eliminar una tarjeta deja entregar el premio que ya estaba completo
   assert.equal((await api('DELETE', `/api/mobile/cards/${card.id}`, biz.token)).status, 204)
   assert.equal((await claim(biz, (await cardOf(c)).id)).status, 200)
 })
-await check('varios niveles de premio: se guardan en orden y la tarjeta llega hasta el último', async () => {
+// Multinivel está apagado (MULTI_LEVEL_ENABLED en src/lib/card-levels.ts): el servidor ignora
+// los niveles que mande una versión vieja de la app. Si se vuelve a encender, restaurar la
+// prueba anterior (niveles guardados en orden y la tarjeta llega hasta el último).
+await check('multinivel apagado: los niveles que llegan se ignoran y la tarjeta queda de un solo premio', async () => {
   const other = await newBusiness('niveles', 'basic', noWait)
   const r = await api('POST', '/api/mobile/cards', other.token, {
     ...base, name: 'Niveles', multi_rewards: true,
     rewards: [{ stamps_required: 6, reward_label: 'Almuerzo' }, { stamps_required: 2, reward_label: 'Café' }],
   })
   assert.equal(r.status, 201, JSON.stringify(r.json))
-  assert.deepEqual([r.json.stamps_required, r.json.rewards.map((x) => x.stamps_required)], [6, [2, 6]])
-  const [c] = await fill(r.json, 1, 'niveles')
-  assert.equal((await stampTimes(other, c, 6)).json.isComplete, true)
+  assert.equal(r.json.stamps_required, base.stamps_required)
+  assert.deepEqual(r.json.rewards ?? [], [])
+  assert.notEqual(r.json.multi_rewards, true)
 })
 
 // ── 3. Datos inválidos: mensaje claro, nunca un error del servidor ──────────

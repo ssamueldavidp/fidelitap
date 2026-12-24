@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { createSubscriptionLink, getSubscriptionBilling, type PlanSlug } from '@/lib/mercadopago'
 import { parseBilling } from '@/lib/plan-pricing'
+import { ANNUAL_TRIAL_DAYS, annualTrialAvailable } from '@/lib/subscriptions/apply'
 
 const VALID_PLANS: PlanSlug[] = ['basic', 'pro', 'premium']
 
@@ -67,11 +68,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const trial = billingPeriod === 'annual' && await annualTrialAvailable(createServiceClient(), business.id)
     const initPoint = await createSubscriptionLink({
       businessId: business.id,
       businessEmail: billing.email,
       planSlug,
       billing: billingPeriod,
+      trialDays: trial ? ANNUAL_TRIAL_DAYS : 0,
     })
     return NextResponse.json({ init_point: initPoint })
   } catch (err) {

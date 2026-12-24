@@ -196,9 +196,10 @@ export function RegisterForm({ initialPlan, initialBilling }: { initialPlan: str
             <span className="font-semibold text-foreground">Suscripción con renovación automática.</span>{' '}
             {billing === 'annual' ? (
               <>
-                Se te cobrará {formatCOP(PLAN_PRICES[selectedPlan].annual)} una vez al año (ahorras{' '}
-                {formatCOP(annualSavings(selectedPlan))} frente a pagar mes a mes), en la misma fecha del primer cobro,
-                hasta que canceles. Si no cancelas antes de la fecha de corte, se renueva por otro año.
+                Tienes <span className="font-semibold text-foreground">5 días de prueba gratis</span>: si cancelas
+                antes, no pagas nada. Después se te cobrará {formatCOP(PLAN_PRICES[selectedPlan].annual)} una vez al
+                año (ahorras {formatCOP(annualSavings(selectedPlan))} frente a pagar mes a mes), hasta que canceles.
+                Si no cancelas antes de la fecha de corte, se renueva por otro año.
               </>
             ) : (
               <>

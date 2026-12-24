@@ -70,13 +70,14 @@ export default function TermsPage() {
                     renovación: no se te vuelve a cobrar y conservas tu plan hasta el final del año pagado.
                   </li>
                   <li>
-                    <strong>Reembolso en los primeros 5 días hábiles.</strong> Si cancelas dentro de los 5
-                    días hábiles siguientes a un cobro anual (el primero o una renovación) y escribes a{' '}
-                    {LEGAL.contactEmail} pidiendo el reembolso, te devolvemos el valor total de ese cobro
-                    y tu cuenta pasa al plan Gratis.
+                    <strong>5 días de prueba gratis.</strong> La primera vez que contratas el plan anual,
+                    MercadoPago guarda tu medio de pago pero no te cobra durante los primeros 5 días. Si
+                    cancelas desde Ajustes → Suscripción antes de que terminen, no pagas nada y al final de
+                    la prueba tu cuenta pasa al plan Gratis. Si no cancelas, al terminar la prueba se cobra
+                    el año completo. La prueba es una sola vez por negocio y no aplica a las renovaciones.
                   </li>
                   <li>
-                    Pasado ese plazo, el pago anual no se reembolsa por los meses que no uses: conservas el
+                    Una vez hecho el cobro anual, no se reembolsa por los meses que no uses: conservas el
                     plan hasta el final del año pagado.
                   </li>
                   <li>

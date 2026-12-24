@@ -9,6 +9,7 @@ import { loginRateLimit } from '@/lib/rate-limit'
 import { headers } from 'next/headers'
 import { sendBusinessWelcome } from '@/lib/email/send-business-welcome'
 import { createSubscriptionLink, type PlanSlug } from '@/lib/mercadopago'
+import { ANNUAL_TRIAL_DAYS } from '@/lib/subscriptions/apply'
 
 const PAID_PLANS: PlanSlug[] = ['basic', 'pro', 'premium']
 
@@ -101,6 +102,8 @@ export async function registerAction(
       businessEmail: email,
       planSlug: plan as PlanSlug,
       billing,
+      // Negocio recién creado: siempre tiene su prueba gratis del anual.
+      trialDays: billing === 'annual' ? ANNUAL_TRIAL_DAYS : 0,
     })
 
     return { checkoutUrl }

@@ -16,6 +16,7 @@ type SubscriptionData = {
   subscriptionStatus: string
   subscriptionEndDate: string | null
   billing?: Billing
+  trialEndsAt?: string | null
   paymentHistory: {
     id: string
     event_type: string
@@ -89,7 +90,10 @@ export function SubscriptionTab() {
 
   const handleCancel = () => {
     const until = data?.subscriptionEndDate ? ` hasta el ${formatDate(data.subscriptionEndDate)}` : ' hasta el final del período pagado'
-    if (!confirm(`¿Cancelar tu suscripción? Dejaremos de cobrarte y tu plan seguirá activo${until}. Después pasará al plan Gratis.`)) return
+    const question = data?.trialEndsAt
+      ? `¿Cancelar durante tu prueba gratis? No se te cobrará nada y tu plan seguirá activo${until}. Después pasará al plan Gratis.`
+      : `¿Cancelar tu suscripción? Dejaremos de cobrarte y tu plan seguirá activo${until}. Después pasará al plan Gratis.`
+    if (!confirm(question)) return
     startTransition(async () => {
       const res  = await fetch('/api/subscriptions/cancel', { method: 'POST' })
       const json = await res.json()
@@ -128,7 +132,8 @@ export function SubscriptionTab() {
   const canGoAnnual = isPaidPlan(data.plan) && currentBilling === 'monthly' && data.subscriptionStatus === 'active'
   // Con un año pagado no se cambia de plan desde aquí: el cambio cancelaría el anual y se
   // perderían los meses que quedan. Se hace por soporte (ver /terms#pago-anual).
-  const annualLocked = isPaid && currentBilling === 'annual' && data.subscriptionStatus === 'active'
+  const inTrial = !!data.trialEndsAt
+  const annualLocked = isPaid && currentBilling === 'annual' && data.subscriptionStatus === 'active' && !inTrial
   const upgradePlans = annualLocked ? [] : (['basic', 'pro', 'premium'] as const).filter(
     (slug) => PLAN_ORDER.indexOf(slug) > PLAN_ORDER.indexOf(data.plan)
   )
@@ -163,7 +168,16 @@ export function SubscriptionTab() {
           ))}
         </ul>
 
-        {isPaid && data.subscriptionStatus === 'active' && data.subscriptionEndDate && planPrice && (
+        {inTrial && data.subscriptionStatus === 'active' && data.trialEndsAt && planPrice && (
+          <p className="mt-5 text-xs text-muted-foreground">
+            Estás en tu <span className="font-semibold text-foreground">prueba gratis</span>: todavía no se te ha cobrado.
+            El {formatDate(data.trialEndsAt)} se cobra <span className="font-semibold text-foreground">{formatCOP(planPrice)}</span> por
+            el año. Si cancelas antes de esa fecha, no pagas nada.{' '}
+            <Link href="/terms#pago-anual" className="hover:underline">Ver reglas del pago anual</Link>
+          </p>
+        )}
+
+        {!inTrial && isPaid && data.subscriptionStatus === 'active' && data.subscriptionEndDate && planPrice && (
           <p className="mt-5 text-xs text-muted-foreground">
             Próximo cobro: <span className="font-semibold text-foreground">{formatCOP(planPrice)}</span> el{' '}
             {formatDate(data.subscriptionEndDate)}. Se renueva solo; cancela antes de esa fecha si no quieres renovar.
@@ -173,15 +187,6 @@ export function SubscriptionTab() {
         {data.subscriptionStatus === 'pending_cancel' && data.subscriptionEndDate && (
           <p className="mt-4 text-sm text-amber-500">
             Suscripción cancelada: no se te volverá a cobrar. Tu plan sigue activo hasta el {formatDate(data.subscriptionEndDate)}.
-          </p>
-        )}
-
-        {currentBilling === 'annual' && (data.subscriptionStatus === 'pending_cancel' || cancelMsg) && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Si tu cobro anual fue hace 5 días hábiles o menos, escríbenos a{' '}
-            <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold text-primary hover:underline">{LEGAL.contactEmail}</a>{' '}
-            y te devolvemos el valor total.{' '}
-            <Link href="/terms#pago-anual" className="hover:underline">Ver reglas del pago anual</Link>
           </p>
         )}
 
@@ -211,6 +216,7 @@ export function SubscriptionTab() {
               <p className="text-sm font-semibold text-foreground">Paga anual y ahorra {formatCOP(annualSavings(data.plan))}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {formatCOP(PLAN_PRICES[data.plan].annual)} al año. Tu cobro mensual se cancela al activarse.
+                Si es tu primer anual, tienes 5 días de prueba sin cobro.
               </p>
             </div>
             <button

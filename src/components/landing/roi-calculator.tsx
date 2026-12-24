@@ -89,7 +89,7 @@ export function RoiCalculator({ plans }: { plans: Plan[] }) {
           <p className="lp-roi-result">
             Te quedan <b>{cop(net)}</b> al mes.
             <br />
-            Por cada $1 que inviertes, vuelven <b>${multiple.toFixed(1).replace('.', ',')}</b>.
+            Por cada $1 que inviertes, vuelven <b>${multiple.toFixed(1).replace(/\.0$/, '').replace('.', ',')}</b>.
           </p>
         ) : (
           <p className="lp-roi-result">

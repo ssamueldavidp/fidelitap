@@ -12,7 +12,8 @@
     "test:e2e": "node e2e/smoke.mjs",
     "test:plans": "node --env-file=.env.local e2e/plans.mjs",
     "test:subscriptions": "node --env-file=.env.local --import tsx --test src/lib/subscriptions/apply.test.ts",
-    "test:refund": "node --env-file=.env.local --import tsx --test src/lib/subscriptions/refund.test.ts"
+    "test:refund": "node --env-file=.env.local --import tsx --test src/lib/subscriptions/refund.test.ts",
+    "refund:annual": "node --env-file=.env.local --import tsx scripts/refund-annual.ts"
   },
   "dependencies": {
     "@parse/node-apn": "^8.1.0",

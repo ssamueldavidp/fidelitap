@@ -72,10 +72,10 @@ export default function TermsPage() {
                   <li>
                     <strong>Reembolso en los primeros 5 días hábiles.</strong> Dentro de los 5 días
                     hábiles (de lunes a viernes, sin festivos de Colombia) siguientes a un cobro anual, el
-                    primero o una renovación, puedes cancelar con reembolso total desde Ajustes → Suscripción
-                    (o escribiendo a {LEGAL.contactEmail}). Tu cuenta pasa ese mismo día al plan Gratis y
-                    Mercado Pago devuelve el dinero al mismo medio de pago; puede tardar unos días en verse,
-                    según tu banco.
+                    primero o una renovación, puedes pedir el reembolso total escribiendo a{' '}
+                    {LEGAL.contactEmail} desde el correo de tu cuenta. Cancelamos la renovación, tu cuenta
+                    pasa al plan Gratis y Mercado Pago devuelve el dinero al mismo medio de pago; puede
+                    tardar unos días en verse, según tu banco. Cuenta la fecha en que nos escribes.
                   </li>
                   <li>
                     Pasado ese plazo, el pago anual no se reembolsa por los meses que no uses: conservas el

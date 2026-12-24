@@ -18,6 +18,8 @@ type SubscriptionData = {
   billing?: Billing
   /** Fin del plazo para cancelar con reembolso total del pago anual; null si no aplica. */
   refundableUntil?: string | null
+  /** true: botón de reembolso automático; false: se pide a soporte. */
+  selfServiceRefund?: boolean
   paymentHistory: {
     id: string
     event_type: string
@@ -200,18 +202,25 @@ export function SubscriptionTab() {
         {data.refundableUntil && (
           <div className="mt-4 rounded-xl border border-border bg-muted/50 px-4 py-3">
             <p className="text-sm text-foreground">
-              ¿Te arrepentiste del pago anual? Puedes cancelar y recibir el <strong>reembolso total</strong> hasta el{' '}
+              ¿Te arrepentiste del pago anual? Puedes pedir el <strong>reembolso total</strong> hasta el{' '}
               <strong>{formatDate(data.refundableUntil)}</strong>.
             </p>
+            {!data.selfServiceRefund && (
+              <p className="mt-1 text-sm text-foreground">
+                Escríbenos a{' '}
+                <a href={`mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent('Reembolso del pago anual')}`} className="font-semibold text-primary hover:underline">{LEGAL.contactEmail}</a>{' '}
+                desde el correo de tu cuenta y lo hacemos.
+              </p>
+            )}
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <button
+              {data.selfServiceRefund && <button
                 type="button"
                 onClick={handleRefund}
                 disabled={isPending}
                 className="rounded-full border border-border bg-card px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:border-red-400 hover:text-red-400 disabled:opacity-50"
               >
                 {isPending ? 'Procesando…' : 'Cancelar y recibir reembolso'}
-              </button>
+              </button>}
               <Link href="/terms#pago-anual" className="text-xs text-muted-foreground hover:underline">Ver reglas del pago anual</Link>
             </div>
           </div>

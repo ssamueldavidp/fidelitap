@@ -9,6 +9,14 @@ import { billingFromAmount, isPaidPlan } from '@/lib/plan-pricing'
 type Db = SupabaseClient<Database>
 
 export const REFUND_BUSINESS_DAYS = 5
+
+/**
+ * Botón "Cancelar y recibir reembolso" en Ajustes → Suscripción. Apagado por decisión del
+ * negocio: por ahora el reembolso se pide a soporte y se hace a mano
+ * (docs/reembolso-anual.md). Con false, la pantalla muestra el plazo y el correo de soporte,
+ * y POST /api/subscriptions/refund responde 403. Encenderlo no necesita nada más.
+ */
+export const SELF_SERVICE_REFUND = false
 const TZ_OFFSET_MS = 5 * 3_600_000 // Colombia: UTC-5 todo el año (sin horario de verano).
 
 // ---------- Días hábiles en Colombia ----------
@@ -75,6 +83,8 @@ export type RefundDeps = {
   /** Cancela la suscripción (renovación) en MercadoPago. */
   cancelSubscription: (preapprovalId: string) => Promise<void>
   now?: Date
+  /** Cuándo lo pidió el negocio (reembolso manual por soporte); por defecto, ahora. */
+  requestedAt?: Date
 }
 
 export type RefundCheck =
@@ -132,7 +142,7 @@ export type RefundResult =
  */
 export async function requestAnnualRefund(db: Db, businessId: string, deps: RefundDeps): Promise<RefundResult> {
   const now = deps.now ?? new Date()
-  const check = await checkAnnualRefund(db, businessId, now)
+  const check = await checkAnnualRefund(db, businessId, deps.requestedAt ?? now)
   if (!check.eligible) return { ok: false, error: check.reason, status: 400 }
 
   const { data: biz } = await db
@@ -164,7 +174,9 @@ export async function requestAnnualRefund(db: Db, businessId: string, deps: Refu
     console.error('[refund] MercadoPago no hizo el reembolso', err)
     return {
       ok: false,
-      error: 'Cancelamos la renovación, pero MercadoPago no hizo el reembolso. Intenta de nuevo en unos minutos o escríbenos.',
+      error: biz.mp_preapproval_id || alreadyCancelled
+        ? 'Cancelamos la renovación, pero MercadoPago no hizo el reembolso. Intenta de nuevo en unos minutos o escríbenos.'
+        : 'MercadoPago no hizo el reembolso. Intenta de nuevo en unos minutos o escríbenos.',
       status: 502,
     }
   }

@@ -167,6 +167,16 @@ test('reembolso completo: cancela la renovación, devuelve el cobro y pasa a Gra
   assert.equal(calls.length, 2, 'el segundo intento no llama a MercadoPago')
 })
 
+test('reembolso manual: cuenta la fecha en que escribió, aunque se procese después del plazo', async () => {
+  await paid('pro', 1099000)
+  const late = new Date('2027-01-21T15:00:00Z') // después del plazo (18 ene)
+  const sinFecha = await requestAnnualRefund(db, bizId, deps(late))
+  assert.equal(sinFecha.ok, false)
+  const r = await requestAnnualRefund(db, bizId, { ...deps(late), requestedAt: new Date('2027-01-18T17:00:00Z') })
+  assert.equal(r.ok, true)
+  assert.equal((await biz()).plan, 'free')
+})
+
 test('si ya había cancelado (pending_cancel), solo devuelve: no vuelve a cancelar', async () => {
   await paid('pro', 1099000)
   await db.from('businesses').update({ subscription_status: 'pending_cancel' }).eq('id', bizId)

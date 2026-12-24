@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { billingFromAmount, isPaidPlan } from '@/lib/plan-pricing'
-import { checkAnnualRefund } from '@/lib/subscriptions/refund'
+import { checkAnnualRefund, SELF_SERVICE_REFUND } from '@/lib/subscriptions/refund'
 
 export async function GET() {
   const supabase = await createClient()
@@ -47,6 +47,7 @@ export async function GET() {
       subscriptionEndDate: business.subscription_end_date,
       billing,
       refundableUntil,
+      selfServiceRefund: SELF_SERVICE_REFUND,
       hasActiveSubscription: !!business.subscription_status && business.subscription_status !== 'canceled',
       paymentHistory:      events ?? [],
     },

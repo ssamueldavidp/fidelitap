@@ -47,13 +47,23 @@ export default function TermsPage() {
               </li>
               <li>
                 <strong>Efecto de la cancelación.</strong> Al cancelar dejamos de cobrarte. Mantienes tu
-                plan hasta el final del período ya pagado; después tu cuenta pasa al plan Gratis y se
-                aplican sus límites.
+                plan hasta el final del período ya pagado (si cancelas a mitad de mes, usas el resto de
+                ese mes); después tu cuenta pasa al plan Gratis y se aplican sus límites. Te recordamos
+                por correo unos 3 días antes de que termine tu plan.
               </li>
               <li>
-                <strong>Cobros fallidos.</strong> Si un cobro no se puede realizar, Mercado Pago intentará
-                cobrarlo de nuevo. Si no se logra, la suscripción se cancela y, tras un breve período de
-                gracia, tu cuenta pasa al plan Gratis.
+                <strong>Cobros fallidos.</strong> Si un cobro no se puede realizar, te avisamos por correo
+                para que actualices tu medio de pago, y Mercado Pago intentará cobrarlo de nuevo. Tienes 3
+                días de gracia desde la fecha de corte; el día anterior a que terminen te enviamos otro
+                aviso. Si el pago no se logra, tu cuenta pasa al plan Gratis y te lo confirmamos por correo.
+              </li>
+              <li id="plan-gratis">
+                <strong>Al pasar al plan Gratis.</strong> No se borra nada: tus tarjetas, clientes y sellos
+                quedan guardados. Se aplican los límites del plan Gratis: 1 tarjeta y 20
+                clientes, así que no puedes crear tarjetas nuevas por encima de ese tope. Si tenías más clientes, siguen sellando los 20 más antiguos (los primeros que
+                activaron una tarjeta en tu negocio) y los demás quedan en pausa: conservan sus sellos, pero
+                no reciben sellos nuevos ni entran clientes nuevos. Los premios que ya estaban completos sí
+                se pueden entregar. Al volver a un plan pago, todos tus clientes siguen sellando de nuevo.
               </li>
               <li>
                 <strong>Cambio de plan.</strong> Cambiar de plan, o pasar de pago mensual a anual, inicia una

@@ -105,6 +105,8 @@ Fuente de verdad: `src/lib/plan-limits.ts` (límites), `src/lib/plan-features.ts
 
 **Los límites también se aplican en la base** (migración `20261224000000_enforce_plan_limits.sql`): triggers en `loyalty_cards` y `customer_cards` leen `subscription_plans` y rechazan con `plan_card_limit` / `plan_customer_limit`. Si cambia un límite hay que cambiarlo en `plan-limits.ts` **y** en `subscription_plans` (lo comprueba `pnpm test:limits`). Los clientes se cuentan con `countBusinessCustomers()` (`src/lib/customer-limit.ts`): personas distintas con tarjetas no eliminadas. Quien cancela (`pending_cancel`) conserva sus funciones Pro hasta la fecha de corte (`isPushEligible`).
 
+**Bajada a Gratis:** no se borra nada. Si el negocio tiene más clientes que el tope del plan, solo sellan los más antiguos (orden de su primera tarjeta, `isCustomerPaused()` en `src/lib/customer-limit.ts`); el resto queda en pausa hasta que vuelva a pagar. **Prueba del anual:** 5 días sin cobro (`free_trial` del PreApproval), una vez por negocio (`annual_trial_started` en `payment_events`). **Avisos por correo** (`src/lib/subscriptions/notices.ts`, plantilla `billing-notice`): cobro fallido (webhook), "mañana pasas a Gratis" y "tu plan termina en 3 días" (cron diario de downgrade) y "pasaste a Gratis"; cada uno se registra como `notice_<tipo>` y no se repite en 5 días.
+
 **Funciones exclusivas Pro/Premium:** notificaciones Web Push (campañas, recordatorio de re-engagement a 14 días, aviso de progreso de sellos); geofencing de proximidad (app móvil); aparecer en el directorio "Tiendas cercanas" (app móvil y página pública `/tiendas` en la web; misma consulta en `src/lib/directory.ts`).
 
 ---

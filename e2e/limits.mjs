@@ -171,7 +171,7 @@ await check('premium: el resumen cuenta más de 1.000 sellos en la semana', asyn
 })
 
 // ── 6. Bajada de plan ───────────────────────────────────────────────────────
-await check('Premium que baja a Gratis: conserva clientes y sellos, pero no entra nadie nuevo ni crea tarjetas', async () => {
+await check('Premium que baja a Gratis: conserva todo, no entra nadie nuevo, y solo sellan los 20 clientes más antiguos', async () => {
   await must(`businesses?id=eq.${premium.id}`, {
     method: 'PATCH', body: { subscription_status: 'pending_cancel', subscription_end_date: new Date(Date.now() - 86400_000).toISOString() },
   })
@@ -181,7 +181,19 @@ await check('Premium que baja a Gratis: conserva clientes y sellos, pero no entr
   const [u] = await newUsers('bajada-', 1)
   assert.equal((await activate(u, premiumCard)).status, 403, 'entró un cliente nuevo')
   assert.equal((await createCard(premium, 'Otra')).status, 403, 'creó otra tarjeta')
-  assert.equal((await stamp(premium, `L-${premiumClients[2000].id}`)).status, 200, 'un cliente existente no pudo sellar')
+  // Orden de llegada: primera tarjeta del cliente en el negocio (created_at, id), como en isCustomerPaused.
+  const ordered = (offset) => must(`customer_cards?select=unique_code,loyalty_cards!inner(business_id)&loyalty_cards.business_id=eq.${premium.id}&order=created_at.asc,id.asc&offset=${offset}&limit=1`)
+  const [oldest] = await ordered(0)
+  const [twentieth] = await ordered(19)
+  const [twentyFirst] = await ordered(20)
+  assert.equal((await stamp(premium, oldest.unique_code)).status, 200, 'el cliente más antiguo no pudo sellar')
+  assert.equal((await stamp(premium, twentieth.unique_code)).status, 200, 'el cliente 20 no pudo sellar')
+  const paused = await stamp(premium, twentyFirst.unique_code)
+  assert.equal(paused.status, 400, 'el cliente 21 siguió sellando en Gratis')
+  assert.match(paused.json.error, /en pausa/)
+  // Al volver a un plan pago, todos sellan otra vez.
+  await must(`businesses?id=eq.${premium.id}`, { method: 'PATCH', body: { plan: 'premium', subscription_status: 'active' } })
+  assert.equal((await stamp(premium, twentyFirst.unique_code)).status, 200, 'al volver a Premium el cliente 21 siguió en pausa')
 })
 await check('Pro que canceló conserva sus funciones Pro hasta la fecha de corte', async () => {
   const biz = await newBusiness('cancelado', 'pro', {

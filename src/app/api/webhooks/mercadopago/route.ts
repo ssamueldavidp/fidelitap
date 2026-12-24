@@ -3,6 +3,8 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { mpPayment, mpPreApproval, verifyMpSignature, cancelMpSubscription, getAuthorizedPayment } from '@/lib/mercadopago'
 import { applyPreapproval, applyAuthorizedPayment, applyRefund, type MpPreapproval } from '@/lib/subscriptions/apply'
 import type { Json } from '@/types/database'
+import { notifyBusiness } from '@/lib/subscriptions/notices'
+import { sendBillingNotice } from '@/lib/email/send-billing-notice'
 
 const VALID_PAID_PLANS = ['basic', 'pro', 'premium'] as const
 type PaidPlan = typeof VALID_PAID_PLANS[number]
@@ -44,7 +46,10 @@ export async function POST(request: NextRequest) {
     } else if (topic === 'subscription_authorized_payment' || topic === 'authorized_payment') {
       const ap = await getAuthorizedPayment(paymentId)
       const pre = await mpPreApproval.get({ id: ap.preapproval_id }) as unknown as MpPreapproval
-      const outcome = await applyAuthorizedPayment(serviceClient, ap, pre, { cancelOldSubscription: cancelMpSubscription })
+      const outcome = await applyAuthorizedPayment(serviceClient, ap, pre, {
+        cancelOldSubscription: cancelMpSubscription,
+        notifyPaymentFailed: async (id) => { await notifyBusiness(serviceClient, id, 'payment_failed', sendBillingNotice) },
+      })
       console.log('[mp-webhook] authorized_payment', paymentId, '->', outcome)
     } else if (topic === 'payment' || topic === 'payment.updated') {
       await handlePayment(paymentId, body, serviceClient)
@@ -157,6 +162,7 @@ async function handlePayment(
       status:            payment.status,
       raw_payload:       rawPayload as Json,
     })
+    await notifyBusiness(serviceClient, biz.id, 'payment_failed', sendBillingNotice)
   }
 }
 

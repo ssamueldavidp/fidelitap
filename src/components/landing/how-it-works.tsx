@@ -17,8 +17,8 @@ const STEPS = [
   {
     num: 'Paso 2 — Para el cliente',
     title: 'Activa su tarjeta y la guarda en Wallet',
-    desc: 'El cliente escanea el cartel del negocio, se registra en segundos con su email y con un solo toque agrega la tarjeta a Apple Wallet o Google Wallet. Sin descargar ninguna app.',
-    chips: ['Apple Wallet', 'Google Wallet', 'Sin apps extra'],
+    desc: 'El cliente escanea el cartel del negocio, se registra en segundos con su email y con un solo toque guarda la tarjeta en Apple Wallet o Google Wallet. Si prefiere, también la lleva en la app de Fidelitap, junto con todas sus tarjetas.',
+    chips: ['Apple Wallet', 'Google Wallet', 'App Fidelitap'],
   },
   {
     num: 'Paso 3 — Cada visita',

@@ -16,7 +16,7 @@ const PLANS: {
     key: 'basic',
     name: 'Básico',
     price: '$49.900',
-    note: 'Menos que un café',
+    note: 'Para empezar a fidelizar a tus clientes.',
     cta: 'Elegir Básico',
     features: [
       { text: 'Hasta 3 tarjetas de fidelización' },
@@ -34,7 +34,7 @@ const PLANS: {
     key: 'pro',
     name: 'Pro',
     price: '$99.900',
-    note: 'Si recuperas solo 2 clientes recurrentes al mes, el plan se paga solo.',
+    note: 'Tiendas cercanas te trae clientes nuevos.',
     cta: 'Quiero el Pro →',
     pro: true,
     features: [
@@ -54,7 +54,7 @@ const PLANS: {
     key: 'premium',
     name: 'Premium',
     price: '$179.900',
-    note: 'Para negocios en serio',
+    note: 'Tarjetas y clientes sin límite, para crecer sin pensarlo.',
     cta: 'Elegir Premium',
     features: [
       { text: 'Tarjetas ilimitadas' },
@@ -69,6 +69,12 @@ const PLANS: {
     ],
   },
 ]
+
+// "$49.900" → "$1.700": el precio mensual repartido en 30 días, redondeado a la centena hacia arriba.
+function perDay(monthly: string): string {
+  const n = Number(monthly.replace(/\D/g, ''))
+  return '$' + (Math.ceil(n / 30 / 100) * 100).toLocaleString('es-CO')
+}
 
 export function PricingSection() {
   return (
@@ -100,6 +106,7 @@ export function PricingSection() {
                     {p.pro && <span className="lp-pop">Más popular</span>}
                   </div>
                   <div className="lp-price"><b>{p.price}</b><span>/mes</span></div>
+                  <p className="lp-per-day">Unos {perDay(p.price)} al día</p>
                   <p className="lp-plan-note">{p.note}</p>
                 </div>
                 <ul className="lp-list">

@@ -212,6 +212,8 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 .lp-price b { font-family: var(--font-outfit), sans-serif; font-size: 46px; font-weight: 700; letter-spacing: -0.03em; }
 .lp-price span { font-size: 16px; color: var(--muted); }
 .lp-plan.pro .lp-price span, .lp-plan.pro .lp-plan-note { color: #c3cad6; }
+.lp-per-day { margin-top: 2px; font-size: 13px; font-weight: 700; color: #087A47; }
+.lp-plan.pro .lp-per-day { color: #6EE7B7; }
 .lp-plan-note { margin-top: 4px; font-size: 15px; color: var(--muted); }
 .lp-list { display: flex; flex-direction: column; gap: 12px; flex: 1; margin: 0; padding: 0; list-style: none; }
 .lp-li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45; color: #2b3340; }
@@ -260,3 +262,4 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 
 /* Las tarjetas dentro de Reveal ocupan toda la celda de la rejilla */
 .lp-plans > .lp-reveal > .lp-plan, .lp-feat > .lp-reveal > .lp-feat-card { height: 100%; }
+

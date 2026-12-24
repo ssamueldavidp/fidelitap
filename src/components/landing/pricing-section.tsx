@@ -70,6 +70,12 @@ const PLANS: {
   },
 ]
 
+// "$49.900" → "$1.700": el precio mensual repartido en 30 días, redondeado a la centena hacia arriba.
+function perDay(monthly: string): string {
+  const n = Number(monthly.replace(/\D/g, ''))
+  return '$' + (Math.ceil(n / 30 / 100) * 100).toLocaleString('es-CO')
+}
+
 export function PricingSection() {
   return (
     <section id="precios" className="lp-sec">
@@ -100,6 +106,7 @@ export function PricingSection() {
                     {p.pro && <span className="lp-pop">Más popular</span>}
                   </div>
                   <div className="lp-price"><b>{p.price}</b><span>/mes</span></div>
+                  <p className="lp-per-day">Unos {perDay(p.price)} al día</p>
                   <p className="lp-plan-note">{p.note}</p>
                 </div>
                 <ul className="lp-list">

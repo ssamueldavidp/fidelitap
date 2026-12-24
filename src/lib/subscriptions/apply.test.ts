@@ -53,7 +53,8 @@ after(async () => {
 })
 
 test('parseExternalReference solo acepta planes pagos', () => {
-  assert.deepEqual(parseExternalReference('abc:pro'), { businessId: 'abc', plan: 'pro' })
+  assert.deepEqual(parseExternalReference('abc:pro'), { businessId: 'abc', plan: 'pro', billing: 'monthly' })
+  assert.deepEqual(parseExternalReference('abc:pro:annual'), { businessId: 'abc', plan: 'pro', billing: 'annual' })
   assert.equal(parseExternalReference('abc:free'), null)
   assert.equal(parseExternalReference('sin-dos-puntos'), null)
   assert.equal(parseExternalReference(null), null)
@@ -64,6 +65,8 @@ test('computePeriodEnd: usa el próximo cobro si está lejos, si no un ciclo de 
   assert.equal(computePeriodEnd('2026-11-10T12:00:00Z', now).toISOString(), '2026-11-10T12:00:00.000Z')
   assert.equal(computePeriodEnd('2026-10-11T13:00:00Z', now).toISOString(), new Date(now.getTime() + 30 * DAY).toISOString())
   assert.equal(computePeriodEnd(null, now).toISOString(), new Date(now.getTime() + 30 * DAY).toISOString())
+  assert.equal(computePeriodEnd(null, now, 'annual').toISOString(), new Date(now.getTime() + 365 * DAY).toISOString())
+  assert.equal(computePeriodEnd('2027-10-11T12:00:00Z', now, 'annual').toISOString(), '2027-10-11T12:00:00.000Z')
 })
 
 test('suscripción autorizada activa el plan con fecha de corte y registra el evento una vez', async () => {
@@ -114,6 +117,17 @@ test('cambio de plan cancela la suscripción anterior y deja la nueva', async ()
   // El aviso de "cancelada" de la suscripción vieja no debe tocar el plan nuevo.
   assert.equal(await applyPreapproval(db, pre({ status: 'cancelled' }), deps), 'ignored-other-subscription')
   assert.equal((await biz()).subscription_status, 'active')
+})
+
+test('pasar de mensual a anual del mismo plan cancela la mensual y deja un año pagado', async () => {
+  await applyPreapproval(db, pre(), deps)
+  const annual = pre({ id: 'pre-Y', external_reference: `${bizId}:pro:annual` })
+  assert.equal(await applyPreapproval(db, annual, deps), 'activated')
+  assert.deepEqual(cancelled, ['pre-A'])
+  const b = await biz()
+  assert.equal(b.mp_preapproval_id, 'pre-Y')
+  const days = (new Date(b.subscription_end_date!).getTime() - Date.now()) / DAY
+  assert.ok(days > 364 && days < 366, `fecha de corte a ${days} días`)
 })
 
 test('cancelar deja el plan hasta la fecha de corte; un cobro tardío no lo reactiva', async () => {

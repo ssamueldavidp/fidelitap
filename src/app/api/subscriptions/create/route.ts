@@ -2,7 +2,8 @@ import { billingRateLimit, rateLimited } from '@/lib/rate-limit'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { createSubscriptionLink, type PlanSlug } from '@/lib/mercadopago'
+import { createSubscriptionLink, getSubscriptionBilling, type PlanSlug } from '@/lib/mercadopago'
+import { parseBilling } from '@/lib/plan-pricing'
 
 const VALID_PLANS: PlanSlug[] = ['basic', 'pro', 'premium']
 
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Negocio no encontrado' }, { status: 404 })
   }
 
-  let body: { planSlug?: string }
+  let body: { planSlug?: string; billing?: string }
   try { body = await request.json() } catch {
     return NextResponse.json({ error: 'Cuerpo de solicitud inválido' }, { status: 400 })
   }
@@ -36,16 +37,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Plan inválido' }, { status: 400 })
   }
 
-  if (business.plan === planSlug && business.subscription_status === 'active') {
-    return NextResponse.json({ error: 'Ya tienes este plan activo' }, { status: 400 })
-  }
+  const billingPeriod = parseBilling(body.billing)
 
-  // El correo del negocio es una columna protegida: se lee en el servidor con la service role.
+  // El correo y la suscripción del negocio son columnas protegidas: se leen con la service role.
   const { data: billing } = await createServiceClient()
     .from('businesses')
-    .select('email')
+    .select('email, mp_preapproval_id')
     .eq('id', business.id)
     .single()
+
+  // Mismo plan activo: solo se permite cambiar de mensual a anual (o al revés).
+  if (business.plan === planSlug && business.subscription_status === 'active') {
+    let current: 'monthly' | 'annual' = 'monthly'
+    if (billing?.mp_preapproval_id) {
+      try {
+        current = await getSubscriptionBilling(billing.mp_preapproval_id)
+      } catch (err) {
+        console.error('[subscriptions/create] no se pudo leer la suscripción actual', err)
+        return NextResponse.json({ error: 'No pudimos revisar tu suscripción actual. Intenta de nuevo.' }, { status: 502 })
+      }
+    }
+    if (current === billingPeriod) {
+      return NextResponse.json({ error: 'Ya tienes este plan activo' }, { status: 400 })
+    }
+  }
+
   if (!billing?.email) {
     return NextResponse.json({ error: 'Negocio no encontrado' }, { status: 404 })
   }
@@ -55,6 +71,7 @@ export async function POST(request: NextRequest) {
       businessId: business.id,
       businessEmail: billing.email,
       planSlug,
+      billing: billingPeriod,
     })
     return NextResponse.json({ init_point: initPoint })
   } catch (err) {

@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'crypto'
 // Server-only MercadoPago client. Never import in 'use client' files.
 import { MercadoPagoConfig, PreApproval, Payment } from 'mercadopago'
 import type { MpAuthorizedPayment } from '@/lib/subscriptions/apply'
+import { getPrice, type Billing } from '@/lib/plan-pricing'
 
 export const mpClient = new MercadoPagoConfig({
   accessToken: process.env.MP_ACCESS_TOKEN ?? '',
@@ -14,20 +15,15 @@ export const mpPayment = new Payment(mpClient)
 
 export type PlanSlug = 'basic' | 'pro' | 'premium'
 
-const PLAN_PRICES_COP: Record<PlanSlug, number> = {
-  basic:   49900,
-  pro:     99900,
-  premium: 179900,
-}
-
 const PLAN_NAMES: Record<PlanSlug, string> = {
   basic:   'Básico',
   pro:     'Pro',
   premium: 'Premium',
 }
 
-export function getPlanPrice(slug: PlanSlug): number {
-  return PLAN_PRICES_COP[slug]
+/** Precios en src/lib/plan-pricing.ts. */
+export function getPlanPrice(slug: PlanSlug, billing: Billing = 'monthly'): number {
+  return getPrice(slug, billing)
 }
 
 export function getPlanName(slug: PlanSlug): string {
@@ -42,34 +38,44 @@ export function getPayerEmail(businessEmail: string): string {
 }
 
 /**
- * Crea una suscripción mensual automática (PreApproval) en estado "pending" y devuelve
- * la URL donde el negocio autoriza el cobro recurrente en MercadoPago.
- * `external_reference` = `${businessId}:${planSlug}` es lo que usa el webhook para
- * saber a qué negocio y plan corresponde.
+ * Crea una suscripción automática (PreApproval) en estado "pending" y devuelve la URL
+ * donde el negocio autoriza el cobro recurrente en MercadoPago: cada mes, o cada 12
+ * meses si `billing` es 'annual'.
+ * `external_reference` = `${businessId}:${planSlug}` (mensual) o
+ * `${businessId}:${planSlug}:annual` es lo que usa el webhook para saber a qué negocio,
+ * plan y periodicidad corresponde.
  */
 export async function createSubscriptionLink(opts: {
   businessId: string
   businessEmail: string
   planSlug: PlanSlug
+  billing?: Billing
 }): Promise<string> {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.co'
+  const annual = opts.billing === 'annual'
   const response = await mpPreApproval.create({
     body: {
-      reason:             `FideliTap Plan ${getPlanName(opts.planSlug)}`,
-      external_reference: `${opts.businessId}:${opts.planSlug}`,
+      reason:             `FideliTap Plan ${getPlanName(opts.planSlug)}${annual ? ' (anual)' : ''}`,
+      external_reference: `${opts.businessId}:${opts.planSlug}${annual ? ':annual' : ''}`,
       payer_email:        getPayerEmail(opts.businessEmail),
       back_url:           `${appUrl}/dashboard?subscription=success`,
       status:             'pending',
       auto_recurring: {
-        frequency:          1,
+        frequency:          annual ? 12 : 1,
         frequency_type:     'months',
-        transaction_amount: getPlanPrice(opts.planSlug),
+        transaction_amount: getPlanPrice(opts.planSlug, annual ? 'annual' : 'monthly'),
         currency_id:        'COP',
       },
     },
   })
   if (!response.init_point) throw new Error('MercadoPago no devolvió init_point')
   return response.init_point
+}
+
+/** Periodicidad de una suscripción existente, leída de MercadoPago. */
+export async function getSubscriptionBilling(preapprovalId: string): Promise<Billing> {
+  const pre = await mpPreApproval.get({ id: preapprovalId })
+  return (pre.auto_recurring?.frequency ?? 1) >= 12 ? 'annual' : 'monthly'
 }
 
 /** Detiene los cobros futuros de una suscripción. */

@@ -98,9 +98,9 @@ async function handlePayment(
       return
     }
 
-    // next_billing_date = 30 days from now (for tracking renewal)
+    // Fecha de corte: 30 días, o 365 si la suscripción es anual (external_reference termina en :annual)
     const nextBilling = new Date()
-    nextBilling.setDate(nextBilling.getDate() + 30)
+    nextBilling.setDate(nextBilling.getDate() + (extRef?.endsWith(':annual') ? 365 : 30))
 
     await serviceClient
       .from('businesses')

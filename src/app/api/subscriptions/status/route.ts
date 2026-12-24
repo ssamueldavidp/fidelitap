@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { billingFromAmount, isPaidPlan } from '@/lib/plan-pricing'
+import { checkAnnualRefund } from '@/lib/subscriptions/refund'
 
 export async function GET() {
   const supabase = await createClient()
@@ -34,6 +35,10 @@ export async function GET() {
   const lastPaid = (events ?? []).find((e) => e.status === 'approved' && e.plan_slug === business.plan && e.amount_cop)
   const billing = isPaidPlan(business.plan) ? billingFromAmount(business.plan, lastPaid?.amount_cop) : 'monthly'
 
+  // Hasta cuándo puede pedir el reembolso del pago anual (null si no aplica).
+  const refund = billing === 'annual' ? await checkAnnualRefund(serviceClient, business.id) : null
+  const refundableUntil = refund?.eligible ? refund.deadline.toISOString() : null
+
   // No exponer mp_preapproval_id ni mp_payer_email al cliente
   return NextResponse.json(
     {
@@ -41,6 +46,7 @@ export async function GET() {
       subscriptionStatus:  business.subscription_status,
       subscriptionEndDate: business.subscription_end_date,
       billing,
+      refundableUntil,
       hasActiveSubscription: !!business.subscription_status && business.subscription_status !== 'canceled',
       paymentHistory:      events ?? [],
     },

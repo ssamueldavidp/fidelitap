@@ -2,7 +2,7 @@ import 'server-only'
 import { timingSafeEqual } from 'crypto'
 // src/lib/mercadopago.ts
 // Server-only MercadoPago client. Never import in 'use client' files.
-import { MercadoPagoConfig, PreApproval, Payment } from 'mercadopago'
+import { MercadoPagoConfig, PreApproval, Payment, PaymentRefund } from 'mercadopago'
 import type { MpAuthorizedPayment } from '@/lib/subscriptions/apply'
 import { getPrice, type Billing } from '@/lib/plan-pricing'
 
@@ -12,6 +12,7 @@ export const mpClient = new MercadoPagoConfig({
 
 export const mpPreApproval = new PreApproval(mpClient)
 export const mpPayment = new Payment(mpClient)
+export const mpPaymentRefund = new PaymentRefund(mpClient)
 
 export type PlanSlug = 'basic' | 'pro' | 'premium'
 
@@ -81,6 +82,17 @@ export async function getSubscriptionBilling(preapprovalId: string): Promise<Bil
 /** Detiene los cobros futuros de una suscripción. */
 export async function cancelMpSubscription(preapprovalId: string): Promise<void> {
   await mpPreApproval.update({ id: preapprovalId, body: { status: 'cancelled' } })
+}
+
+/**
+ * Devuelve el total de un cobro. La llave de idempotencia es fija por pago: si se pide dos veces
+ * (doble clic, reintento), MercadoPago hace un solo reembolso.
+ */
+export async function refundMpPayment(paymentId: string): Promise<void> {
+  await mpPaymentRefund.create({
+    payment_id: paymentId,
+    requestOptions: { idempotencyKey: `fidelitap-refund-${paymentId}` },
+  })
 }
 
 /** Cada cobro mensual de una suscripción (el SDK no lo expone). */

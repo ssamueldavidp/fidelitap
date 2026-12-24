@@ -16,6 +16,8 @@ type SubscriptionData = {
   subscriptionStatus: string
   subscriptionEndDate: string | null
   billing?: Billing
+  /** Fin del plazo para cancelar con reembolso total del pago anual; null si no aplica. */
+  refundableUntil?: string | null
   paymentHistory: {
     id: string
     event_type: string
@@ -48,6 +50,7 @@ const EVENT_LABELS: Record<string, string> = {
   subscription_cancelled: 'Suscripción cancelada',
   payment_received:       'Pago recibido',
   plan_downgraded:        'Plan cambiado a Gratis',
+  payment_refunded:       'Reembolso',
 }
 
 function formatDate(iso: string) {
@@ -84,6 +87,24 @@ export function SubscriptionTab() {
       } else {
         setError(json.error ?? 'Error al iniciar la suscripción')
       }
+    })
+  }
+
+  const handleRefund = () => {
+    if (!data?.refundableUntil) return
+    const amount = planPrice ? ` de ${formatCOP(planPrice)}` : ''
+    if (!confirm(`¿Cancelar y recibir el reembolso${amount}? Tu cuenta pasa hoy mismo al plan Gratis. MercadoPago devuelve la plata al mismo medio de pago (puede tardar unos días en verse).`)) return
+    setError(null)
+    startTransition(async () => {
+      const res  = await fetch('/api/subscriptions/refund', { method: 'POST' })
+      const json = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setCancelMsg(`Listo: te devolvimos ${formatCOP(json.refunded)}. Tu cuenta quedó en el plan Gratis.`)
+      } else {
+        setError(json.error ?? 'No se pudo hacer el reembolso')
+      }
+      const status = await fetch('/api/subscriptions/status').then((r) => r.json())
+      setData(status)
     })
   }
 
@@ -176,13 +197,24 @@ export function SubscriptionTab() {
           </p>
         )}
 
-        {currentBilling === 'annual' && (data.subscriptionStatus === 'pending_cancel' || cancelMsg) && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Si tu cobro anual fue hace 5 días hábiles o menos, escríbenos a{' '}
-            <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold text-primary hover:underline">{LEGAL.contactEmail}</a>{' '}
-            y te devolvemos el valor total.{' '}
-            <Link href="/terms#pago-anual" className="hover:underline">Ver reglas del pago anual</Link>
-          </p>
+        {data.refundableUntil && (
+          <div className="mt-4 rounded-xl border border-border bg-muted/50 px-4 py-3">
+            <p className="text-sm text-foreground">
+              ¿Te arrepentiste del pago anual? Puedes cancelar y recibir el <strong>reembolso total</strong> hasta el{' '}
+              <strong>{formatDate(data.refundableUntil)}</strong>.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleRefund}
+                disabled={isPending}
+                className="rounded-full border border-border bg-card px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:border-red-400 hover:text-red-400 disabled:opacity-50"
+              >
+                {isPending ? 'Procesando…' : 'Cancelar y recibir reembolso'}
+              </button>
+              <Link href="/terms#pago-anual" className="text-xs text-muted-foreground hover:underline">Ver reglas del pago anual</Link>
+            </div>
+          </div>
         )}
 
         {data.subscriptionStatus === 'past_due' && (
@@ -366,7 +398,7 @@ export function SubscriptionTab() {
                       {EVENT_LABELS[ev.event_type] ?? ev.event_type}
                     </td>
                     <td className="px-4 py-2.5 text-foreground text-xs text-right">
-                      {ev.amount_cop ? formatCOP(ev.amount_cop) : '—'}
+                      {ev.amount_cop ? `${ev.event_type === 'payment_refunded' ? '−' : ''}${formatCOP(ev.amount_cop)}` : '—'}
                     </td>
                   </tr>
                 ))}

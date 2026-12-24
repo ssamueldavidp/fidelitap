@@ -122,6 +122,8 @@ export function PricingSection() {
                       <strong>{formatCOP(PLAN_PRICES[p.key].annual)} al año</strong>
                       <br />
                       Ahorras {formatCOP(annualSavings(p.key))}: un mes gratis
+                      <br />
+                      5 días de prueba sin cobro
                     </p>
                   ) : (
                     <p className="lp-bill-note">Menos de {formatCOP(pricePerDay(p.key, 'monthly'))} al día</p>

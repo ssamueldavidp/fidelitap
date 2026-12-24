@@ -18,6 +18,7 @@ export type MpPreapproval = {
   status: string
   external_reference?: string | null
   next_payment_date?: string | null
+  auto_recurring?: { free_trial?: { frequency?: number; frequency_type?: string } | null } | null
 }
 
 export type MpAuthorizedPayment = {
@@ -29,6 +30,26 @@ export type MpAuthorizedPayment = {
 }
 
 export type Billing = 'monthly' | 'annual'
+
+// Prueba gratis del plan anual: MercadoPago no cobra hasta pasados estos días, y quien cancela
+// antes no paga nada. Una sola vez por negocio (evento 'annual_trial_started').
+export const ANNUAL_TRIAL_DAYS = 5
+
+export async function annualTrialAvailable(db: Db, businessId: string): Promise<boolean> {
+  const { count, error } = await db.from('payment_events').select('id', { count: 'exact', head: true })
+    .eq('business_id', businessId).eq('event_type', 'annual_trial_started')
+  if (error) return false
+  return (count ?? 0) === 0
+}
+
+// ¿Esta suscripción anual empezó con prueba gratis? MercadoPago lo dice en auto_recurring;
+// por si no lo devuelve, también cuenta un primer cobro programado a menos de 10 días.
+function startsWithTrial(pre: MpPreapproval, billing: Billing, now: Date): boolean {
+  if (billing !== 'annual') return false
+  if (pre.auto_recurring?.free_trial?.frequency) return true
+  const next = pre.next_payment_date ? new Date(pre.next_payment_date).getTime() : NaN
+  return Number.isFinite(next) && next - now.getTime() < 10 * DAY_MS
+}
 
 // `${businessId}:${plan}` (mensual) o `${businessId}:${plan}:annual`.
 export function parseExternalReference(ref?: string | null): { businessId: string; plan: PaidPlan; billing: Billing } | null {
@@ -95,6 +116,13 @@ export async function applyPreapproval(db: Db, pre: MpPreapproval, deps: Deps): 
         business_id: biz.id, mp_preapproval_id: pre.id, event_type: 'subscription_created',
         plan_slug: ref.plan, status: 'authorized',
       })
+      if (startsWithTrial(pre, ref.billing, now)) {
+        await db.from('payment_events').insert({
+          business_id: biz.id, mp_preapproval_id: pre.id, event_type: 'annual_trial_started',
+          plan_slug: ref.plan, status: 'trial',
+        })
+        return 'trial-started'
+      }
     }
     return 'activated'
   }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '../../types/database'
 import {
-  applyPreapproval, applyAuthorizedPayment, applyRefund, computePeriodEnd, findExpiredBusinessIds, parseExternalReference,
+  applyPreapproval, applyAuthorizedPayment, applyRefund, annualTrialAvailable, computePeriodEnd, findExpiredBusinessIds, parseExternalReference,
 } from './apply'
 
 const db = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
@@ -142,6 +142,50 @@ test('cancelar deja el plan hasta la fecha de corte; un cobro tardío no lo reac
   const late = { id: 3, preapproval_id: 'pre-A', status: 'processed', payment: { id: 900, status: 'approved' } }
   assert.equal(await applyAuthorizedPayment(db, late, pre()), 'approved-after-cancel')
   assert.equal((await biz()).subscription_status, 'pending_cancel')
+})
+
+test('anual con 5 días de prueba: plan activo sin cobro, una sola vez por negocio', async () => {
+  const trialEnd = new Date(Date.now() + 5 * DAY).toISOString()
+  const annual = (over: Record<string, unknown> = {}) => pre({
+    external_reference: `${bizId}:pro:annual`, next_payment_date: trialEnd,
+    auto_recurring: { free_trial: { frequency: 5, frequency_type: 'days' } }, ...over,
+  })
+  assert.equal(await annualTrialAvailable(db, bizId), true)
+  assert.equal(await applyPreapproval(db, annual(), deps), 'trial-started')
+  let b = await biz()
+  assert.equal(b.plan, 'pro')
+  assert.equal(b.subscription_status, 'active')
+  assert.equal(new Date(b.subscription_end_date ?? 0).toISOString(), trialEnd)
+  assert.equal((await events('annual_trial_started')).length, 1)
+  assert.equal(await annualTrialAvailable(db, bizId), false)
+  // Repetir el aviso no abre otra prueba.
+  assert.equal(await applyPreapproval(db, annual(), deps), 'activated')
+  assert.equal((await events('annual_trial_started')).length, 1)
+  // Termina la prueba y MercadoPago cobra el año: la fecha de corte pasa a un año.
+  const yearLater = new Date(Date.now() + 365 * DAY).toISOString()
+  const charge = { id: 20, preapproval_id: 'pre-A', status: 'processed', transaction_amount: 1099000, payment: { id: 960, status: 'approved' } }
+  assert.equal(await applyAuthorizedPayment(db, charge, annual({ next_payment_date: yearLater })), 'renewed')
+  b = await biz()
+  assert.equal(new Date(b.subscription_end_date ?? 0).toISOString(), yearLater)
+})
+
+test('cancelar durante la prueba: no hay cobro y pasa a Gratis al terminar los 5 días', async () => {
+  const trialEnd = new Date(Date.now() + 5 * DAY).toISOString()
+  const annual = (over: Record<string, unknown> = {}) => pre({ external_reference: `${bizId}:basic:annual`, next_payment_date: trialEnd, ...over })
+  assert.equal(await applyPreapproval(db, annual(), deps), 'trial-started')
+  assert.equal(await applyPreapproval(db, annual({ status: 'cancelled' }), deps), 'cancelled')
+  const b = await biz()
+  assert.equal(b.subscription_status, 'pending_cancel')
+  assert.equal(new Date(b.subscription_end_date ?? 0).toISOString(), trialEnd)
+  assert.equal((await findExpiredBusinessIds(db, new Date(Date.now() + 4 * DAY))).ids.includes(bizId), false)
+  assert.equal((await findExpiredBusinessIds(db, new Date(Date.now() + 6 * DAY))).ids.includes(bizId), true)
+  assert.equal((await events('payment_success')).length, 0)
+})
+
+test('mensual con primer cobro cercano no cuenta como prueba', async () => {
+  const soon = new Date(Date.now() + 5 * DAY).toISOString()
+  assert.equal(await applyPreapproval(db, pre({ next_payment_date: soon }), deps), 'activated')
+  assert.equal((await events('annual_trial_started')).length, 0)
 })
 
 test('reembolso total del anual: pasa a Free ya, cancela la suscripción y no se repite', async () => {

@@ -1,4 +1,4 @@
-import { isProPlan } from '@/lib/plan-features'
+import { isPushEligible } from '@/lib/push/eligibility'
 
 // Qué le falta a un negocio para salir en "Tiendas cercanas" (app y /tiendas).
 // Las dos primeras condiciones son las mismas que aplica queryDirectory()
@@ -24,7 +24,7 @@ export type DirectoryStatusInput = {
 }
 
 export function getDirectoryStatus(b: DirectoryStatusInput) {
-  const planOk = isProPlan(b.plan) && b.subscriptionStatus === 'active'
+  const planOk = isPushEligible(b.plan, b.subscriptionStatus)
   const checks: DirectoryCheck[] = [
     {
       key: 'plan',

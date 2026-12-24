@@ -2,21 +2,10 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import Link from 'next/link'
+import { getCustomersList } from '@/lib/customers-list'
 import { ClaimRewardButton } from './claim-button'
 
-type CustomerRow = {
-  customer_id: string
-  customer_name: string
-  card_name: string
-  loyalty_card_id: string
-  current_stamps: number
-  stamps_required: number
-  times_completed: number
-  last_visit: string | null
-  customer_card_id: string
-  status: string
-  max_uses_per_customer: number | null
-}
+const PAGE_SIZE = 100
 
 function relativeTime(date: string | null): string {
   if (!date) return 'Sin visitas'
@@ -32,7 +21,7 @@ function relativeTime(date: string | null): string {
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: { q?: string; card?: string }
+  searchParams: { q?: string; card?: string; page?: string }
 }) {
   const supabase = await createClient()
   const {
@@ -49,12 +38,8 @@ export default async function CustomersPage({
 
   const serviceClient = createServiceClient()
 
-  const [customersResult, cardsResult] = await Promise.all([
-    serviceClient.rpc('get_customers_list', {
-      p_business_id: business.id,
-      p_q: searchParams.q,
-      p_card_id: searchParams.card,
-    }),
+  const [allCustomers, cardsResult] = await Promise.all([
+    getCustomersList(business.id, { q: searchParams.q, cardId: searchParams.card || undefined }),
     serviceClient
       .from('loyalty_cards')
       .select('id, name')
@@ -64,7 +49,15 @@ export default async function CustomersPage({
       .order('name'),
   ])
 
-  const customers = (customersResult.data ?? []) as CustomerRow[]
+  const pages = Math.max(1, Math.ceil(allCustomers.length / PAGE_SIZE))
+  const page = Math.min(pages, Math.max(1, Math.floor(Number(searchParams.page)) || 1))
+  const customers = allCustomers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const pageHref = (n: number) => {
+    const params = new URLSearchParams({ page: String(n) })
+    if (searchParams.q) params.set('q', searchParams.q)
+    if (searchParams.card) params.set('card', searchParams.card)
+    return `/customers?${params}`
+  }
   const loyaltyCards = cardsResult.data ?? []
 
   return (
@@ -169,6 +162,16 @@ export default async function CustomersPage({
             </tbody>
           </table>
         </div>
+      )}
+
+      {pages > 1 && (
+        <nav aria-label="Páginas de clientes" className="mt-6 flex items-center gap-4 text-sm">
+          {page > 1 && <Link href={pageHref(page - 1)} className="font-bold text-primary underline">Anterior</Link>}
+          <span className="text-muted-foreground">
+            Página {page} de {pages} · {allCustomers.length.toLocaleString('es-CO')} clientes
+          </span>
+          {page < pages && <Link href={pageHref(page + 1)} className="font-bold text-primary underline">Siguiente</Link>}
+        </nav>
       )}
     </div>
   )

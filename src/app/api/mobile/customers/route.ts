@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getMobileUser } from '@/lib/mobile/auth'
+import { getCustomersList } from '@/lib/customers-list'
 import { createServiceClient } from '@/lib/supabase/service'
 
 export async function GET(req: NextRequest) {
@@ -16,11 +17,10 @@ export async function GET(req: NextRequest) {
 
   const cardId = req.nextUrl.searchParams.get('card_id') ?? undefined
 
-  const { data, error } = await serviceClient.rpc('get_customers_list', {
-    p_business_id: business.id,
-    ...(cardId ? { p_card_id: cardId } : {}),
-  })
-
-  if (error) return NextResponse.json({ error: 'Error al cargar clientes' }, { status: 500 })
-  return NextResponse.json(data ?? [])
+  try {
+    return NextResponse.json(await getCustomersList(business.id, { cardId }))
+  } catch (err) {
+    console.error('[GET /api/mobile/customers]', err)
+    return NextResponse.json({ error: 'Error al cargar clientes' }, { status: 500 })
+  }
 }

@@ -8,7 +8,6 @@ import { EmailCodeField } from './email-code-field'
 
 interface ActivateFormProps {
   loyaltyCardId: string
-  businessId:   string
   businessPlan: string
   businessSubscriptionStatus: string
 }
@@ -20,7 +19,7 @@ type CardResult = {
   uniqueCode:      string
 }
 
-export function ActivateForm({ loyaltyCardId, businessId, businessPlan, businessSubscriptionStatus }: ActivateFormProps) {
+export function ActivateForm({ loyaltyCardId, businessPlan, businessSubscriptionStatus }: ActivateFormProps) {
   const [isPending, startTransition] = useTransition()
   const [error,     setError]        = useState<string | null>(null)
   const [result,    setResult]       = useState<CardResult | null>(null)
@@ -35,7 +34,6 @@ export function ActivateForm({ loyaltyCardId, businessId, businessPlan, business
     setError(null)
     const fd = new FormData(e.currentTarget)
     fd.append('loyalty_card_id', loyaltyCardId)
-    fd.append('business_id',     businessId)
 
     startTransition(async () => {
       const res = await activateCardAction(fd)

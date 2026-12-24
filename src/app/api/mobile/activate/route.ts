@@ -4,7 +4,7 @@ import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { generateUniqueCode } from '@/lib/wallet/hmac'
 import { sendCustomerWelcome } from '@/lib/email/send-customer-welcome'
-import { getPlanLimits, isAtLimit } from '@/lib/plan-limits'
+import { insertCustomerCard, isCustomerLimitError, isCustomerLimitReached, isDuplicateError } from '@/lib/customer-limit'
 import { customerProfileSchema, findOrCreateCustomer, hasVerifiedEmail, EMAIL_NOT_VERIFIED, checkApiRateLimit } from '@/lib/mobile/customer-registration'
 import { expiredMessage } from '@/lib/scanner/add-stamp'
 
@@ -55,14 +55,15 @@ export async function POST(req: NextRequest) {
   if (!customer) return NextResponse.json({ error: 'Error al registrarte. Intenta de nuevo.' }, { status: 500 })
 
   // 2. Anti-fraud: one email = one card per business. Already have one? Just link it.
-  const { data: existing } = await serviceClient
-    .from('customer_cards')
-    .select('id, wallet_auth_token, current_stamps, status')
-    .eq('customer_id', customer.id)
-    .eq('loyalty_card_id', card.id)
-    .maybeSingle()
+  const linkExisting = async () => {
+    const { data: existing } = await serviceClient
+      .from('customer_cards')
+      .select('id, wallet_auth_token, current_stamps, status')
+      .eq('customer_id', customer.id)
+      .eq('loyalty_card_id', card.id)
+      .maybeSingle()
+    if (!existing) return null
 
-  if (existing) {
     await serviceClient
       .from('customer_cards')
       .update({ linked_auth_user_id: user.id })
@@ -77,40 +78,35 @@ export async function POST(req: NextRequest) {
       already_had_card: true,
     })
   }
+  const linked = await linkExisting()
+  if (linked) return linked
 
   // 3. Enforce maxCustomers plan limit (same rule as the web activation flow)
-  const { data: bizCards } = await serviceClient
-    .from('loyalty_cards')
-    .select('id')
-    .eq('business_id', card.business_id)
-    .is('deleted_at', null)
-  const bizCardIds = (bizCards ?? []).map((c) => c.id)
-  const { data: customerRows } = bizCardIds.length > 0
-    ? await serviceClient.from('customer_cards').select('customer_id').in('loyalty_card_id', bizCardIds)
-    : { data: [] }
-  const customerCount = new Set((customerRows ?? []).map((r) => r.customer_id)).size
-  const limits = getPlanLimits(business?.plan ?? 'free')
-  if (isAtLimit(customerCount, limits.maxCustomers)) {
-    return NextResponse.json({ error: 'Este negocio alcanzó el límite de clientes de su plan.' }, { status: 403 })
+  const limitReached = NextResponse.json({ error: 'Este negocio alcanzó el límite de clientes de su plan.' }, { status: 403 })
+  if (await isCustomerLimitReached(serviceClient, { id: card.business_id, plan: business?.plan ?? 'free' }, customer.id)) {
+    // Con doble toque, el último cupo pudo ocuparlo este mismo cliente hace un instante.
+    return (await linkExisting()) ?? limitReached
   }
 
   // 4. Create the card, linked to this device's session right away
   const newId = crypto.randomUUID()
   const unique_code = generateUniqueCode(newId, card.business_id)
 
-  const { data: newCard, error: cardErr } = await serviceClient
-    .from('customer_cards')
-    .insert({
-      id: newId,
-      customer_id: customer.id,
-      loyalty_card_id: card.id,
-      unique_code,
-      wallet_pass_serial: crypto.randomUUID(),
-      wallet_auth_token: crypto.randomUUID(),
-      linked_auth_user_id: user.id,
-    })
-    .select('id, current_stamps, status')
-    .single()
+  const { data: newCard, error: cardErr } = await insertCustomerCard(serviceClient, {
+    id: newId,
+    customer_id: customer.id,
+    loyalty_card_id: card.id,
+    unique_code,
+    wallet_pass_serial: crypto.randomUUID(),
+    wallet_auth_token: crypto.randomUUID(),
+    linked_auth_user_id: user.id,
+  })
+  if (isCustomerLimitError(cardErr)) return (await linkExisting()) ?? limitReached
+  // Doble toque en "activar": otra petición la creó hace un instante.
+  if (isDuplicateError(cardErr)) {
+    const created = await linkExisting()
+    if (created) return created
+  }
   if (cardErr || !newCard) return NextResponse.json({ error: 'Error al activar la tarjeta. Intenta de nuevo.' }, { status: 500 })
 
   if (business) {

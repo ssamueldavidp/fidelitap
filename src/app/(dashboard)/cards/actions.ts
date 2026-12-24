@@ -5,6 +5,7 @@ import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getPlanLimits, isAtLimit } from '@/lib/plan-limits'
+import { isCardLimitError } from '@/lib/customer-limit'
 import { generateSlug } from '@/lib/slug'
 import { readValidatedImage } from '@/lib/uploads'
 import { z } from 'zod'
@@ -180,6 +181,7 @@ export async function createCardAction(
   }).select('id').single()
 
   if (error || !newCard) {
+    if (isCardLimitError(error)) return { error: 'Límite de tarjetas alcanzado. Actualiza tu plan para agregar más.' }
     if (error?.code === '23505') return { error: 'Nombre duplicado. Elige otro nombre.' }
     return { error: 'Error creando tarjeta. Intenta de nuevo.' }
   }

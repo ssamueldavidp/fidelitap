@@ -38,15 +38,22 @@ export async function getDashboardOverview(businessId: string): Promise<Dashboar
   const service = createServiceClient()
   const now = new Date()
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
-  const since = new Date(now.getTime() - 7 * DAY_MS).toISOString()
-
-  const [weekRes, monthRewardsRes, recentRes, anyRes] = await Promise.all([
-    service
+  // Un conteo por día en la base: traer los sellos de la semana se quedaba en 1.000 filas.
+  const weekKeys = Array.from({ length: 7 }, (_, i) => bogotaDayKey(new Date(now.getTime() - (6 - i) * DAY_MS)))
+  const countDay = async (key: string) => {
+    const start = new Date(`${key}T00:00:00-05:00`)
+    const { count } = await service
       .from('stamp_events')
-      .select('created_at')
+      .select('id', { count: 'exact', head: true })
       .eq('business_id', businessId)
       .eq('type', 'stamp')
-      .gte('created_at', since),
+      .gte('created_at', start.toISOString())
+      .lt('created_at', new Date(start.getTime() + DAY_MS).toISOString())
+    return count ?? 0
+  }
+
+  const [dayCounts, monthRewardsRes, recentRes, anyRes] = await Promise.all([
+    Promise.all(weekKeys.map(countDay)),
     service
       .from('stamp_events')
       .select('id', { count: 'exact', head: true })
@@ -65,20 +72,12 @@ export async function getDashboardOverview(businessId: string): Promise<Dashboar
       .eq('business_id', businessId),
   ])
 
-  const counts = new Map<string, number>()
-  for (const row of weekRes.data ?? []) {
-    const key = bogotaDayKey(new Date(row.created_at))
-    counts.set(key, (counts.get(key) ?? 0) + 1)
-  }
-
-  const todayKey = bogotaDayKey(now)
-  const days: DayBar[] = []
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getTime() - i * DAY_MS)
-    const key = bogotaDayKey(d)
-    const weekday = new Date(d.getTime() + BOGOTA_OFFSET_MS).getUTCDay()
-    days.push({ key, label: WEEKDAYS[weekday], count: counts.get(key) ?? 0, isToday: key === todayKey })
-  }
+  const days: DayBar[] = weekKeys.map((key, i) => ({
+    key,
+    label: WEEKDAYS[new Date(`${key}T00:00:00Z`).getUTCDay()],
+    count: dayCounts[i],
+    isToday: i === weekKeys.length - 1,
+  }))
 
   const activity: ActivityItem[] = (recentRes.data ?? []).map((row) => {
     const cc = row.customer_cards as unknown as { customers: { name: string } | null } | null

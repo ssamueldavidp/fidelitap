@@ -66,6 +66,7 @@ jobs:
           UPSTASH_REDIS_REST_URL=https://dummy.upstash.io
           UPSTASH_REDIS_REST_TOKEN=dummy-token
           EOF
+          supabase status -o env | sed -n 's/^JWT_SECRET=/SUPABASE_JWT_SECRET=/p' >> .env.local
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
@@ -89,6 +90,10 @@ jobs:
       # Después del smoke: modifica la base (crea tarjetas, clientes, cambia planes).
       - name: Plan limits and features
         run: pnpm test:plans
+
+      # Topes reales (500 y 2.000 clientes) y peticiones simultáneas; crea sus propios negocios.
+      - name: Plan limits at scale and concurrency
+        run: pnpm test:limits
 
       - name: Upload failure screenshots
         if: failure()

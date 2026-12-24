@@ -5,6 +5,7 @@ import type { User } from '@supabase/supabase-js'
 import { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { emailSchema } from '@/lib/validations/common'
+import { isDuplicateError } from '@/lib/customer-limit'
 import { apiRateLimit, getIP } from '@/lib/rate-limit'
 
 // Shared by /api/mobile/activate (register + join a specific card) and
@@ -35,8 +36,11 @@ export async function findOrCreateCustomer(serviceClient: SupabaseClient<Databas
       .insert({ email, name, phone: phone ?? null, marketing_consent })
       .select('id')
       .single()
-    if (error || !created) return null
-    return created
+    if (created) return created
+    // Doble toque: otra petición registró el mismo correo hace un instante.
+    if (!isDuplicateError(error)) return null
+    const { data: raced } = await serviceClient.from('customers').select('id').eq('email', email).maybeSingle()
+    return raced
   }
 
   if (phone || marketing_consent) {

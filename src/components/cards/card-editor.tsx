@@ -11,7 +11,7 @@ import { createCardAction, updateCardAction } from '@/app/(dashboard)/cards/acti
 import type { LoyaltyCard, CardDesignConfig } from '@/types/database'
 import type { CardStyle } from '@/components/cards/wallet-preview'
 import { resolveStorageUrl } from '@/lib/storage-url'
-import { MAX_STAMPS as MAX_LEVEL_STAMPS } from '@/lib/card-levels'
+import { MAX_STAMPS as MAX_LEVEL_STAMPS, MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 
 const REWARD_COLORS = ['#00C896', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899']
 
@@ -60,6 +60,7 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
   const [logoFile,        setLogoFile]      = useState<File | null>(null)
   const [logoPreview,     setLogoPreview]   = useState<string | null>(resolveStorageUrl(existingDesign?.logo_url) ?? null)
   const [multiRewards,    setMultiRewards]  = useState(
+    MULTI_LEVEL_ENABLED &&
     // Hay tarjetas guardadas como multinivel sin ningún nivel: se abren como tarjeta normal.
     !!existingDesign?.multi_rewards && (existingRewards?.length ?? 0) > 0
   )
@@ -209,13 +210,15 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
 
             {/* Premios y vigencia */}
             <EditorSection icon={Gift} tone="sun" title="Premios y vigencia">
-              <ToggleRow
-                title="Multi-nivel de premios"
-                subtitle="Recompensas en distintos puntos del camino"
-                checked={multiRewards}
-                onChange={setMultiRewards}
-              />
-              {multiRewards && (
+              {MULTI_LEVEL_ENABLED && (
+                <ToggleRow
+                  title="Multi-nivel de premios"
+                  subtitle="Recompensas en distintos puntos del camino"
+                  checked={multiRewards}
+                  onChange={setMultiRewards}
+                />
+              )}
+              {MULTI_LEVEL_ENABLED && multiRewards && (
                 <div className="flex flex-col gap-2">
                   {rewards.map((r, i) => (
                     <div key={i} className="flex items-center gap-2 rounded-2xl border border-border bg-muted px-3 py-2">

@@ -2,6 +2,7 @@ import { publicRateLimit, rateLimited, getIP } from '@/lib/rate-limit'
 import { NextRequest, NextResponse } from 'next/server'
 import { timingSafeEqual } from 'crypto'
 import { createServiceClient } from '@/lib/supabase/service'
+import { MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 import { generateApplePass } from '@/lib/wallet/apple'
 
 interface CustomerCardRow {
@@ -97,7 +98,7 @@ export async function GET(
     .order('stamps_required', { ascending: true })
 
   const nextReward = (rewards ?? []).find((r) => r.stamps_required > cc.current_stamps)
-  const nextRewardLabel = nextReward?.reward_label ?? null
+  const nextRewardLabel = MULTI_LEVEL_ENABLED ? (nextReward?.reward_label ?? null) : null
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.app'
 

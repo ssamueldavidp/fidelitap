@@ -13,6 +13,7 @@ import '../shared/wallet_preview_card.dart';
 import '../shared/stamp_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../core/features.dart';
 import '../core/supabase_client.dart';
 
 class CardListScreen extends StatefulWidget {
@@ -174,7 +175,7 @@ class _CardListScreenState extends State<CardListScreen> with WidgetsBindingObse
   ) {
     final multiRewards = design['multi_rewards'] as bool? ?? false;
     final rawRewards = lc['card_rewards'] as List<dynamic>? ?? [];
-    if (!multiRewards || rawRewards.isEmpty) return const SizedBox.shrink();
+    if (!multiLevelRewardsEnabled || !multiRewards || rawRewards.isEmpty) return const SizedBox.shrink();
 
     final rewards = rawRewards
         .map((r) => r as Map<String, dynamic>)

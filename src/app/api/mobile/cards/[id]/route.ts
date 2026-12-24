@@ -2,7 +2,7 @@ import { isOptionalTrustedStorageUrl } from '@/lib/trusted-url'
 import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { NextRequest, NextResponse } from 'next/server'
 import { cardFieldsError } from '@/lib/validations/card-fields'
-import { normalizeLevels } from '@/lib/card-levels'
+import { normalizeLevels, MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import type { Database, Json } from '@/lib/supabase/database.types'
@@ -37,6 +37,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!owned) return NextResponse.json({ error: 'Tarjeta no encontrada' }, { status: 404 })
 
   const body = await req.json().catch(() => null)
+  // Multinivel apagado: se ignoran los niveles que mande una versión vieja de la app.
+  if (!MULTI_LEVEL_ENABLED && body && typeof body === 'object') {
+    delete body.rewards
+    delete body.multi_rewards
+  }
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Cuerpo inválido' }, { status: 400 })
   const {
     name,

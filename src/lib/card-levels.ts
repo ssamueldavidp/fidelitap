@@ -4,6 +4,13 @@
 // niveles se ordenan de menor a mayor. Si el último nivel pide más sellos que el total de la
 // tarjeta, el total sube hasta ese nivel: así la tarjeta siempre alcanza todos sus premios.
 
+// Premios multinivel APAGADOS por ahora (decisión del 24 dic 2026). Con false:
+// - Los editores (web y app) no muestran la opción y el servidor ignora los niveles que lleguen.
+// - Los niveles ya guardados NO se borran (quedan en card_rewards), pero nadie los ve:
+//   el cliente, Apple Wallet y Google Wallet muestran solo el premio de la tarjeta.
+// Para volver a encenderlos basta con poner true (y en la app, mobile/lib/core/features.dart).
+export const MULTI_LEVEL_ENABLED = false
+
 export const MIN_STAMPS = 2
 export const MAX_STAMPS = 20
 

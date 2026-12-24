@@ -5,6 +5,7 @@ import { sendCardComplete } from '@/lib/email/send-card-complete'
 import { sendStampAdded } from '@/lib/email/send-stamp-added'
 import { sendPushToCustomerCard } from '@/lib/push/send'
 import { isPushEligible } from '@/lib/push/eligibility'
+import { MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 import { stampRateLimit } from '@/lib/rate-limit'
 
 /** Mensaje de error si la tarjeta ya venció (expires_at es el último día válido), o null. */
@@ -223,7 +224,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
     .order('stamps_required', { ascending: true })
 
   const nextReward = (cardRewards ?? []).find((r) => r.stamps_required > currentStamps)
-  const nextRewardLabel = nextReward?.reward_label
+  const nextRewardLabel = MULTI_LEVEL_ENABLED ? nextReward?.reward_label : undefined
 
   // Record stamp event with type='stamp'
   await serviceClient.from('stamp_events').insert({

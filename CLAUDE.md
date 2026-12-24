@@ -198,6 +198,7 @@ Luego restaurar los tipos custom al final del archivo: `CardDesignConfig`, `Loya
   - Cliente: recuperar cuenta en dispositivo nuevo con código OTP por correo (`/auth/customer` → recuperar; `POST /api/mobile/customer/claim` exige correo verificado — a diferencia de la recuperación web, que solo pide el email)
   - Cliente: lista de tarjetas con progreso de sellos (multi-nivel), botón Agregar a Wallet, pestaña **Tiendas cercanas** (directorio Pro+, filtro por categoría, ubicación actual o búsqueda por ciudad)
   - Tarjetas avanzadas: `card_rewards` (multi-nivel), `logo_url`, `expires_at`, `max_uses_per_customer`, preview en vivo
+  - **Multinivel APAGADO por ahora** (24 dic 2026): `MULTI_LEVEL_ENABLED` en `src/lib/card-levels.ts` y `multiLevelRewardsEnabled` en `mobile/lib/core/features.dart` (deben coincidir). Los `card_rewards` guardados no se borran; no se muestran ni se editan, y Wallet usa solo `benefit_description`.
   - Push FCM (Firebase): registro de token, notificaciones locales
   - Geofencing (Pro+): notificación FCM cuando el cliente entra al radio del negocio; dueño configura radio, mensaje y horario silencioso desde la app
   - Wallet live updates (Basic+): APNs push silencioso + Google Wallet PATCH en cada sello; gate de plan (free no recibe updates)

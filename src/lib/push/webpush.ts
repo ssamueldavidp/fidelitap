@@ -1,5 +1,6 @@
 import 'server-only'
 import webpush from 'web-push'
+import { chunk } from '@/lib/supabase/fetch-all'
 
 // The browser Web Push half of notifications (customer opted in from the
 // public /c/[slug] success screen, no app installed). This was previously
@@ -42,20 +43,21 @@ export async function sendWebPush(
   let sent = 0
   const expired: string[] = []
 
-  await Promise.allSettled(
-    subs.map(async (sub) => {
-      try {
-        await webpush.sendNotification(
-          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-          body
-        )
-        sent++
-      } catch (err) {
-        const statusCode = (err as { statusCode?: number })?.statusCode
-        if (statusCode === 404 || statusCode === 410) expired.push(sub.id)
-      }
-    })
-  )
+  const send = async (sub: WebPushSubscription) => {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        body,
+        { timeout: 10_000 }
+      )
+      sent++
+    } catch (err) {
+      const statusCode = (err as { statusCode?: number })?.statusCode
+      if (statusCode === 404 || statusCode === 410) expired.push(sub.id)
+    }
+  }
+  // De a 100: miles de conexiones abiertas a la vez agotan la función en Vercel.
+  for (const part of chunk(subs)) await Promise.all(part.map(send))
 
   return { sent, expired }
 }

@@ -2,6 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { isProPlan } from '@/lib/plan-features'
+import { PLAN_IN_EFFECT } from '@/lib/push/eligibility'
 import { expiredMessage } from '@/lib/scanner/add-stamp'
 
 // "Tiendas cercanas" — the Pro+ perk. One query shared by the mobile API
@@ -78,7 +79,7 @@ export async function queryDirectory(
       )
     `)
     .in('plan', ['pro', 'premium'])
-    .eq('subscription_status', 'active')
+    .in('subscription_status', [...PLAN_IN_EFFECT])
     .limit(200)
 
   if (city) {

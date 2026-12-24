@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron-auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendPushToCustomerCard } from '@/lib/push/send'
+import { fetchAll } from '@/lib/supabase/fetch-all'
 import { isPushEligible } from '@/lib/push/eligibility'
 
 // Vercel Cron llama con GET; POST se mantiene para planificadores externos y pruebas a mano.
@@ -13,19 +14,25 @@ export async function POST(request: NextRequest) {
   const supabase = createServiceClient()
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString()
 
-  const { data: candidates } = await supabase
+  // Solo negocios Pro/Premium, y todos los candidatos: con el tope de 1.000 filas, los clientes
+  // inactivos de negocios sin este beneficio podían ocupar el cupo y dejar a los demás sin aviso.
+  const candidates = await fetchAll((from, to) => supabase
     .from('customer_cards')
     .select(`
       id,
       current_stamps,
       last_stamp_at,
       reengagement_sent_at,
-      loyalty_cards ( stamps_required, business_id, businesses ( name, plan, subscription_status ) )
+      loyalty_cards!inner ( stamps_required, business_id, businesses!inner ( name, plan, subscription_status ) )
     `)
     .eq('status', 'active')
     .lt('last_stamp_at', fourteenDaysAgo)
+    .in('loyalty_cards.businesses.plan', ['pro', 'premium'])
+    .is('loyalty_cards.deleted_at', null)
+    .order('id')
+    .range(from, to))
 
-  if (!candidates || candidates.length === 0) {
+  if (candidates.length === 0) {
     return NextResponse.json({ sent: 0 })
   }
 

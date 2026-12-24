@@ -106,7 +106,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       loyalty_card_id,
       near_completion_notified_at,
       linked_auth_user_id,
-      loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold, expires_at, max_uses_per_customer ),
+      loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold, expires_at, deleted_at, max_uses_per_customer ),
       customers ( name, email, auth_user_id )
     `)
     .eq('unique_code', uniqueCode.trim())
@@ -128,6 +128,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       business_id: string
       push_notify_threshold: number
       expires_at: string | null
+      deleted_at: string | null
       max_uses_per_customer: number | null
     } | null
     customers: { name: string; email: string | null; auth_user_id: string | null } | null
@@ -137,6 +138,10 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
   if (!card || card.business_id !== businessId) {
     return { error: 'Esta tarjeta pertenece a otro negocio' }
   }
+
+  // Una tarjeta eliminada no acumula sellos (sus clientes ya no cuentan en el límite del plan). Los
+  // premios que ya estaban completos sí se pueden entregar.
+  if (card.deleted_at) return { error: 'Esta tarjeta fue eliminada. Ya no acumula sellos.' }
 
   // Una tarjeta vencida ya no acumula sellos.
   const expired = expiredMessage(card.expires_at)
@@ -173,6 +178,8 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
     is_complete?: boolean
     times_completed?: number
     status?: string
+    added?: boolean
+    cooldown_left?: number
   }
 
   if (
@@ -190,6 +197,23 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
   const isComplete = result.is_complete
   const timesCompleted = result.times_completed
   const status = (result.status ?? 'active') as CardStatus
+
+  // Otro escaneo simultáneo ya puso el sello, o el premio está pendiente de entregar: no se registra
+  // otro sello ni se repiten correos y notificaciones.
+  if (result.added === false) {
+    if (result.cooldown_left) {
+      return { error: `Espera ${Math.ceil(result.cooldown_left / 60)} min antes del próximo sello` }
+    }
+    return {
+      customerCardId: cc.id,
+      customerName: cc.customers?.name ?? 'Cliente',
+      currentStamps,
+      stampsRequired: card.stamps_required,
+      isComplete,
+      timesCompleted,
+      status,
+    }
+  }
 
   // Fetch next reward label for multi-level cards
   const { data: cardRewards } = await serviceClient

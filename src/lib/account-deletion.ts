@@ -1,5 +1,6 @@
 import 'server-only'
 import { createServiceClient } from '@/lib/supabase/service'
+import { chunk, fetchAll } from '@/lib/supabase/fetch-all'
 import { cancelMpSubscription } from '@/lib/mercadopago'
 
 // Borrado de cuenta (Ley 1581 + requisito de Apple App Store 5.1.1(v) y Google Play).
@@ -13,8 +14,7 @@ type ServiceClient = ReturnType<typeof createServiceClient>
 
 async function removeWalletRegistrations(db: ServiceClient, serials: (string | null)[]) {
   const ids = serials.filter((s): s is string => !!s)
-  if (ids.length === 0) return
-  await db.from('device_registrations').delete().in('serial_number', ids)
+  for (const part of chunk(ids)) await db.from('device_registrations').delete().in('serial_number', part)
 }
 
 async function deleteBusiness(db: ServiceClient, userId: string): Promise<DeleteAccountResult | null> {
@@ -58,11 +58,13 @@ async function deleteBusiness(db: ServiceClient, userId: string): Promise<Delete
   const { data: cards } = await db.from('loyalty_cards').select('id').eq('business_id', business.id)
   const cardIds = (cards ?? []).map((c) => c.id)
   if (cardIds.length > 0) {
-    const { data: customerCards } = await db
+    const customerCards = await fetchAll((from, to) => db
       .from('customer_cards')
       .select('wallet_pass_serial')
       .in('loyalty_card_id', cardIds)
-    await removeWalletRegistrations(db, (customerCards ?? []).map((c) => c.wallet_pass_serial))
+      .order('id')
+      .range(from, to))
+    await removeWalletRegistrations(db, customerCards.map((c) => c.wallet_pass_serial))
   }
 
   // 4. stamp_events.business_id no tiene ON DELETE CASCADE; el resto (tarjetas, tarjetas de

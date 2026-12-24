@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/service'
 import { generateUniqueCode } from '@/lib/wallet/hmac'
 import { sendCustomerWelcome } from '@/lib/email/send-customer-welcome'
-import { getPlanLimits, isAtLimit } from '@/lib/plan-limits'
+import { insertCustomerCard, isCustomerLimitError, isCustomerLimitReached, isDuplicateError } from '@/lib/customer-limit'
 import { emailSchema } from '@/lib/validations/common'
 import { sendEmailCode, verifyEmailCode } from '@/lib/email-otp'
 import { emailCodeRateLimit } from '@/lib/rate-limit'
@@ -12,6 +12,7 @@ import { verifyTurnstile } from '@/lib/turnstile'
 import { headers } from 'next/headers'
 import { expiredMessage } from '@/lib/scanner/add-stamp'
 
+const LIMIT_REACHED = 'Este negocio alcanzó el límite de clientes de su plan. Contáctalo directamente para más información.'
 const BAD_CODE = 'El código es incorrecto o venció. Pide uno nuevo.'
 
 // Step 1 of activation/recovery: email a 6-digit code to prove the address is theirs.
@@ -39,7 +40,6 @@ const schema = z.object({
   data_consent:    z.literal('true').refine(v => v === 'true', 'Debes aceptar el tratamiento de datos para continuar.'),
   marketing:       z.string().optional(),
   loyalty_card_id: z.string().uuid(),
-  business_id:     z.string().uuid(),
   code:            z.string(),
 })
 
@@ -61,25 +61,28 @@ export async function activateCardAction(formData: FormData): Promise<ActivateRe
     data_consent:    formData.get('data_consent'),
     marketing:       formData.get('marketing') || undefined,
     loyalty_card_id: formData.get('loyalty_card_id'),
-    business_id:     formData.get('business_id'),
     code:            formData.get('code') ?? '',
   })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
-  const { name, email, phone, marketing, loyalty_card_id, business_id } = parsed.data
+  const { name, email, phone, marketing, loyalty_card_id } = parsed.data
   if (!(await verifyEmailCode(email, parsed.data.code))) return { error: BAD_CODE }
   const marketingConsent = marketing === 'true'
   const supabase = createServiceClient()
 
-  // Fetch card info for welcome email
+  // El negocio sale de la tarjeta, no del formulario: con otro business_id se saltaba el límite de clientes.
   const { data: cardInfo } = (await supabase
     .from('loyalty_cards')
-    .select('slug, expires_at, businesses(name)')
+    .select('slug, expires_at, business_id, businesses(name, plan)')
     .eq('id', loyalty_card_id)
-    .single()) as { data: { slug: string; expires_at: string | null; businesses: { name: string } | null } | null; error: unknown }
+    .eq('is_active', true)
+    .is('deleted_at', null)
+    .maybeSingle()) as { data: { slug: string; expires_at: string | null; business_id: string; businesses: { name: string; plan: string } | null } | null; error: unknown }
+  if (!cardInfo) return { error: 'Esta tarjeta ya no está disponible.' }
+  const business_id = cardInfo.business_id
 
   // Una tarjeta vencida ya no se activa.
-  const expiredMsg = expiredMessage(cardInfo?.expires_at)
+  const expiredMsg = expiredMessage(cardInfo.expires_at)
   if (expiredMsg) return { error: expiredMsg }
 
   // 1. Find existing customer by email
@@ -100,8 +103,12 @@ export async function activateCardAction(formData: FormData): Promise<ActivateRe
       })
       .select('id')
       .single()
-    if (insertErr || !newCustomer) return { error: 'Error al registrarte. Intenta de nuevo.' }
     customer = newCustomer
+    if (isDuplicateError(insertErr)) {
+      // Doble toque: otra petición registró el mismo correo hace un instante.
+      customer = (await supabase.from('customers').select('id').eq('email', email).maybeSingle()).data
+    }
+    if (!customer) return { error: 'Error al registrarte. Intenta de nuevo.' }
   } else {
     // Update phone/marketing if provided on re-activation
     if (phone) {
@@ -113,74 +120,53 @@ export async function activateCardAction(formData: FormData): Promise<ActivateRe
   }
 
   // 2. Check existing card (anti-fraud + recovery)
-  const { data: existing } = await supabase
-    .from('customer_cards')
-    .select('id, wallet_auth_token, unique_code')
-    .eq('customer_id', customer.id)
-    .eq('loyalty_card_id', loyalty_card_id)
-    .maybeSingle()
-
-  if (existing) {
-    return {
+  const customerId = customer.id
+  const findExisting = async (): Promise<ActivateResult | null> => {
+    const { data: existing } = await supabase
+      .from('customer_cards')
+      .select('id, wallet_auth_token, unique_code')
+      .eq('customer_id', customerId)
+      .eq('loyalty_card_id', loyalty_card_id)
+      .maybeSingle()
+    return existing && {
       customerCardId:  existing.id,
       walletAuthToken: existing.wallet_auth_token!,
       alreadyHadCard:  true,
       uniqueCode:      existing.unique_code,
     }
   }
+  const existing = await findExisting()
+  if (existing) return existing
 
-  // 3. Enforce maxCustomers plan limit — count distinct customers already
-  // linked to any of this business's cards (mirrors plan-usage.tsx's query)
-  const { data: business } = await supabase
-    .from('businesses')
-    .select('plan')
-    .eq('id', business_id)
-    .single()
-
-  if (business) {
-    const { data: bizCards } = await supabase
-      .from('loyalty_cards')
-      .select('id')
-      .eq('business_id', business_id)
-      .is('deleted_at', null)
-
-    const bizCardIds = (bizCards ?? []).map((c) => c.id)
-    const { data: customerRows } = bizCardIds.length > 0
-      ? await supabase
-          .from('customer_cards')
-          .select('customer_id')
-          .in('loyalty_card_id', bizCardIds)
-      : { data: [] }
-
-    const customerCount = new Set((customerRows ?? []).map((r) => r.customer_id)).size
-    const limits = getPlanLimits(business.plan)
-    if (isAtLimit(customerCount, limits.maxCustomers)) {
-      return { error: 'Este negocio alcanzó el límite de clientes de su plan. Contáctalo directamente para más información.' }
-    }
+  // 3. Enforce maxCustomers plan limit
+  if (await isCustomerLimitReached(supabase, { id: business_id, plan: cardInfo.businesses?.plan ?? 'free' }, customerId)) {
+    // Con doble toque, el último cupo pudo ocuparlo este mismo cliente hace un instante.
+    return (await findExisting()) ?? { error: LIMIT_REACHED }
   }
 
   // 4. Create new card
   const newId      = crypto.randomUUID()
   const unique_code = generateUniqueCode(newId, business_id)
 
-  const { data: newCard, error: cardErr } = await supabase
-    .from('customer_cards')
-    .insert({
-      id:                newId,
-      customer_id:       customer.id,
-      loyalty_card_id,
-      unique_code,
-      wallet_pass_serial: crypto.randomUUID(),
-      wallet_auth_token:  crypto.randomUUID(),
-    })
-    .select('id, wallet_auth_token, unique_code')
-    .single()
+  const { data: newCard, error: cardErr } = await insertCustomerCard(supabase, {
+    id:                 newId,
+    customer_id:        customerId,
+    loyalty_card_id,
+    unique_code,
+    wallet_pass_serial: crypto.randomUUID(),
+    wallet_auth_token:  crypto.randomUUID(),
+  })
 
+  if (isCustomerLimitError(cardErr)) return (await findExisting()) ?? { error: LIMIT_REACHED }
+  if (isDuplicateError(cardErr)) {
+    const created = await findExisting()
+    if (created) return created
+  }
   if (cardErr || !newCard) return { error: 'Error al activar la tarjeta. Intenta de nuevo.' }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://fidelitap.co'
-  const biz    = cardInfo?.businesses
-  if (biz && cardInfo?.slug) {
+  const biz    = cardInfo.businesses
+  if (biz && cardInfo.slug) {
     void sendCustomerWelcome({
       to:           email,
       customerName: name,

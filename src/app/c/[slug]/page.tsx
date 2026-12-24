@@ -69,7 +69,6 @@ export default async function CardActivationPage({
         /* Form */
         <ActivateForm
           loyaltyCardId={card.id}
-          businessId={card.business_id}
           businessPlan={business?.plan ?? 'free'}
           businessSubscriptionStatus={business?.subscription_status ?? 'canceled'}
         />

@@ -7,6 +7,7 @@ import { AccountForm } from './account-form'
 import { SubscriptionTab } from '@/components/dashboard/subscription-tab'
 import { GeofenceForm } from './geofence-form'
 import { DeleteAccountForm } from './delete-account-form'
+import { countBusinessCustomers } from '@/lib/customer-limit'
 import { getPlanLimits, getUsageState, getUsagePct } from '@/lib/plan-limits'
 
 type Tab = 'cuenta' | 'suscripcion' | 'uso' | 'scanner'
@@ -45,16 +46,20 @@ export default async function SettingsPage({
   type BusinessMetrics = { activos: number; sellos_hoy: number; canjes_totales: number; total_clientes: number; retencion_pct: number }
   let metrics: BusinessMetrics | null = null
   let cardCount = 0
+  let customerCount = 0
   if (activeTab === 'uso' && business) {
     const serviceClient = createServiceClient()
-    const [metricsRes, cardsRes] = await Promise.all([
+    const [metricsRes, cardsRes, customers] = await Promise.all([
       serviceClient.rpc('get_business_metrics', { p_business_id: business.id }),
       serviceClient
         .from('loyalty_cards')
         .select('id', { count: 'exact', head: true })
         .eq('business_id', business.id)
         .is('deleted_at', null),
+      // Misma cuenta que aplica el límite (sin los clientes de tarjetas eliminadas).
+      countBusinessCustomers(serviceClient, business.id).catch(() => 0),
     ])
+    customerCount = customers
     metrics = metricsRes.data as BusinessMetrics | null
     cardCount = cardsRes.count ?? 0
   }
@@ -169,7 +174,7 @@ export default async function SettingsPage({
             />
             <_UsageBar
               label="Clientes registrados"
-              current={metrics?.total_clientes ?? 0}
+              current={customerCount}
               limit={limits.maxCustomers}
             />
           </div>

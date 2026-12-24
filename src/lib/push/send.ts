@@ -1,5 +1,6 @@
 import 'server-only'
 import { createServiceClient } from '@/lib/supabase/service'
+import { chunk, fetchAll } from '@/lib/supabase/fetch-all'
 import { isPushEligible } from '@/lib/push/eligibility'
 import { sendPushToTokens, type PushPayload } from '@/lib/push/firebase'
 import { sendWebPush } from '@/lib/push/webpush'
@@ -23,11 +24,6 @@ const PREF_COLUMN: Record<PushKind, 'notify_promotions' | 'notify_reminders'> = 
   reminders: 'notify_reminders',
 }
 
-// Sends to both delivery channels for a set of customer_ids: FCM device
-// tokens (mobile app, keyed by the customer's auth user) and browser Web Push
-// subscriptions (opted in from the public activation success screen, no app
-// installed). Skips customers who turned off this kind of notice. Deactivates
-// any subscription the push service reports as gone. Returns the combined count.
 /** Tienda que envía el aviso: filtra a quien la silenció y pone su nombre en el título. */
 type StoreScope = { businessId: string; storeName?: string | null }
 
@@ -38,6 +34,83 @@ function withStoreName(title: string, storeName?: string | null): string {
   return `${name}: ${title}`
 }
 
+type PushSub = { id: string; endpoint: string; p256dh: string; auth: string }
+
+/** Celulares y navegadores de un grupo de clientes, sin quienes silenciaron la tienda o este tipo de aviso. */
+async function findDestinations(
+  service: ServiceClient,
+  customerIds: string[],
+  kind: PushKind,
+  store?: StoreScope
+): Promise<{ tokens: string[]; subs: PushSub[] }> {
+  const none = { tokens: [], subs: [] }
+  if (store) {
+    // Quien apagó las notificaciones de esta tienda en su tarjeta no las recibe.
+    const { data: muted, error } = await service
+      .from('customer_cards')
+      .select('customer_id, loyalty_cards!inner(business_id)')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .eq('loyalty_cards.business_id' as any, store.businessId)
+      .eq('notify_push', false)
+      .in('customer_id', customerIds)
+    if (error) throw error
+    const mutedIds = new Set(((muted ?? []) as { customer_id: string }[]).map((r) => r.customer_id))
+    customerIds = customerIds.filter((id) => !mutedIds.has(id))
+    if (customerIds.length === 0) return none
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: allowedRows, error: allowedError } = await (service as any)
+    .from('customers')
+    .select('id, auth_user_id')
+    .in('id', customerIds)
+    .eq(PREF_COLUMN[kind], true)
+  if (allowedError) throw allowedError
+  const allowed = (allowedRows ?? []) as { id: string; auth_user_id: string | null }[]
+  if (allowed.length === 0) return none
+
+  const allowedIds = allowed.map((c) => c.id)
+  // El token del celular se guarda por usuario de la app. Ese usuario puede estar en
+  // customers.auth_user_id (registro/recuperación en la app) o solo en
+  // customer_cards.linked_auth_user_id (cliente que activó la tarjeta escaneando el QR
+  // del negocio). Se usan los dos para no dejar clientes sin aviso.
+  const { data: linkedRows, error: linkedError } = await service
+    .from('customer_cards')
+    .select('linked_auth_user_id')
+    .in('customer_id', allowedIds)
+    .not('linked_auth_user_id', 'is', null)
+  if (linkedError) throw linkedError
+  const authUserIds = Array.from(new Set([
+    ...allowed.map((c) => c.auth_user_id),
+    ...((linkedRows ?? []) as { linked_auth_user_id: string | null }[]).map((r) => r.linked_auth_user_id),
+  ].filter((v): v is string => !!v)))
+
+  // La suscripción del navegador es por tienda: solo la de la tienda que envía.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let subQuery = (service as any)
+    .from('push_subscriptions')
+    .select('id, endpoint, p256dh, auth')
+    .in('customer_id', allowedIds)
+    .eq('active', true)
+  if (store) subQuery = subQuery.eq('business_id', store.businessId)
+
+  const [tokenResults, subRes] = await Promise.all([
+    Promise.all(chunk(authUserIds).map((ids) => service.from('device_tokens').select('fcm_token').in('user_id', ids))),
+    subQuery,
+  ])
+  const failed = subRes.error ?? tokenResults.find((r) => r.error)?.error
+  if (failed) throw failed
+  return {
+    tokens: tokenResults.flatMap((r) => (r.data ?? []).map((t) => t.fcm_token)),
+    subs: (subRes.data ?? []) as PushSub[],
+  }
+}
+
+// Sends to both delivery channels for a set of customer_ids: FCM device
+// tokens (mobile app, keyed by the customer's auth user) and browser Web Push
+// subscriptions (opted in from the public activation success screen, no app
+// installed). Skips customers who turned off this kind of notice. Deactivates
+// any subscription the push service reports as gone. Returns the combined count.
 async function sendToCustomers(
   service: ServiceClient,
   customerIds: string[],
@@ -47,72 +120,31 @@ async function sendToCustomers(
 ): Promise<number> {
   if (customerIds.length === 0) return 0
 
-  if (store) {
-    // Quien apagó las notificaciones de esta tienda en su tarjeta no las recibe.
-    const { data: muted } = await service
-      .from('customer_cards')
-      .select('customer_id, loyalty_cards!inner(business_id)')
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .eq('loyalty_cards.business_id' as any, store.businessId)
-      .eq('notify_push', false)
-      .in('customer_id', customerIds)
-    const mutedIds = new Set(((muted ?? []) as { customer_id: string }[]).map((r) => r.customer_id))
-    customerIds = customerIds.filter((id) => !mutedIds.has(id))
-    if (customerIds.length === 0) return 0
-    payload = { ...payload, title: withStoreName(payload.title, store.storeName) }
+  if (store) payload = { ...payload, title: withStoreName(payload.title, store.storeName) }
+
+  // Por grupos: con cientos de ids la consulta fallaba y la campaña salía "enviada" a 0 clientes.
+  const tokenSet = new Set<string>()
+  const subs: PushSub[] = []
+  const groups = chunk(Array.from(new Set(customerIds)))
+  for (let i = 0; i < groups.length; i += 5) {
+    const found = await Promise.all(groups.slice(i, i + 5).map((ids) => findDestinations(service, ids, kind, store)))
+    for (const d of found) {
+      d.tokens.forEach((t) => tokenSet.add(t))
+      subs.push(...d.subs)
+    }
   }
+  const tokens = Array.from(tokenSet)
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: allowedRows } = await (service as any)
-    .from('customers')
-    .select('id, auth_user_id')
-    .in('id', customerIds)
-    .eq(PREF_COLUMN[kind], true)
-  const allowed = (allowedRows ?? []) as { id: string; auth_user_id: string | null }[]
-  if (allowed.length === 0) return 0
-
-  const allowedIds = allowed.map((c) => c.id)
-  // El token del celular se guarda por usuario de la app. Ese usuario puede estar en
-  // customers.auth_user_id (registro/recuperación en la app) o solo en
-  // customer_cards.linked_auth_user_id (cliente que activó la tarjeta escaneando el QR
-  // del negocio). Se usan los dos para no dejar clientes sin aviso.
-  const { data: linkedRows } = await service
-    .from('customer_cards')
-    .select('linked_auth_user_id')
-    .in('customer_id', allowedIds)
-    .not('linked_auth_user_id', 'is', null)
-  const authUserIds = Array.from(new Set([
-    ...allowed.map((c) => c.auth_user_id),
-    ...((linkedRows ?? []) as { linked_auth_user_id: string | null }[]).map((r) => r.linked_auth_user_id),
-  ].filter((v): v is string => !!v)))
-
-  const [tokenRes, subRes] = await Promise.all([
-    authUserIds.length > 0
-      ? service.from('device_tokens').select('fcm_token').in('user_id', authUserIds)
-      : Promise.resolve({ data: [] as { fcm_token: string }[] }),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    // La suscripción del navegador es por tienda: solo la de la tienda que envía.
-    (store
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (service as any).from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('business_id', store.businessId)
-      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (service as any).from('push_subscriptions').select('id, endpoint, p256dh, auth'))
-      .in('customer_id', allowedIds)
-      .eq('active', true),
-  ])
-
-  const tokens = ((tokenRes.data ?? []) as { fcm_token: string }[]).map((r) => r.fcm_token)
   // Los tokens que Firebase da por muertos (app desinstalada, sesión cerrada) se borran.
   const fcmSent = tokens.length > 0
     ? await sendPushToTokens(tokens, payload, async (stale) => {
-        await service.from('device_tokens').delete().in('fcm_token', stale)
+        for (const part of chunk(stale, 50)) await service.from('device_tokens').delete().in('fcm_token', part)
       })
     : 0
 
-  const subs = (subRes.data ?? []) as { id: string; endpoint: string; p256dh: string; auth: string }[]
   const { sent: webSent, expired } = await sendWebPush(subs, { title: payload.title, body: payload.body })
-  if (expired.length > 0) {
-    await service.from('push_subscriptions').update({ active: false }).in('id', expired)
+  for (const part of chunk(expired)) {
+    await service.from('push_subscriptions').update({ active: false }).in('id', part)
   }
 
   return fcmSent + webSent
@@ -150,6 +182,21 @@ export async function sendPushToCustomerCard(
   )
 }
 
+/** Clientes del negocio (o de una de sus tarjetas), todos: sin el tope de 1.000 filas de Supabase. */
+async function getAudience(service: ServiceClient, businessId: string, loyaltyCardId?: string | null): Promise<string[]> {
+  const rows = await fetchAll((from, to) => {
+    const query = service
+      .from('customer_cards')
+      .select('customer_id, loyalty_cards!inner(business_id)')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .eq('loyalty_cards.business_id' as any, businessId)
+      .order('id')
+      .range(from, to)
+    return loyaltyCardId ? query.eq('loyalty_card_id', loyaltyCardId) : query
+  })
+  return Array.from(new Set(rows.map((r) => r.customer_id)))
+}
+
 /**
  * Sends a campaign push to every customer with active cards for a business,
  * optionally filtered to one specific loyalty card.
@@ -171,23 +218,7 @@ export async function sendCampaignPush(
 
   if (!business || !isPushEligible(business.plan, business.subscription_status)) return 0
 
-  // Get customer_ids with active cards for this business
-  let cardQuery = service
-    .from('customer_cards')
-    .select('customer_id, loyalty_cards!inner(business_id)')
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .eq('loyalty_cards.business_id' as any, params.businessId)
-
-  if (params.loyaltyCardId) {
-    cardQuery = cardQuery.eq('loyalty_card_id', params.loyaltyCardId) as typeof cardQuery
-  }
-
-  const { data: cardRows } = await cardQuery
-
-  if (!cardRows || cardRows.length === 0) return 0
-
-  const customerIds = Array.from(new Set(cardRows.map((r) => r.customer_id as string)))
-
+  const customerIds = await getAudience(service, params.businessId, params.loyaltyCardId)
   return sendToCustomers(service, customerIds, { title: params.title, body: params.body }, 'promotions', {
     businessId: params.businessId,
     storeName: business.name,
@@ -218,15 +249,8 @@ export async function sendPushToBusinessCustomers(
 ): Promise<number> {
   const service = createServiceClient()
 
-  const { data: cardRows } = await service
-    .from('customer_cards')
-    .select('customer_id, loyalty_cards!inner(business_id)')
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .eq('loyalty_cards.business_id' as any, businessId)
-
-  if (!cardRows || cardRows.length === 0) return 0
-
-  const customerIds = Array.from(new Set(cardRows.map((r) => r.customer_id as string)))
+  const customerIds = await getAudience(service, businessId)
+  if (customerIds.length === 0) return 0
   const { data: biz } = await service.from('businesses').select('name').eq('id', businessId).maybeSingle()
 
   return sendToCustomers(service, customerIds, payload, 'promotions', { businessId, storeName: biz?.name })

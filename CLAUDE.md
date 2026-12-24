@@ -33,6 +33,8 @@ Recorre con Playwright (Chromium headless) las páginas principales autenticado 
 
 `pnpm test:plans` (`e2e/plans.mjs`) prueba contra la API que cada plan da y limita lo que promete: tarjetas por plan, campañas push y geofencing solo Pro+, Tiendas cercanas, límite de 20 clientes en Gratis y la baja automática a Gratis del cron. Usa las cuentas del seed y **modifica la base local**: correr después del smoke y con `pnpm supabase db reset` antes.
 
+`pnpm test:limits` (`e2e/limits.mjs`) llena negocios hasta el tope real de cada plan (20, 500, 2.000 y 2.500 en Premium) y lanza peticiones simultáneas: límites, sellos y canjes duplicados, paneles con miles de clientes y bajada de plan. Crea sus propios negocios (no necesita reset), solo corre contra Supabase local y pide `SUPABASE_JWT_SECRET` en `.env.local` (`JWT_SECRET` de `pnpm supabase status -o env`).
+
 ---
 
 ## Variables de entorno requeridas (.env.local)
@@ -99,6 +101,8 @@ src/
 
 Fuente de verdad: `src/lib/plan-limits.ts` (límites), `src/lib/plan-features.ts` (qué incluye cada plan — lo usan el registro web, la pestaña de suscripción y `/api/mobile/settings`) y `src/lib/mercadopago.ts` (precios). El plan se activa vía webhook de MercadoPago cuando la suscripción queda autorizada y se renueva con cada cobro mensual aprobado. `external_reference` format: `${businessId}:${planSlug}`.
 
+**Los límites también se aplican en la base** (migración `20261224000000_enforce_plan_limits.sql`): triggers en `loyalty_cards` y `customer_cards` leen `subscription_plans` y rechazan con `plan_card_limit` / `plan_customer_limit`. Si cambia un límite hay que cambiarlo en `plan-limits.ts` **y** en `subscription_plans` (lo comprueba `pnpm test:limits`). Los clientes se cuentan con `countBusinessCustomers()` (`src/lib/customer-limit.ts`): personas distintas con tarjetas no eliminadas. Quien cancela (`pending_cancel`) conserva sus funciones Pro hasta la fecha de corte (`isPushEligible`).
+
 **Funciones exclusivas Pro/Premium:** notificaciones Web Push (campañas, recordatorio de re-engagement a 14 días, aviso de progreso de sellos); geofencing de proximidad (app móvil); aparecer en el directorio "Tiendas cercanas" (app móvil y página pública `/tiendas` en la web; misma consulta en `src/lib/directory.ts`).
 
 ---
@@ -150,6 +154,8 @@ Punto de entrada cuando el negocio sella una tarjeta. Al terminar dispara en par
 3. Email de completado (si `isComplete`)
 4. Web Push notification al cliente si está cerca de su premio (umbral configurable por tarjeta, Pro/Premium)
 
+El tiempo de espera entre sellos se comprueba dentro de `add_stamp` con la fila bloqueada; si devuelve `added: false` no se registra el sello ni se avisa al cliente. Una tarjeta eliminada no suma sellos, pero sí deja entregar un premio ya completo.
+
 ### Tipos de base de datos
 **NUNCA** escribir `src/types/database.ts` a mano. Regenerar siempre con:
 ```bash
@@ -198,6 +204,8 @@ Luego restaurar los tipos custom al final del archivo: `CardDesignConfig`, `Loya
 ---
 
 ## Learnings críticos (no romper)
+
+- Supabase devuelve **máximo 1.000 filas** por consulta sin avisar, y un `.in(...)` con cientos de ids falla por URL demasiado larga. Para contar usar `count: 'exact', head: true`; para listar, `fetchAll()`; para listas de ids, `chunk()` (`src/lib/supabase/fetch-all.ts`). Por no hacerlo, el tope de Pro no se aplicaba y las campañas a más de unos cientos de clientes salían "enviadas" a 0.
 
 - `@resvg/resvg-js` requiere `experimental.serverComponentsExternalPackages: ['@resvg/resvg-js']` en `next.config.mjs`. Sin esto webpack no puede bundlear el binario nativo y falla en producción silenciosamente.
 - Todas las queries de `loyalty_cards` deben incluir `.is('deleted_at', null)`. El proyecto usa soft-delete.

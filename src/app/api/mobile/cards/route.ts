@@ -5,6 +5,7 @@ import { normalizeLevels } from '@/lib/card-levels'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { generateSlug } from '@/lib/slug'
+import { isCardLimitError } from '@/lib/customer-limit'
 import { getPlanLimits } from '@/lib/plan-limits'
 
 export async function GET(req: NextRequest) {
@@ -158,11 +159,11 @@ export async function POST(req: NextRequest) {
     .is('deleted_at', null)
 
   const { maxCards } = getPlanLimits(business.plan)
-  if (maxCards !== null && (count ?? 0) >= maxCards)
-    return NextResponse.json(
-      { error: `Tu plan ${business.plan} permite máximo ${maxCards} tarjeta(s)` },
-      { status: 403 }
-    )
+  const limitReached = NextResponse.json(
+    { error: `Tu plan ${business.plan} permite máximo ${maxCards} tarjeta(s)` },
+    { status: 403 }
+  )
+  if (maxCards !== null && (count ?? 0) >= maxCards) return limitReached
 
   const slug = generateSlug(name.trim())
 
@@ -196,6 +197,7 @@ export async function POST(req: NextRequest) {
     .select('id, name, stamps_required, benefit_description, push_notify_threshold, is_active, slug, logo_url, expires_at, max_uses_per_customer')
     .single()
 
+  if (isCardLimitError(error)) return limitReached
   if (error) {
     console.error('[POST /api/mobile/cards]', error)
     return NextResponse.json({ error: 'Error al crear tarjeta' }, { status: 500 })

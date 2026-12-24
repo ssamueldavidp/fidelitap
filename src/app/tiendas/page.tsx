@@ -93,6 +93,7 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
                 ? s.distance_km < 1 ? `${Math.round(s.distance_km * 1000)} m` : `${s.distance_km.toFixed(1)} km`
                 : null
               const multi = s.cards.length > 1
+              const profileHref = `/tiendas/${s.id}${hasCoords ? `?lat=${lat}&lng=${lng}` : ''}`
               const dots = Math.min(Math.max(s.primary_card.stamps_required, 1), 8)
 
               // Misma tarjeta que la pestaña Tiendas de la app (mobile/lib/customer/stores_screen.dart).
@@ -131,18 +132,18 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
                       {!multi && <ExpiryWarning expiresAt={s.primary_card.expires_at} />}
                     </div>
                     {!multi && (
-                      <span className="mt-2 shrink-0 rounded-full bg-primary px-4 py-2 text-[13px] font-extrabold text-primary-foreground">Unirme</span>
+                      <span className="mt-2 shrink-0 rounded-full bg-primary px-4 py-2 text-[13px] font-extrabold text-primary-foreground">Ver</span>
                     )}
                   </div>
                 </>
               )
 
-              // Una sola tarjeta: toda la tarjeta lleva a ella.
+              // Una sola tarjeta: toda la tarjeta lleva al perfil de la tienda.
               if (!multi) {
                 return (
                   <Link
                     key={s.id}
-                    href={`/c/${s.primary_card.slug}`}
+                    href={profileHref}
                     className="overflow-hidden rounded-[28px] border border-border bg-card transition-transform hover:-translate-y-0.5"
                   >
                     {tile}
@@ -153,7 +154,7 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
               // Varias tarjetas: la tienda aparece una vez y debajo cada tarjeta con su enlace.
               return (
                 <div key={s.id} className="overflow-hidden rounded-[28px] border border-border bg-card">
-                  {tile}
+                  <Link href={profileHref} className="block">{tile}</Link>
                   <div className="flex flex-col gap-2 px-4 pb-4">
                     {s.cards.map((card) => (
                       <Link

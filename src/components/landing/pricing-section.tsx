@@ -16,7 +16,7 @@ const PLANS: {
     key: 'basic',
     name: 'Básico',
     price: '$49.900',
-    note: 'Menos que un café',
+    note: 'Se paga solo con 3 visitas extra al mes.',
     cta: 'Elegir Básico',
     features: [
       { text: 'Hasta 3 tarjetas de fidelización' },
@@ -34,7 +34,7 @@ const PLANS: {
     key: 'pro',
     name: 'Pro',
     price: '$99.900',
-    note: 'Si recuperas solo 2 clientes recurrentes al mes, el plan se paga solo.',
+    note: 'Se paga solo con 6 visitas extra al mes, y Tiendas cercanas te trae clientes nuevos.',
     cta: 'Quiero el Pro →',
     pro: true,
     features: [
@@ -54,7 +54,7 @@ const PLANS: {
     key: 'premium',
     name: 'Premium',
     price: '$179.900',
-    note: 'Para negocios en serio',
+    note: 'Tarjetas y clientes sin límite, para crecer sin pensarlo.',
     cta: 'Elegir Premium',
     features: [
       { text: 'Tarjetas ilimitadas' },
@@ -114,7 +114,7 @@ export function PricingSection() {
         </div>
 
         <p className="lp-fine">
-          Precios en pesos colombianos. Los planes pagos se renuevan automáticamente cada mes hasta que canceles desde Ajustes.
+          Precios en pesos colombianos. Las visitas extra se calculan con un consumo promedio de $17.000. Los planes pagos se renuevan automáticamente cada mes hasta que canceles desde Ajustes.
           Lee la <Link href="/terms#suscripciones">política de cancelación</Link>.
         </p>
       </div>

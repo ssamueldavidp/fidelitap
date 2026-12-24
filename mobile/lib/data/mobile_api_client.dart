@@ -240,6 +240,10 @@ class StoreListingModel {
   final String? avatarUrl;
   final double? distanceKm;
   final String? city;
+  final String? department;
+  /// Ubicación fijada por el negocio (para "Cómo llegar"); null si no la ha fijado.
+  final double? latitude;
+  final double? longitude;
   /// Todas las tarjetas activas de la tienda, la más antigua primero (nunca vacía).
   final List<StoreCardModel> cards;
 
@@ -251,6 +255,9 @@ class StoreListingModel {
     this.avatarUrl,
     this.distanceKm,
     this.city,
+    this.department,
+    this.latitude,
+    this.longitude,
     required this.cards,
   });
 
@@ -278,6 +285,9 @@ class StoreListingModel {
       avatarUrl: j['avatar_url'] as String?,
       distanceKm: (j['distance_km'] as num?)?.toDouble(),
       city: j['city'] as String?,
+      department: j['department'] as String?,
+      latitude: (j['latitude'] as num?)?.toDouble(),
+      longitude: (j['longitude'] as num?)?.toDouble(),
       cards: cards,
     );
   }

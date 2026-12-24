@@ -262,3 +262,36 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 
 /* Las tarjetas dentro de Reveal ocupan toda la celda de la rejilla */
 .lp-plans > .lp-reveal > .lp-plan, .lp-feat > .lp-reveal > .lp-feat-card { height: 100%; }
+
+/* Calculadora de retorno (precios) */
+.lp-roi { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-radius: 34px; overflow: hidden; border: 1px solid rgba(18, 22, 28, 0.1); background: #fff; }
+.lp-roi-in { padding: 36px 34px; }
+.lp-roi-k { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); }
+.lp-roi-t { margin-top: 6px; font-size: clamp(24px, 2.4vw, 30px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.lp-roi-field { margin-top: 26px; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; }
+.lp-roi-field span { font-size: 15px; color: var(--muted); }
+.lp-roi-field b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lp-roi-field input { grid-column: 1 / -1; width: 100%; margin-top: 8px; accent-color: var(--green); height: 28px; cursor: pointer; }
+.lp-roi-hint { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.lp-roi-plans { margin-top: 24px; display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--bg-alt); }
+.lp-roi-plans button { height: 38px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--muted); }
+.lp-roi-plans button[aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(18, 22, 28, 0.12); }
+.lp-roi-out { padding: 36px 34px; background: var(--ink); color: #fff; display: flex; flex-direction: column; }
+.lp-roi-label { font-size: 14px; font-weight: 600; color: #c3cad6; }
+.lp-roi-big { margin-top: 2px; font-size: clamp(44px, 5vw, 64px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: #5be0a3; font-variant-numeric: tabular-nums; }
+.lp-roi-bars { margin-top: 26px; display: grid; gap: 14px; }
+.lp-roi-bars div { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; font-size: 13px; color: #c3cad6; }
+.lp-roi-bars i { grid-column: 1 / -1; grid-row: 2; display: block; height: 12px; border-radius: 999px; transition: width 0.35s ease; min-width: 6px; }
+.lp-roi-bars i.gain { background: linear-gradient(90deg, #087a47, #5be0a3); }
+.lp-roi-bars i.cost { background: #4b5565; }
+.lp-roi-bars em { font-style: normal; font-weight: 700; color: #fff; }
+.lp-roi-result { margin-top: 24px; font-size: 18px; line-height: 1.45; }
+.lp-roi-result b { color: #5be0a3; }
+.lp-roi-break { margin-top: 8px; font-size: 14px; color: #c3cad6; }
+.lp-roi-cta { margin-top: auto; align-self: flex-start; height: 50px; padding: 0 26px; display: inline-flex; align-items: center; font-size: 16px; font-weight: 700; color: var(--ink) !important; background: #5be0a3; border-radius: 999px; }
+.lp-roi-break + .lp-roi-cta { margin-top: 26px; }
+.lp-roi-fine { margin-top: 12px; font-size: 12px; color: #8b94a3; }
+@media (max-width: 860px) {
+  .lp-roi { grid-template-columns: 1fr; border-radius: 28px; }
+  .lp-roi-in, .lp-roi-out { padding: 28px 22px; }
+}

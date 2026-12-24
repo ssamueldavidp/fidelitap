@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Reveal } from './reveal'
+import { RoiCalculator } from './roi-calculator'
 
 type Feature = { text: string; included?: boolean }
 
@@ -119,6 +120,10 @@ export function PricingSection() {
             </Reveal>
           ))}
         </div>
+
+        <Reveal>
+          <RoiCalculator plans={PLANS.map((p) => ({ key: p.key, name: p.name, price: Number(p.price.replace(/\D/g, '')) }))} />
+        </Reveal>
 
         <p className="lp-fine">
           Precios en pesos colombianos. Las visitas extra se calculan con un consumo promedio de $17.000. Los planes pagos se renuevan automáticamente cada mes hasta que canceles desde Ajustes.

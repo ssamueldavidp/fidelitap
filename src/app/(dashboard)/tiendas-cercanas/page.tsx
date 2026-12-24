@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { handleMissingBusiness } from '@/lib/supabase/missing-business'
 import { resolveStorageUrl } from '@/lib/storage-url'
 import { expiredMessage } from '@/lib/scanner/add-stamp'
 import { getDirectoryStatus } from '@/lib/directory-status'
@@ -13,12 +14,12 @@ export default async function TiendasCercanasPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: business } = await supabase
+  const { data: business, error: businessError } = await supabase
     .from('businesses')
     .select('id, name, plan, subscription_status, category, city, latitude, longitude, avatar_url')
     .eq('owner_id', user.id)
     .single()
-  if (!business) redirect('/onboarding')
+  if (!business) handleMissingBusiness(businessError)
 
   const { data: cards } = await supabase
     .from('loyalty_cards')

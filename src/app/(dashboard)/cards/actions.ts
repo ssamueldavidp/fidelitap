@@ -21,8 +21,10 @@ const cardFormSchema = z.object({
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Color inválido'),
   style: z.enum(['clean', 'modern', 'luxury', 'editorial', 'minimal']).default('clean'),
   bg_mode: z.enum(['light', 'dark']).default('light'),
-  multi_rewards: z.coerce.boolean().default(false),
-  expires_at: z.string().optional(),
+  // El formulario manda el texto 'true' o 'false' (z.coerce.boolean convertía 'false' en true).
+  multi_rewards: z.string().nullish().transform((v) => v === 'true'),
+  // null cuando la tarjeta no vence: el formulario no manda el campo.
+  expires_at: z.string().nullish(),
   // Vacío = renovar siempre; 1 = una sola vez; N = hasta N premios por cliente.
   max_uses_per_customer: z
     .union([z.literal(''), z.coerce.number().int().min(1).max(100)])

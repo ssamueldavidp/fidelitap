@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
+import { LEGAL } from '@/lib/legal'
 import { useSearchParams } from 'next/navigation'
 import { CheckCircle2, AlertTriangle, XCircle, Loader2, Check } from '@/components/ui/icons'
 import { getPlanFeatures, isProPlan } from '@/lib/plan-features'
@@ -125,7 +126,10 @@ export function SubscriptionTab() {
   const planPrice  = isPaidPlan(data.plan) ? PLAN_PRICES[data.plan][currentBilling] : null
   // Un plan pago mensual y activo puede pasarse al anual del mismo plan.
   const canGoAnnual = isPaidPlan(data.plan) && currentBilling === 'monthly' && data.subscriptionStatus === 'active'
-  const upgradePlans = (['basic', 'pro', 'premium'] as const).filter(
+  // Con un año pagado no se cambia de plan desde aquí: el cambio cancelaría el anual y se
+  // perderían los meses que quedan. Se hace por soporte (ver /terms#pago-anual).
+  const annualLocked = isPaid && currentBilling === 'annual' && data.subscriptionStatus === 'active'
+  const upgradePlans = annualLocked ? [] : (['basic', 'pro', 'premium'] as const).filter(
     (slug) => PLAN_ORDER.indexOf(slug) > PLAN_ORDER.indexOf(data.plan)
   )
 
@@ -172,6 +176,15 @@ export function SubscriptionTab() {
           </p>
         )}
 
+        {currentBilling === 'annual' && (data.subscriptionStatus === 'pending_cancel' || cancelMsg) && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Si tu cobro anual fue hace 5 días hábiles o menos, escríbenos a{' '}
+            <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold text-primary hover:underline">{LEGAL.contactEmail}</a>{' '}
+            y te devolvemos el valor total.{' '}
+            <Link href="/terms#pago-anual" className="hover:underline">Ver reglas del pago anual</Link>
+          </p>
+        )}
+
         {data.subscriptionStatus === 'past_due' && (
           <p className="mt-4 text-sm text-amber-500">
             No pudimos cobrar tu renovación. MercadoPago volverá a intentarlo; revisa tu medio de pago allí.
@@ -181,6 +194,14 @@ export function SubscriptionTab() {
 
         {cancelMsg && (
           <p className="mt-4 text-sm text-green-500">{cancelMsg}</p>
+        )}
+
+        {annualLocked && data.plan !== 'premium' && (
+          <p className="mt-4 text-xs text-muted-foreground">
+            ¿Quieres subir de plan durante tu año pagado? Escríbenos a{' '}
+            <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold text-primary hover:underline">{LEGAL.contactEmail}</a>{' '}
+            y lo cambiamos descontando lo que ya pagaste.
+          </p>
         )}
 
         {/* Pasar al pago anual del mismo plan */}

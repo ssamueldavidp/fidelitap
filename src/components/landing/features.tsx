@@ -15,7 +15,7 @@ const FEATURES = [
   },
   {
     title: 'Apple & Google Wallet',
-    desc: 'Sin apps adicionales',
+    desc: 'O en la app Fidelitap',
     icon: (
       <svg width="30" height="30" viewBox="0 0 24 24" {...stroke} aria-hidden="true">
         <rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" />

@@ -38,6 +38,58 @@ export async function isCustomerLimitReached(
   return isAtLimit(await countBusinessCustomers(db, business.id), maxCustomers)
 }
 
+/**
+ * ¿Este cliente quedó en pausa? Pasa cuando el negocio bajó a un plan con menos cupos de los
+ * clientes que ya tenía (p. ej. a Gratis con 300 clientes): siguen sellando los más antiguos,
+ * hasta el tope del plan, según la primera tarjeta que sacaron en el negocio. Nada se borra; al
+ * volver a un plan con cupo, todos siguen sellando.
+ */
+export async function isCustomerPaused(
+  db: Db,
+  business: { id: string; plan: string },
+  customerId: string
+): Promise<boolean> {
+  const { maxCustomers } = getPlanLimits(business.plan)
+  if (maxCustomers === null) return false
+  const total = await countBusinessCustomers(db, business.id).catch(() => 0)
+  if (total <= maxCustomers) return false
+
+  try {
+    return !(await oldestCustomerIds(db, business.id, maxCustomers)).has(customerId)
+  } catch (err) {
+    // Si la base falla, se deja sellar: mejor un sello de más que dejar tirado a un cliente.
+    console.error('[customer-limit] isCustomerPaused', err)
+    return false
+  }
+}
+
+/** Los `limit` clientes más antiguos del negocio (orden de su primera tarjeta no eliminada). */
+async function oldestCustomerIds(db: Db, businessId: string, limit: number): Promise<Set<string>> {
+  const ids = new Set<string>()
+  const PAGE = 200
+  for (let from = 0; ids.size < limit; from += PAGE) {
+    const { data, error } = await db
+      .from('customer_cards')
+      .select('customer_id, loyalty_cards!inner(business_id, deleted_at)')
+      .eq('loyalty_cards.business_id', businessId)
+      .is('loyalty_cards.deleted_at', null)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1)
+    if (error) throw new Error('No se pudo revisar los clientes del negocio')
+    for (const row of data ?? []) {
+      if (ids.size >= limit) break
+      ids.add(row.customer_id)
+    }
+    if (!data || data.length < PAGE) break
+  }
+  return ids
+}
+
+export const pausedCustomerMessage = (maxCustomers: number | null) =>
+  `Este cliente está en pausa: tu plan actual incluye ${maxCustomers ?? 0} clientes. ` +
+  'Vuelve a un plan pago para que todos tus clientes sigan sellando.'
+
 type DbError = { code?: string; message?: string } | null | undefined
 
 /** Errores de los triggers de 20261224000000_enforce_plan_limits.sql (altas simultáneas). */

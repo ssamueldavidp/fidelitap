@@ -7,6 +7,7 @@ import type { Database } from '../../types/database'
 import {
   applyPreapproval, applyAuthorizedPayment, applyRefund, annualTrialAvailable, computePeriodEnd, findExpiredBusinessIds, parseExternalReference,
 } from './apply'
+import { findScheduledNotices, notifyBusiness, type NoticeKind } from './notices'
 
 const db = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 type Biz = Database['public']['Tables']['businesses']['Row']
@@ -17,7 +18,12 @@ const BIZ_EMAIL = 'owner-free@demo.co'
 let bizId = ''
 let original: Pick<Biz, 'plan' | 'subscription_status' | 'subscription_end_date' | 'mp_preapproval_id'>
 const cancelled: string[] = []
-const deps = { cancelOldSubscription: async (id: string) => { cancelled.push(id) } }
+const sent: { kind: NoticeKind; email: string; plan: string }[] = []
+const send = async (kind: NoticeKind, to: { email: string; plan: string }) => { sent.push({ kind, email: to.email, plan: to.plan }) }
+const deps = {
+  cancelOldSubscription: async (id: string) => { cancelled.push(id) },
+  notifyPaymentFailed: async (id: string) => { await notifyBusiness(db, id, 'payment_failed', send) },
+}
 
 const ref = () => `${bizId}:pro`
 const pre = (over: Record<string, unknown> = {}) => ({ id: 'pre-A', status: 'authorized', external_reference: ref(), next_payment_date: null, ...over })
@@ -45,6 +51,7 @@ beforeEach(async () => {
   cancelled.length = 0
   await db.from('payment_events').delete().eq('business_id', bizId)
   await db.from('businesses').update({ plan: 'free', subscription_status: 'active', subscription_end_date: null, mp_preapproval_id: null }).eq('id', bizId)
+  sent.length = 0
 })
 
 after(async () => {
@@ -228,6 +235,33 @@ test('pagos que no son reembolsos se ignoran', async () => {
   await applyPreapproval(db, pre(), deps)
   assert.equal(await applyRefund(db, { id: 953, status: 'approved', preapproval_id: 'pre-A', external_reference: ref() }, deps), 'ignored')
   assert.equal((await biz()).plan, 'pro')
+})
+
+test('aviso de cobro fallido: un correo al negocio y no se repite en 5 días', async () => {
+  await applyPreapproval(db, pre(), deps)
+  const fail = (n: number) => ({ id: n, preapproval_id: 'pre-A', status: 'processed', payment: { id: 970 + n, status: 'rejected' } })
+  assert.equal(await applyAuthorizedPayment(db, fail(1), pre(), deps), 'payment-failed')
+  assert.equal(await applyAuthorizedPayment(db, fail(2), pre(), deps), 'payment-failed')
+  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [['payment_failed', BIZ_EMAIL]])
+  assert.equal((await events('notice_payment_failed')).length, 1)
+})
+
+test('avisos del día: mañana pasa a Gratis (impago) y su plan termina en 3 días (canceló)', async () => {
+  const set = (status: string, endInDays: number) =>
+    db.from('businesses').update({ plan: 'pro', subscription_status: status, subscription_end_date: new Date(Date.now() + endInDays * DAY).toISOString() }).eq('id', bizId)
+  const due = async () => (await findScheduledNotices(db)).filter((n) => n.businessId === bizId).map((n) => n.kind)
+
+  await set('past_due', -2.5); assert.deepEqual(await due(), ['downgrade_soon'])  // le queda medio día de gracia
+  await set('past_due', -1); assert.deepEqual(await due(), [])                  // aún le quedan 2 días
+  await set('pending_cancel', 2.5); assert.deepEqual(await due(), ['cancel_ending'])
+  await set('pending_cancel', 10); assert.deepEqual(await due(), [])
+  await set('active', 2.5); assert.deepEqual(await due(), [])
+
+  await set('pending_cancel', 2.5)
+  assert.equal(await notifyBusiness(db, bizId, 'cancel_ending', send), true)
+  assert.equal(await notifyBusiness(db, bizId, 'cancel_ending', send), false)
+  assert.equal(await notifyBusiness(db, bizId, 'downgraded', send, { plan: 'pro' }), true)
+  assert.deepEqual(sent.map((m) => [m.kind, m.plan]), [['cancel_ending', 'pro'], ['downgraded', 'pro']])
 })
 
 test('vencimiento: cancelados al llegar la fecha de corte, impagos tras 3 días de gracia', async () => {

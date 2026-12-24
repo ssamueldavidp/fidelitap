@@ -155,7 +155,12 @@ export async function applyAuthorizedPayment(
   db: Db,
   ap: MpAuthorizedPayment,
   pre: MpPreapproval,
-  deps: { now?: Date; cancelOldSubscription?: (preapprovalId: string) => Promise<void> } = {},
+  deps: {
+    now?: Date
+    cancelOldSubscription?: (preapprovalId: string) => Promise<void>
+    /** Aviso por correo al negocio (cobro fallido). */
+    notifyPaymentFailed?: (businessId: string) => Promise<void>
+  } = {},
 ): Promise<string> {
   const now = deps.now ?? new Date()
   const biz = await findBusiness(db, ap.preapproval_id, pre.external_reference)
@@ -208,6 +213,9 @@ export async function applyAuthorizedPayment(
       business_id: biz.id, mp_payment_id: paymentId, mp_preapproval_id: ap.preapproval_id,
       event_type: 'payment_failed', plan_slug: ref?.plan ?? biz.plan, amount_cop: amount, status,
     })
+    if (biz.subscription_status !== 'pending_cancel' && biz.subscription_status !== 'canceled') {
+      await deps.notifyPaymentFailed?.(biz.id)
+    }
     return 'payment-failed'
   }
 

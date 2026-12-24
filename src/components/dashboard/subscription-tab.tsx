@@ -343,7 +343,7 @@ export function SubscriptionTab() {
           disabled={isPending}
           className="text-sm text-muted-foreground hover:text-red-400 transition-colors self-start disabled:opacity-50"
         >
-          {isPending ? 'Cancelando...' : 'Cancelar suscripción'}
+          {isPending ? 'Cancelando...' : inTrial ? 'Cancelar prueba (sin cobro)' : currentBilling === 'annual' ? 'Cancelar renovación anual' : 'Cancelar suscripción'}
         </button>
       )}
 

@@ -7,6 +7,8 @@ import { sendPushToCustomerCard } from '@/lib/push/send'
 import { isPushEligible } from '@/lib/push/eligibility'
 import { MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 import { stampRateLimit } from '@/lib/rate-limit'
+import { isCustomerPaused, pausedCustomerMessage } from '@/lib/customer-limit'
+import { getPlanLimits } from '@/lib/plan-limits'
 
 /** Mensaje de error si la tarjeta ya venció (expires_at es el último día válido), o null. */
 export function expiredMessage(expiresAt: string | null | undefined, now = new Date()): string | null {
@@ -107,6 +109,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       loyalty_card_id,
       near_completion_notified_at,
       linked_auth_user_id,
+      customer_id,
       loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold, expires_at, deleted_at, max_uses_per_customer ),
       customers ( name, email, auth_user_id )
     `)
@@ -122,6 +125,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
     loyalty_card_id: string
     near_completion_notified_at: string | null
     linked_auth_user_id: string | null
+    customer_id: string
     loyalty_cards: {
       id: string
       stamps_required: number
@@ -147,6 +151,11 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
   // Una tarjeta vencida ya no acumula sellos.
   const expired = expiredMessage(card.expires_at)
   if (expired) return { error: expired }
+
+  // Bajó a un plan con menos cupos que los clientes que tiene: solo los más antiguos siguen sellando.
+  if (await isCustomerPaused(serviceClient, { id: businessId, plan: businessPlan }, cc.customer_id)) {
+    return { error: pausedCustomerMessage(getPlanLimits(businessPlan).maxCustomers) }
+  }
 
   // Cooldown check — only count 'stamp' type events
   if (stampCooldownSeconds > 0) {

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { handleMissingBusiness } from '@/lib/supabase/missing-business'
 import { redirect } from 'next/navigation'
 import { CardEditor } from '@/components/cards/card-editor'
 import { getPlanLimits, isAtLimit } from '@/lib/plan-limits'
@@ -8,12 +9,12 @@ export default async function NuevaCardPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: business } = await supabase
+  const { data: business, error: businessError } = await supabase
     .from('businesses')
     .select('id, name, plan')
     .eq('owner_id', user.id)
     .single()
-  if (!business) redirect('/onboarding')
+  if (!business) handleMissingBusiness(businessError)
 
   const { count: cardCount } = await supabase
     .from('loyalty_cards')

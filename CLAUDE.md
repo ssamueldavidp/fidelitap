@@ -212,6 +212,7 @@ Luego restaurar los tipos custom al final del archivo: `CardDesignConfig`, `Loya
 
 - Supabase devuelve **máximo 1.000 filas** por consulta sin avisar, y un `.in(...)` con cientos de ids falla por URL demasiado larga. Para contar usar `count: 'exact', head: true`; para listar, `fetchAll()`; para listas de ids, `chunk()` (`src/lib/supabase/fetch-all.ts`). Por no hacerlo, el tope de Pro no se aplicaba y las campañas a más de unos cientos de clientes salían "enviadas" a 0.
 
+- Una consulta que falla devuelve `data: null` igual que una sin filas: revisar `error` antes de redirigir. Las páginas del panel usan `handleMissingBusiness(error)` (`src/lib/supabase/missing-business.ts`); por no hacerlo, un corte de un instante mandaba a dueños con negocio a `/onboarding`. Los clientes de Supabase repiten una vez las lecturas con 502/503/504 (`supabaseFetch`), nunca las escrituras.
 - `@resvg/resvg-js` requiere `experimental.serverComponentsExternalPackages: ['@resvg/resvg-js']` en `next.config.mjs`. Sin esto webpack no puede bundlear el binario nativo y falla en producción silenciosamente.
 - Todas las queries de `loyalty_cards` deben incluir `.is('deleted_at', null)`. El proyecto usa soft-delete.
 - `wallet-preview.tsx` es Client Component (`'use client'`) — CRÍTICO. Si se quita, los `onError` de imágenes fallan con "Event handlers cannot be passed to Client Component props".

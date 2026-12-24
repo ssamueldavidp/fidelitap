@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { handleMissingBusiness } from '@/lib/supabase/missing-business'
 import { isPushEligible } from '@/lib/push/eligibility'
 import { CampaignForm } from './campaign-form'
 import { CancelCampaignButton } from './cancel-campaign-button'
@@ -9,12 +10,12 @@ export default async function CampaignsPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: business } = await supabase
+  const { data: business, error: businessError } = await supabase
     .from('businesses')
     .select('id, plan, subscription_status')
     .eq('owner_id', user.id)
     .single()
-  if (!business) redirect('/onboarding')
+  if (!business) handleMissingBusiness(businessError)
 
   if (!isPushEligible(business.plan, business.subscription_status)) {
     return (

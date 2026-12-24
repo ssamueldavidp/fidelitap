@@ -35,6 +35,8 @@ Recorre con Playwright (Chromium headless) las páginas principales autenticado 
 
 `pnpm test:limits` (`e2e/limits.mjs`) llena negocios hasta el tope real de cada plan (20, 500, 2.000 y 2.500 en Premium) y lanza peticiones simultáneas: límites, sellos y canjes duplicados, paneles con miles de clientes y bajada de plan. Crea sus propios negocios (no necesita reset), solo corre contra Supabase local y pide `SUPABASE_JWT_SECRET` en `.env.local` (`JWT_SECRET` de `pnpm supabase status -o env`).
 
+`pnpm test:cards` (`e2e/cards.mjs`) recorre la vida de una tarjeta en cada plan (crear, editar, activar, sellar, premio, renovar, pausar, vencer, eliminar), comprueba que editarla no bloquee a los clientes que ya la tienen y crea/edita una desde el editor web. Mismos requisitos que `test:limits`; `E2E_ONLY=texto` repite solo las pruebas cuyo nombre lo contiene y `E2E_CHROMIUM` indica otro navegador.
+
 ---
 
 ## Variables de entorno requeridas (.env.local)
@@ -217,6 +219,8 @@ Luego restaurar los tipos custom al final del archivo: `CardDesignConfig`, `Loya
 - MercadoPago: el PreApproval exige `payer_email`; en sandbox debe ser el de un usuario de prueba (si no: "Both payer and collector must be real or test users"). Ver `MP_SANDBOX_PAYER_EMAIL`.
 - MercadoPago sandbox: hay que pagar logueado como el comprador de prueba; con el vendedor de prueba o tu cuenta real sale "Una de las partes con la que intentas hacer el pago es de prueba".
 - `satori` (poster) exige `display: 'flex' | 'contents' | 'none'` explícito en cualquier `<div>` con más de un nodo hijo — incluido texto mixto con interpolación tipo `ACUMULA {n} SELLOS` (son 3 nodos de texto, no uno). Si falta, lanza "Expected `<div>` to have explicit display..." sin indicar cuál div. Usar un solo string interpolado (`` {`ACUMULA ${n} SELLOS`} ``) o declarar `display` explícito.
+- Formularios con `FormData`: un campo que no se envió llega como `null` (no `undefined`) y `z.string().optional()` lo rechaza con "Invalid input"; usar `.nullish()`. `z.coerce.boolean()` convierte el texto `'false'` en `true`. Por esto no se podían crear tarjetas sin vencimiento desde la web.
+- Editar `stamps_required` o `max_uses_per_customer` actualiza las tarjetas de los clientes con el trigger `loyalty_cards_sync_customers` (migración `20261224100000`).
 - `<img>` con `onLoad`/`onError` en un componente SSR puede quedarse en estado "cargando" para siempre: el navegador puede terminar de cargar la imagen (parseando el HTML inicial) antes de que React hidrate y adjunte el listener, y el evento `load` no se reemite. Mitigación: usar `ref={(el) => el?.complete && setLoading(false)}` además de `onLoad`/`onError` (ver `poster-editor.tsx`).
 
 ---

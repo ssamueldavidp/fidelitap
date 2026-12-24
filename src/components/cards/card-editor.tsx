@@ -59,7 +59,11 @@ export function CardEditor({ card, existingRewards, businessName }: CardEditorPr
   const [bgImagePreview,  setBgImagePreview]= useState<string | null>(resolveStorageUrl(existingDesign?.bg_image_url) ?? null)
   const [logoFile,        setLogoFile]      = useState<File | null>(null)
   const [logoPreview,     setLogoPreview]   = useState<string | null>(resolveStorageUrl(existingDesign?.logo_url) ?? null)
-  const [multiRewards,    setMultiRewards]  = useState(MULTI_LEVEL_ENABLED && (existingDesign?.multi_rewards ?? false))
+  const [multiRewards,    setMultiRewards]  = useState(
+    MULTI_LEVEL_ENABLED &&
+    // Hay tarjetas guardadas como multinivel sin ningún nivel: se abren como tarjeta normal.
+    !!existingDesign?.multi_rewards && (existingRewards?.length ?? 0) > 0
+  )
   const [levelNotice,     setLevelNotice]   = useState<string | null>(null)
   const [rewards,         setRewards]       = useState<RewardRow[]>(
     existingRewards && existingRewards.length > 0

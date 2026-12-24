@@ -1,6 +1,7 @@
 import { isOptionalTrustedStorageUrl } from '@/lib/trusted-url'
 import { isValidStampIconValue } from '@/lib/stamp-icons'
 import { NextRequest, NextResponse } from 'next/server'
+import { cardFieldsError } from '@/lib/validations/card-fields'
 import { normalizeLevels, MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 import { getMobileUser } from '@/lib/mobile/auth'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -101,6 +102,8 @@ export async function POST(req: NextRequest) {
 
   if (typeof name !== 'string' || !name.trim()) return NextResponse.json({ error: 'Nombre requerido' }, { status: 400 })
   if (typeof benefit_description !== 'string') return NextResponse.json({ error: 'Premio requerido' }, { status: 400 })
+  const fieldsError = cardFieldsError(body)
+  if (fieldsError) return NextResponse.json({ error: fieldsError }, { status: 400 })
   if (!isOptionalTrustedStorageUrl(logo_url) || !isOptionalTrustedStorageUrl(bg_image_url))
     return NextResponse.json({ error: 'Las imágenes deben subirse a Fidelitap' }, { status: 400 })
   if (String(name).length > 50 || String(benefit_description).length > 100)
@@ -195,7 +198,7 @@ export async function POST(req: NextRequest) {
       design_config,
       slug,
       logo_url: logo_url ?? null,
-      expires_at: expires_at ?? null,
+      expires_at: expires_at || null,
       max_uses_per_customer: max_uses_per_customer ? Number(max_uses_per_customer) : null,
     })
     .select('id, name, stamps_required, benefit_description, push_notify_threshold, is_active, slug, logo_url, expires_at, max_uses_per_customer')

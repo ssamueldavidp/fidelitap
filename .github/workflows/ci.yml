@@ -95,6 +95,10 @@ jobs:
       - name: Plan limits at scale and concurrency
         run: pnpm test:limits
 
+      # Vida completa de una tarjeta en cada plan y editor web; crea sus propios negocios.
+      - name: Card lifecycle
+        run: pnpm test:cards
+
       - name: Upload failure screenshots
         if: failure()
         uses: actions/upload-artifact@v4

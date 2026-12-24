@@ -240,6 +240,12 @@ class StoreListingModel {
   final String? avatarUrl;
   final double? distanceKm;
   final String? city;
+  /// Perfil corto de la tienda (opcional).
+  final String? description;
+  final String? whatsapp;
+  final String? instagram;
+  final double? latitude;
+  final double? longitude;
   /// Todas las tarjetas activas de la tienda, la más antigua primero (nunca vacía).
   final List<StoreCardModel> cards;
 
@@ -251,6 +257,11 @@ class StoreListingModel {
     this.avatarUrl,
     this.distanceKm,
     this.city,
+    this.description,
+    this.whatsapp,
+    this.instagram,
+    this.latitude,
+    this.longitude,
     required this.cards,
   });
 
@@ -278,6 +289,11 @@ class StoreListingModel {
       avatarUrl: j['avatar_url'] as String?,
       distanceKm: (j['distance_km'] as num?)?.toDouble(),
       city: j['city'] as String?,
+      description: j['description'] as String?,
+      whatsapp: j['whatsapp'] as String?,
+      instagram: j['instagram'] as String?,
+      latitude: (j['latitude'] as num?)?.toDouble(),
+      longitude: (j['longitude'] as num?)?.toDouble(),
       cards: cards,
     );
   }
@@ -323,6 +339,9 @@ class BusinessSettings {
   final String? department;
   final String? city;
   final String? category;
+  final String? description;
+  final String? whatsapp;
+  final String? instagram;
   final double? latitude;
   final double? longitude;
   final int stampCooldownSeconds;
@@ -341,6 +360,9 @@ class BusinessSettings {
     this.department,
     this.city,
     this.category,
+    this.description,
+    this.whatsapp,
+    this.instagram,
     this.latitude,
     this.longitude,
     required this.stampCooldownSeconds,
@@ -358,6 +380,9 @@ class BusinessSettings {
         name: j['name'] as String,
         address: j['address'] as String?,
         department: j['department'] as String?,
+        description: j['description'] as String?,
+        whatsapp: j['whatsapp'] as String?,
+        instagram: j['instagram'] as String?,
         city: j['city'] as String?,
         category: j['category'] as String?,
         latitude: (j['latitude'] as num?)?.toDouble(),

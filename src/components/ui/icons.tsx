@@ -53,6 +53,8 @@ import {
   XCircle as PhXCircle,
   Storefront,
   NavigationArrow,
+  WhatsappLogo,
+  InstagramLogo,
   ArrowRight as PhArrowRight,
   ArrowSquareOut,
   UserPlus as PhUserPlus,
@@ -132,6 +134,8 @@ export const BarChart3 = make(ChartBar, 'BarChart3')
 export const Clock = make(PhClock, 'Clock')
 export const Store = make(Storefront, 'Store')
 export const Navigation = make(NavigationArrow, 'Navigation')
+export const Whatsapp = make(WhatsappLogo, 'Whatsapp')
+export const Instagram = make(InstagramLogo, 'Instagram')
 export const ArrowRight = make(PhArrowRight, 'ArrowRight')
 export const ExternalLink = make(ArrowSquareOut, 'ExternalLink')
 export const UserPlus = make(PhUserPlus, 'UserPlus')

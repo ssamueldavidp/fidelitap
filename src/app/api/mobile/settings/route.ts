@@ -5,6 +5,7 @@ import { BUSINESS_CATEGORIES } from '@/lib/business-categories'
 import { isColombianDepartment } from '@/lib/colombia'
 import { getPlanFeatures, isProPlan } from '@/lib/plan-features'
 import type { PlanSlug } from '@/lib/plan-limits'
+import { profileUpdate } from '@/lib/business-profile'
 
 const VALID_COOLDOWNS = [0, 60, 300, 900, 3600, 86400]
 const VALID_RADII = [100, 300, 500]
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest) {
   const { data, error } = await (db.from('businesses') as any)
     .select(`
       name, address, department, city, category, latitude, longitude, stamp_cooldown_seconds, plan, email,
+      description, whatsapp, instagram,
       timezone, geofence_enabled, geofence_radius_m, geofence_message,
       geofence_cooldown_h, quiet_hours_start, quiet_hours_end
     `)
@@ -44,6 +46,9 @@ export async function PATCH(req: NextRequest) {
     geofence_cooldown_h, quiet_hours_start, quiet_hours_end,
   } = body
 
+  const profile = profileUpdate(body)
+  if ('error' in profile) return NextResponse.json({ error: profile.error }, { status: 400 })
+
   const db = createServiceClient()
 
   // Verify plan for geofence-gated fields
@@ -61,7 +66,7 @@ export async function PATCH(req: NextRequest) {
   if ((typeof name === 'string' && name.length > 80) || (typeof address === 'string' && address.length > 200) || (typeof geofence_message === 'string' && geofence_message.length > 160))
     return NextResponse.json({ error: 'Texto demasiado largo' }, { status: 400 })
 
-  const update: Record<string, unknown> = {}
+  const update: Record<string, unknown> = { ...profile.update }
   if (typeof name === 'string' && name.trim()) update.name = name.trim()
   if (address !== undefined) update.address = typeof address === 'string' ? (address.trim() || null) : null
   if (department !== undefined) {
@@ -117,6 +122,7 @@ export async function PATCH(req: NextRequest) {
     .eq('owner_id', user.id)
     .select(`
       name, address, department, city, category, latitude, longitude, stamp_cooldown_seconds,
+      description, whatsapp, instagram,
       timezone, geofence_enabled, geofence_radius_m, geofence_message,
       geofence_cooldown_h, quiet_hours_start, quiet_hours_end
     `)

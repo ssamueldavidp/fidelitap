@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { z } from 'zod'
 import { isColombianDepartment } from '@/lib/colombia'
 import { revalidatePath } from 'next/cache'
+import { profileUpdate } from '@/lib/business-profile'
 import { BUSINESS_CATEGORIES } from '@/lib/business-categories'
 
 const ALLOWED_COOLDOWNS = [0, 60, 300, 900, 3600, 86400]
@@ -113,10 +114,16 @@ export async function saveAccountAction(
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
   const { name, address, department, city, category, latitude, longitude } = parsed.data
+  const profile = profileUpdate({
+    description: formData.get('description') ?? '',
+    whatsapp: formData.get('whatsapp') ?? '',
+    instagram: formData.get('instagram') ?? '',
+  })
+  if ('error' in profile) return { error: profile.error }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase.from('businesses') as any)
-    .update({ name, address: address ?? null, department: department ?? null, city: city || null, category: category ?? null, latitude: latitude ?? null, longitude: longitude ?? null })
+    .update({ name, address: address ?? null, department: department ?? null, city: city || null, category: category ?? null, latitude: latitude ?? null, longitude: longitude ?? null, ...profile.update })
     .eq('owner_id', user.id)
 
   if (error) return { error: 'Error al guardar' }

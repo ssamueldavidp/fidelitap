@@ -27,13 +27,16 @@ interface AccountFormProps {
   department: string | null
   city: string | null
   category: string | null
+  description: string | null
+  whatsapp: string | null
+  instagram: string | null
   latitude: number | null
   longitude: number | null
 }
 
 const initial = { error: undefined, success: false }
 
-export function AccountForm({ name, address, department, city, category, latitude, longitude }: AccountFormProps) {
+export function AccountForm({ name, address, department, city, category, latitude, longitude, description, whatsapp, instagram }: AccountFormProps) {
   const [state, formAction] = useFormState(saveAccountAction, initial)
   const [dept, setDept] = useState(department ?? '')
   const [lat, setLat] = useState(latitude?.toString() ?? '')
@@ -124,6 +127,38 @@ export function AccountForm({ name, address, department, city, category, latitud
           placeholder="Calle 123 # 45-67, Bogotá"
           className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
         />
+      </div>
+
+      {/* Perfil corto: lo ven los clientes en Tiendas cercanas */}
+      <div>
+        <label className="text-xs font-bold text-muted-foreground mb-2 block uppercase tracking-wider">
+          Sobre tu tienda <span className="font-normal normal-case">(opcional, lo ven tus clientes en Tiendas cercanas)</span>
+        </label>
+        <textarea
+          name="description"
+          defaultValue={description ?? ''}
+          maxLength={160}
+          rows={2}
+          placeholder="Café de especialidad y postres caseros, a una cuadra del parque."
+          className="w-full resize-none bg-card border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+        />
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <input
+            name="whatsapp"
+            defaultValue={whatsapp ?? ''}
+            inputMode="tel"
+            maxLength={20}
+            placeholder="WhatsApp: 300 123 4567"
+            className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+          />
+          <input
+            name="instagram"
+            defaultValue={instagram ?? ''}
+            maxLength={60}
+            placeholder="Instagram: @tutienda"
+            className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+          />
+        </div>
       </div>
 
       {/* Categoría */}

@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const service = createServiceClient()
   const { data: business } = await service
     .from('businesses')
-    .select('id, name, plan, subscription_status, category, city, address, latitude, longitude, avatar_url')
+    .select('id, name, plan, subscription_status, category, city, address, latitude, longitude, avatar_url, description, whatsapp, instagram')
     .eq('owner_id', user.id)
     .maybeSingle()
   if (!business) return NextResponse.json({ error: 'Negocio no encontrado' }, { status: 404 })
@@ -51,6 +51,11 @@ export async function GET(req: NextRequest) {
           category: business.category,
           address: business.address,
           avatar_url: resolveStorageUrl(business.avatar_url ?? null),
+          description: business.description,
+          whatsapp: business.whatsapp,
+          instagram: business.instagram,
+          latitude: business.latitude,
+          longitude: business.longitude,
           distance_km: null,
           city: business.city,
           cards: shownCards.map((c) => ({

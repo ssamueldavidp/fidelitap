@@ -42,6 +42,7 @@ export type Database = {
           city: string | null
           created_at: string
           department: string | null
+          description: string | null
           email: string
           geo_radius_m: number
           geofence_cooldown_h: number
@@ -49,6 +50,7 @@ export type Database = {
           geofence_message: string | null
           geofence_radius_m: number
           id: string
+          instagram: string | null
           lat: number | null
           latitude: number | null
           lng: number | null
@@ -67,6 +69,7 @@ export type Database = {
           subscription_status: string
           timezone: string
           updated_at: string
+          whatsapp: string | null
           wompi_customer_id: string | null
         }
         Insert: {
@@ -76,6 +79,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           department?: string | null
+          description?: string | null
           email: string
           geo_radius_m?: number
           geofence_cooldown_h?: number
@@ -83,6 +87,7 @@ export type Database = {
           geofence_message?: string | null
           geofence_radius_m?: number
           id?: string
+          instagram?: string | null
           lat?: number | null
           latitude?: number | null
           lng?: number | null
@@ -101,6 +106,7 @@ export type Database = {
           subscription_status?: string
           timezone?: string
           updated_at?: string
+          whatsapp?: string | null
           wompi_customer_id?: string | null
         }
         Update: {
@@ -110,6 +116,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           department?: string | null
+          description?: string | null
           email?: string
           geo_radius_m?: number
           geofence_cooldown_h?: number
@@ -117,6 +124,7 @@ export type Database = {
           geofence_message?: string | null
           geofence_radius_m?: number
           id?: string
+          instagram?: string | null
           lat?: number | null
           latitude?: number | null
           lng?: number | null
@@ -135,6 +143,7 @@ export type Database = {
           subscription_status?: string
           timezone?: string
           updated_at?: string
+          whatsapp?: string | null
           wompi_customer_id?: string | null
         }
         Relationships: []

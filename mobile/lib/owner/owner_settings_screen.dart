@@ -23,6 +23,9 @@ class OwnerSettingsScreen extends StatefulWidget {
 class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   final _name = TextEditingController();
   final _address = TextEditingController();
+  final _description = TextEditingController();
+  final _whatsapp = TextEditingController();
+  final _instagram = TextEditingController();
   final _geofenceMessageCtrl = TextEditingController();
   bool _loading = true;
   bool _saving = false;
@@ -71,6 +74,9 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
   void dispose() {
     _name.dispose();
     _address.dispose();
+    _description.dispose();
+    _whatsapp.dispose();
+    _instagram.dispose();
     _geofenceMessageCtrl.dispose();
     _rev.dispose();
     super.dispose();
@@ -86,6 +92,9 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
       setState(() {
         _name.text = s.name;
         _address.text = s.address ?? '';
+        _description.text = s.description ?? '';
+        _whatsapp.text = s.whatsapp ?? '';
+        _instagram.text = s.instagram ?? '';
         _category = s.category;
         _department = s.department;
         _city = s.city ?? '';
@@ -121,6 +130,9 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
         'name': _name.text.trim(),
         'address': _address.text.trim().isEmpty ? null : _address.text.trim(),
         'category': _category,
+        'description': _description.text.trim(),
+        'whatsapp': _whatsapp.text.trim(),
+        'instagram': _instagram.text.trim(),
         'department': _department,
         'city': _city.trim().isEmpty ? null : _city.trim(),
         if (_lat != null && _lng != null) ...{'latitude': _lat, 'longitude': _lng},
@@ -307,6 +319,32 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
       decoration: _inputDeco('Categoría'),
       items: businessCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
       onChanged: (v) => setState(() => _category = v),
+    ),
+    const SizedBox(height: 20),
+    Text('Sobre tu tienda', style: TextStyle(color: context.colors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
+    const SizedBox(height: 2),
+    Text('Opcional. Lo ven tus clientes al tocar tu tienda en Tiendas cercanas.',
+        style: TextStyle(color: context.colors.textMuted, fontSize: 12)),
+    const SizedBox(height: 10),
+    TextField(
+      controller: _description,
+      maxLength: 160,
+      minLines: 2,
+      maxLines: 3,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: _inputDeco('Descripción corta').copyWith(hintText: 'Café de especialidad y postres caseros, a una cuadra del parque.'),
+    ),
+    const SizedBox(height: 8),
+    TextField(
+      controller: _whatsapp,
+      keyboardType: TextInputType.phone,
+      decoration: _inputDeco('WhatsApp').copyWith(hintText: '300 123 4567'),
+    ),
+    const SizedBox(height: 12),
+    TextField(
+      controller: _instagram,
+      autocorrect: false,
+      decoration: _inputDeco('Instagram').copyWith(hintText: '@tutienda'),
     ),
     const SizedBox(height: 12),
     Container(

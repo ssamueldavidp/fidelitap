@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Search, Gift } from '@/components/ui/icons'
+import { Search, Gift, MapPin, Navigation, Whatsapp, Instagram } from '@/components/ui/icons'
 import { StampIcon } from '@/components/cards/stamp-icon'
 import { createServiceClient } from '@/lib/supabase/service'
 import { queryDirectory } from '@/lib/directory'
@@ -128,32 +128,53 @@ export default async function TiendasPage({ searchParams }: { searchParams: Sear
                       <p className="truncate text-[13px] text-muted-foreground">
                         {multi ? `${s.cards.length} tarjetas · ${s.primary_card.benefit_description}` : s.primary_card.benefit_description}
                       </p>
-                      {!multi && <ExpiryWarning expiresAt={s.primary_card.expires_at} />}
                     </div>
-                    {!multi && (
-                      <span className="mt-2 shrink-0 rounded-full bg-primary px-4 py-2 text-[13px] font-extrabold text-primary-foreground">Unirme</span>
-                    )}
                   </div>
                 </>
               )
 
-              // Una sola tarjeta: toda la tarjeta lleva a ella.
-              if (!multi) {
-                return (
-                  <Link
-                    key={s.id}
-                    href={`/c/${s.primary_card.slug}`}
-                    className="overflow-hidden rounded-[28px] border border-border bg-card transition-transform hover:-translate-y-0.5"
-                  >
-                    {tile}
-                  </Link>
-                )
-              }
-
-              // Varias tarjetas: la tienda aparece una vez y debajo cada tarjeta con su enlace.
+              // Perfil corto (mismo contenido que la hoja de la tienda en la app) y debajo cada
+              // tarjeta con su enlace para unirse.
+              const address = s.address || s.city
+              const maps = s.latitude != null && s.longitude != null
+                ? `https://www.google.com/maps/dir/?api=1&destination=${s.latitude},${s.longitude}`
+                : address
+                  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.name, s.address, s.city].filter(Boolean).join(', '))}`
+                  : null
+              const links = [
+                maps && { href: maps, label: 'Cómo llegar', icon: <Navigation size={14} /> },
+                s.whatsapp && { href: `https://wa.me/${s.whatsapp}`, label: 'WhatsApp', icon: <Whatsapp size={14} /> },
+                s.instagram && { href: `https://instagram.com/${s.instagram}`, label: 'Instagram', icon: <Instagram size={14} /> },
+              ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode }[]
               return (
                 <div key={s.id} className="overflow-hidden rounded-[28px] border border-border bg-card">
                   {tile}
+                  {(s.description || address || links.length > 0) && (
+                    <div className="flex flex-col gap-2.5 px-4 pb-4">
+                      {s.description && <p className="text-sm leading-relaxed">{s.description}</p>}
+                      {address && (
+                        <p className="flex items-start gap-1.5 text-[13px] text-muted-foreground">
+                          <MapPin size={14} className="mt-0.5 shrink-0 text-primary" />
+                          <span>{address}{distance && <span className="font-bold text-primary"> · a {distance}</span>}</span>
+                        </p>
+                      )}
+                      {links.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {links.map((l) => (
+                            <a
+                              key={l.label}
+                              href={l.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-bold text-foreground transition-colors hover:border-primary hover:text-primary"
+                            >
+                              <span className="text-primary">{l.icon}</span>{l.label}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div className="flex flex-col gap-2 px-4 pb-4">
                     {s.cards.map((card) => (
                       <Link

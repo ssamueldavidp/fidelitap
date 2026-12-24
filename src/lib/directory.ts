@@ -23,6 +23,13 @@ export type DirectoryStore = {
   department: string | null
   city: string | null
   avatar_url: string | null
+  /** Perfil corto que llena el dueño (opcional). */
+  description: string | null
+  whatsapp: string | null
+  instagram: string | null
+  /** Para el botón "Cómo llegar". */
+  latitude: number | null
+  longitude: number | null
   distance_km: number | null
   /** Todas las tarjetas activas y vigentes del negocio, la más antigua primero. */
   cards: DirectoryCard[]
@@ -60,6 +67,7 @@ type RawBiz = {
   id: string; name: string; category: string | null; address: string | null
   department: string | null; city: string | null
   avatar_url: string | null; latitude: number | null; longitude: number | null
+  description: string | null; whatsapp: string | null; instagram: string | null
   plan: string
   loyalty_cards: RawCard[] | null
 }
@@ -72,6 +80,7 @@ export async function queryDirectory(
     .from('businesses')
     .select(`
       id, name, category, address, department, city, avatar_url, latitude, longitude, plan,
+      description, whatsapp, instagram,
       loyalty_cards (
         id, name, slug, benefit_description, stamps_required, expires_at, design_config,
         is_active, deleted_at, created_at
@@ -124,6 +133,11 @@ export async function queryDirectory(
         department: biz.department,
         city: biz.city,
         avatar_url: biz.avatar_url,
+        description: biz.description,
+        whatsapp: biz.whatsapp,
+        instagram: biz.instagram,
+        latitude: biz.latitude,
+        longitude: biz.longitude,
         distance_km,
         cards,
         primary_card: cards[0],

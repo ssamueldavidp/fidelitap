@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/ph_icons.dart';
 import 'package:geolocator/geolocator.dart';
 import '../data/mobile_api_client.dart';
@@ -167,14 +168,14 @@ class _StoresScreenState extends State<StoresScreen> {
   }
 
   Future<void> _openStore(StoreListingModel store) async {
-    if (store.cards.length == 1) return _openCard(store, store.primaryCard);
-    // Varias tarjetas: el cliente elige cuál activar.
+    // Primero el perfil corto de la tienda (qué es, dónde queda, cómo contactarla) y debajo
+    // sus tarjetas; el cliente elige cuál activar.
     final card = await showModalBottomSheet<StoreCardModel>(
       context: context,
       isScrollControlled: true,
       backgroundColor: context.colors.bg,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-      builder: (sheetContext) => _StoreCardsSheet(store: store),
+      builder: (sheetContext) => _StoreProfileSheet(store: store),
     );
     if (card != null && mounted) await _openCard(store, card);
   }
@@ -534,35 +535,152 @@ class StoreTile extends StatelessWidget {
 }
 
 /// Lista de tarjetas de una tienda con varias; devuelve la que el cliente toca.
-class _StoreCardsSheet extends StatelessWidget {
-  const _StoreCardsSheet({required this.store});
+/// Perfil corto de la tienda: logo, nombre, categoría y ciudad, descripción, dirección con
+/// distancia, botones de contacto (cómo llegar, WhatsApp, Instagram) y sus tarjetas.
+class _StoreProfileSheet extends StatelessWidget {
+  const _StoreProfileSheet({required this.store});
   final StoreListingModel store;
+
+  static String _distance(double km) => km < 1 ? '${(km * 1000).round()} m' : '${km.toStringAsFixed(1).replaceAll('.', ',')} km';
+
+  Uri? get _mapsUri {
+    if (store.latitude != null && store.longitude != null) {
+      return Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${store.latitude},${store.longitude}');
+    }
+    final q = [store.address, store.city].whereType<String>().where((t) => t.trim().isNotEmpty).join(', ');
+    if (q.isEmpty) return null;
+    return Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '${store.name}, $q'});
+  }
+
+  Future<void> _open(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final accent = hexToColor(store.designConfig['color'] as String? ?? '#087A47');
+    final subtitle = [store.category, store.city].whereType<String>().where((t) => t.isNotEmpty).join(' · ');
+    final maps = _mapsUri;
+    final address = [store.address, if (store.address == null || store.address!.isEmpty) store.city]
+        .whereType<String>()
+        .where((t) => t.trim().isNotEmpty)
+        .join(', ');
+    final actions = <Widget>[
+      if (maps != null) _ProfileAction(icon: Ph.navigationArrow, label: 'Cómo llegar', onTap: () => _open(maps)),
+      if (store.whatsapp != null && store.whatsapp!.isNotEmpty)
+        _ProfileAction(icon: Ph.phone, label: 'WhatsApp', onTap: () => _open(Uri.parse('https://wa.me/${store.whatsapp}'))),
+      if (store.instagram != null && store.instagram!.isNotEmpty)
+        _ProfileAction(icon: Ph.image, label: 'Instagram', onTap: () => _open(Uri.parse('https://instagram.com/${store.instagram}'))),
+    ];
+
     return SafeArea(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(store.name, style: displayStyle(size: 20, color: colors.textPrimary)),
-            const SizedBox(height: 4),
-            Text('${store.cards.length} tarjetas · elige cuál quieres activar',
-                style: TextStyle(color: colors.textMuted, fontSize: 13)),
-            const SizedBox(height: 16),
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: store.cards.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (_, i) => _StoreCardRow(
-                  card: store.cards[i],
-                  onTap: () => Navigator.of(context).pop(store.cards[i]),
-                ),
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: colors.border, borderRadius: BorderRadius.circular(2)),
               ),
             ),
+            const SizedBox(height: 16),
+            Row(children: [
+              Container(
+                width: 56,
+                height: 56,
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(18)),
+                child: store.avatarUrl != null && store.avatarUrl!.isNotEmpty
+                    ? Image.network(store.avatarUrl!, width: 56, height: 56, fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _initial(store.name))
+                    : _initial(store.name),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(store.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: displayStyle(size: 20, color: colors.textPrimary)),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: TextStyle(color: colors.textMuted, fontSize: 13, fontWeight: FontWeight.w600)),
+                  ],
+                ]),
+              ),
+            ]),
+            if (store.description != null && store.description!.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(store.description!, style: TextStyle(color: colors.textPrimary, fontSize: 14.5, height: 1.4)),
+            ],
+            if (address.isNotEmpty || store.distanceKm != null) ...[
+              const SizedBox(height: 14),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Ph.mapPin, size: 18, color: colors.brand),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text.rich(TextSpan(children: [
+                    if (address.isNotEmpty) TextSpan(text: address),
+                    if (store.distanceKm != null)
+                      TextSpan(
+                        text: '${address.isNotEmpty ? ' · ' : ''}a ${_distance(store.distanceKm!)}',
+                        style: TextStyle(color: colors.brand, fontWeight: FontWeight.w700),
+                      ),
+                  ]), style: TextStyle(color: colors.textMuted, fontSize: 13.5, height: 1.35)),
+                ),
+              ]),
+            ],
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Row(children: [
+                for (var i = 0; i < actions.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(child: actions[i]),
+                ],
+              ]),
+            ],
+            const SizedBox(height: 22),
+            Text(store.cards.length == 1 ? 'Su tarjeta' : 'Sus tarjetas · ${store.cards.length}',
+                style: TextStyle(color: colors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            for (var i = 0; i < store.cards.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              _StoreCardRow(card: store.cards[i], onTap: () => Navigator.of(context).pop(store.cards[i])),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _initial(String name) => Text(
+        name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+      );
+}
+
+class _ProfileAction extends StatelessWidget {
+  const _ProfileAction({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: colors.border)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(children: [
+            Icon(icon, size: 20, color: colors.brand),
+            const SizedBox(height: 4),
+            Text(label, style: TextStyle(color: colors.textPrimary, fontSize: 12, fontWeight: FontWeight.w700)),
           ]),
         ),
       ),

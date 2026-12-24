@@ -23,7 +23,7 @@ export default async function SettingsPage({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: business } = await (supabase as any)
     .from('businesses')
-    .select('id, name, plan, stamp_cooldown_seconds, address, department, city, category, latitude, longitude, timezone, geofence_enabled, geofence_radius_m, geofence_message, geofence_cooldown_h, quiet_hours_start, quiet_hours_end')
+    .select('id, name, plan, stamp_cooldown_seconds, address, department, city, category, latitude, longitude, description, whatsapp, instagram, timezone, geofence_enabled, geofence_radius_m, geofence_message, geofence_cooldown_h, quiet_hours_start, quiet_hours_end')
     .eq('owner_id', user.id)
     .single() as { data: Record<string, any> | null }
 
@@ -98,6 +98,9 @@ export default async function SettingsPage({
               category={business?.category ?? null}
               latitude={business?.latitude ?? null}
               longitude={business?.longitude ?? null}
+              description={business?.description ?? null}
+              whatsapp={business?.whatsapp ?? null}
+              instagram={business?.instagram ?? null}
             />
           </div>
           <div>

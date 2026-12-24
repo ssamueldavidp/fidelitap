@@ -17,6 +17,9 @@ const TEST_CARD_SLUG = process.env.E2E_TEST_CARD_SLUG ?? 'prueba-de-tarjetas-fid
 
 const SHOTS = path.join(__dirname, 'screenshots')
 fs.mkdirSync(SHOTS, { recursive: true })
+// Sin caret: 'initial', Playwright le pone un style a cada <input> al capturar y, si React aún no hidrató,
+// aparece como error de consola ("Extra attributes from the server: style") que no es de la página.
+const SHOT_OPTS = { fullPage: true, caret: 'initial' }
 
 const errors = []
 const results = []
@@ -26,7 +29,7 @@ function logResult(name, ok, detail = '') {
   console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' — ' + detail : ''}`)
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch(process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {})
 
 // Authenticated context
 const context = await browser.newContext()
@@ -37,7 +40,7 @@ page.on('console', (msg) => {
 page.on('pageerror', (err) => errors.push(`[pageerror] ${page.url()} :: ${err.message}`))
 
 async function shot(name) {
-  await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true })
+  await page.screenshot({ path: path.join(SHOTS, `${name}.png`), ...SHOT_OPTS })
 }
 
 try {
@@ -131,7 +134,7 @@ try {
     if (msg.type() === 'error') errors.push(`[console] ${loggedOutPage.url()} :: ${msg.text()}`)
   })
   await loggedOutPage.goto(`${BASE}/register?plan=basic`, { waitUntil: 'networkidle' })
-  await loggedOutPage.screenshot({ path: path.join(SHOTS, '13-register.png'), fullPage: true })
+  await loggedOutPage.screenshot({ path: path.join(SHOTS, '13-register.png'), ...SHOT_OPTS })
   logResult('Register page loads (logged out)', await loggedOutPage.locator('text=Crea tu cuenta').isVisible().catch(() => false))
   await loggedOutContext.close()
 

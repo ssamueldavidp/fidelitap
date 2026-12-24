@@ -2,6 +2,7 @@ import 'server-only'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import type { Database } from '@/types/database'
+import { supabaseFetch } from './no-store-fetch'
 
 // La sesión solo la lee el servidor (no hay cliente de Supabase en el navegador): HttpOnly impide
 // que un XSS la robe, Secure la limita a HTTPS y SameSite=Lax frena el CSRF entre sitios.
@@ -18,6 +19,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: supabaseFetch },
       cookies: {
         getAll() { return cookieStore.getAll() },
         setAll(cookiesToSet) {

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { handleMissingBusiness } from '@/lib/supabase/missing-business'
 import { createServiceClient } from '@/lib/supabase/service'
 import Link from 'next/link'
 import { getCustomersList } from '@/lib/customers-list'
@@ -29,12 +30,12 @@ export default async function CustomersPage({
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: business } = await supabase
+  const { data: business, error: businessError } = await supabase
     .from('businesses')
     .select('id')
     .eq('owner_id', user.id)
     .single()
-  if (!business) redirect('/onboarding')
+  if (!business) handleMissingBusiness(businessError)
 
   const serviceClient = createServiceClient()
 

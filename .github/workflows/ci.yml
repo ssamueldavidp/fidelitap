@@ -75,7 +75,7 @@ jobs:
         run: pnpm test:subscriptions
 
       - name: Start dev server
-        run: pnpm dev &
+        run: pnpm dev > dev-server.log 2>&1 &
 
       - name: Wait for dev server
         run: npx --yes wait-on http://localhost:3000 -t 60000
@@ -98,6 +98,10 @@ jobs:
       # Vida completa de una tarjeta en cada plan y editor web; crea sus propios negocios.
       - name: Card lifecycle
         run: pnpm test:cards
+
+      - name: Dev server log
+        if: failure()
+        run: tail -n 300 dev-server.log
 
       - name: Upload failure screenshots
         if: failure()

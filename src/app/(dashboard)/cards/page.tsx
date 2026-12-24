@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { handleMissingBusiness } from '@/lib/supabase/missing-business'
 import { fetchAll } from '@/lib/supabase/fetch-all'
 import { redirect } from 'next/navigation'
 import { CardsGrid } from '@/components/cards/cards-grid'
@@ -9,12 +10,12 @@ export default async function CardsPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: business } = await supabase
+  const { data: business, error: businessError } = await supabase
     .from('businesses')
     .select('id, name, plan')
     .eq('owner_id', user.id)
     .single()
-  if (!business) redirect('/onboarding')
+  if (!business) handleMissingBusiness(businessError)
 
   // Fetch all non-deleted cards
   const { data: cards } = await supabase

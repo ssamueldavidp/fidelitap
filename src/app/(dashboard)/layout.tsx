@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { handleMissingBusiness } from '@/lib/supabase/missing-business'
 import Link from 'next/link'
 import { PlanUsage } from '@/components/dashboard/plan-usage'
 import { Logo } from '@/components/ui/logo'
@@ -16,13 +17,13 @@ export default async function DashboardLayout({
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: business } = await supabase
+  const { data: business, error: businessError } = await supabase
     .from('businesses')
     .select('id, name, plan, subscription_status')
     .eq('owner_id', user.id)
     .single()
 
-  if (!business) redirect('/onboarding')
+  if (!business) handleMissingBusiness(businessError)
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">

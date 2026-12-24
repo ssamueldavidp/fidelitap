@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { handleMissingBusiness } from '@/lib/supabase/missing-business'
 import { redirect, notFound } from 'next/navigation'
 import { MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
 import { CardEditor } from '@/components/cards/card-editor'
@@ -12,12 +13,12 @@ export default async function EditarCardPage({
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const { data: business } = await supabase
+  const { data: business, error: businessError } = await supabase
     .from('businesses')
     .select('id, name')
     .eq('owner_id', user.id)
     .single()
-  if (!business) redirect('/onboarding')
+  if (!business) handleMissingBusiness(businessError)
 
   const { data: card } = await supabase
     .from('loyalty_cards')

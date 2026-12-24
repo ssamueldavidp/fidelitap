@@ -1,12 +1,12 @@
 import 'server-only'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
-import { noStoreFetch } from './no-store-fetch'
+import { supabaseFetch } from './no-store-fetch'
 
 export function createServiceClient() {
   return createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { global: { fetch: noStoreFetch } }
+    { global: { fetch: supabaseFetch } }
   )
 }

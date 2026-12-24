@@ -24,12 +24,14 @@ export async function onboardingAction(
   if (!user) redirect('/login')
 
   // Verificar que no tiene negocio ya (idempotencia)
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from('businesses')
     .select('id')
     .eq('owner_id', user.id)
-    .single()
+    .maybeSingle()
 
+  // Si la consulta falla no se crea nada: podría ser un dueño que ya tiene negocio.
+  if (existingError) return { error: 'No pudimos revisar tu cuenta. Intenta de nuevo.' }
   if (existing) redirect('/dashboard')
 
   const admin = createAdminClient()

@@ -319,6 +319,61 @@ await check('Pro que canceló conserva sus funciones Pro hasta la fecha de corte
   assert.equal(d.json.listed, true, 'desapareció de Tiendas cercanas')
 })
 
+// ── 7. Reportes: historial, secciones y CSV por plan ───────────────────────
+// Un sello hace 1, 20, 60 y 200 días: el total dice hasta dónde deja ver cada plan.
+const rep = await newBusiness('reportes', 'free')
+const [rc] = await fill(await newCard(rep), 1, 'reportes')
+const [repCard] = await must(`customer_cards?select=id&unique_code=eq.L-${rc.id}`)
+await must('stamp_events', {
+  method: 'POST',
+  body: [1, 20, 60, 200].map((d) => ({
+    customer_card_id: repCard.id, business_id: rep.id, stamped_by: rep.owner.id, scan_token: crypto.randomUUID(),
+    type: 'stamp', created_at: new Date(Date.now() - d * 86400_000).toISOString(),
+  })),
+})
+const ref = new URL(SB).hostname.split('.')[0]
+const session = { access_token: rep.token, refresh_token: 'x', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: rep.owner.id } }
+const cookie = `sb-${ref}-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString('base64url')}`
+// días pedidos → [días que entrega, sellos que se ven]
+const REPORTS = {
+  free: { 7: [7, 1], 30: [7, 1], 90: [7, 1], 365: [7, 1] },
+  basic: { 7: [7, 1], 30: [30, 2], 90: [30, 2], 365: [30, 2] },
+  pro: { 7: [7, 1], 30: [30, 2], 90: [90, 3], 365: [30, 2] },
+  premium: { 7: [7, 1], 30: [30, 2], 90: [90, 3], 365: [365, 4] },
+}
+for (const [plan, periods] of Object.entries(REPORTS)) {
+  const longest = Math.max(...Object.values(periods).map(([d]) => d))
+  await check(`${plan}: reportes hasta ${longest} días, aunque se pidan más por la URL`, async () => {
+    await must(`businesses?id=eq.${rep.id}`, { method: 'PATCH', body: { plan } })
+    for (const [asked, expected] of Object.entries(periods)) {
+      const r = await api('GET', `/api/mobile/reports?days=${asked}`, rep.token)
+      assert.equal(r.status, 200, JSON.stringify(r.json))
+      const { days, summary, daily } = r.json.report
+      assert.deepEqual([days, summary.stamps], expected, `pidió ${asked} días`)
+      assert.equal(daily.length, days)
+    }
+    const { report, sections } = (await api('GET', '/api/mobile/reports?days=30', rep.token)).json
+    const paid = plan !== 'free', pro = plan === 'pro' || plan === 'premium'
+    assert.equal(report.by_hour.length > 0 && report.by_weekday.length > 0, paid, 'días y horas con más visitas')
+    assert.equal(report.segments.active > 0, paid, 'clientes activos y en riesgo')
+    assert.equal(report.by_card.length > 0, pro, 'tarjetas más usadas')
+    assert.equal(sections.includes('insights'), pro, 'recomendaciones')
+  })
+  await check(`${plan}: ${['pro', 'premium'].includes(plan) ? 'descarga' : 'no descarga'} el CSV`, async () => {
+    const r = await fetch(`${BASE}/api/reports/csv?days=365`, { headers: { cookie } })
+    const text = await r.text()
+    if (!['pro', 'premium'].includes(plan)) return assert.equal(r.status, 403, text.slice(0, 100))
+    assert.equal(r.status, 200, text.slice(0, 100))
+    assert.match(text, new RegExp(`Periodo \\(días\\);${plan === 'premium' ? 365 : 30}\\r`))
+  })
+  await check(`${plan}: la página web de Reportes respeta el mismo tope`, async () => {
+    const r = await fetch(`${BASE}/reports?days=365`, { headers: { cookie }, redirect: 'manual' })
+    assert.equal(r.status, 200)
+    const html = await r.text()
+    assert.equal(html.includes('/api/reports/csv'), ['pro', 'premium'].includes(plan), 'botón de exportar')
+  })
+}
+
 const failed = results.filter((ok) => !ok).length
 console.log(`\n=== ${results.length - failed}/${results.length} pruebas de límites OK ===`)
 process.exit(failed ? 1 : 0)

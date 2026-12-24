@@ -85,7 +85,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
     uniqueCode,
   } = params
 
-  // Tope por negocio (10 sellos/min): frena un escáner automatizado o una sesión robada.
+  // Tope por negocio (60 sellos/min): frena un escáner automatizado o una sesión robada.
   try {
     const { success } = await stampRateLimit.limit(businessId)
     if (!success) return { error: 'Demasiados sellos seguidos. Espera un momento.' }

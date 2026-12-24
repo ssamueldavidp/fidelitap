@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '../../types/database'
 import {
-  applyPreapproval, applyAuthorizedPayment, computePeriodEnd, findExpiredBusinessIds, parseExternalReference,
+  applyPreapproval, applyAuthorizedPayment, applyRefund, computePeriodEnd, findExpiredBusinessIds, parseExternalReference,
 } from './apply'
 
 const db = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
@@ -142,6 +142,48 @@ test('cancelar deja el plan hasta la fecha de corte; un cobro tardío no lo reac
   const late = { id: 3, preapproval_id: 'pre-A', status: 'processed', payment: { id: 900, status: 'approved' } }
   assert.equal(await applyAuthorizedPayment(db, late, pre()), 'approved-after-cancel')
   assert.equal((await biz()).subscription_status, 'pending_cancel')
+})
+
+test('reembolso total del anual: pasa a Free ya, cancela la suscripción y no se repite', async () => {
+  const annual = (over: Record<string, unknown> = {}) => pre({ external_reference: `${bizId}:pro:annual`, ...over })
+  await applyPreapproval(db, annual({ next_payment_date: new Date(Date.now() + 365 * DAY).toISOString() }), deps)
+  // El cliente cancela dentro de los 5 días hábiles y Samuel devuelve el cobro en MercadoPago.
+  await applyPreapproval(db, annual({ status: 'cancelled' }), deps)
+  assert.equal((await biz()).subscription_status, 'pending_cancel')
+  cancelled.length = 0
+  const refund = { id: 950, status: 'refunded', preapproval_id: 'pre-A', external_reference: `${bizId}:pro:annual`, transaction_amount: 1099000 }
+  assert.equal(await applyRefund(db, refund, deps), 'refunded-downgraded')
+  const b = await biz()
+  assert.equal(b.plan, 'free')
+  assert.equal(b.subscription_status, 'canceled')
+  assert.deepEqual(cancelled, ['pre-A'])
+  assert.equal((await events('payment_refunded')).length, 1)
+  assert.equal(await applyRefund(db, refund, deps), 'duplicate')
+  // Un aviso tardío de la suscripción cancelada no le devuelve el plan.
+  assert.equal(await applyPreapproval(db, annual({ status: 'cancelled' }), deps), 'already-cancelled')
+  assert.equal((await biz()).plan, 'free')
+})
+
+test('reembolso que llega como cobro de la suscripción (authorized_payment) también baja a Free', async () => {
+  await applyPreapproval(db, pre({ external_reference: `${bizId}:pro:annual` }), deps)
+  const ap = { id: 7, preapproval_id: 'pre-A', status: 'processed', transaction_amount: 1099000, payment: { id: 951, status: 'refunded' } }
+  assert.equal(await applyAuthorizedPayment(db, ap, pre({ external_reference: `${bizId}:pro:annual` }), deps), 'refunded-downgraded')
+  assert.equal((await biz()).plan, 'free')
+})
+
+test('devolver un cobro de una suscripción vieja no quita el plan actual', async () => {
+  await applyPreapproval(db, pre({ id: 'pre-B', external_reference: `${bizId}:premium:annual` }), deps)
+  const old = { id: 952, status: 'refunded', preapproval_id: 'pre-A', external_reference: ref(), transaction_amount: 99900 }
+  assert.equal(await applyRefund(db, old, deps), 'refunded-old-subscription')
+  const b = await biz()
+  assert.equal(b.plan, 'premium')
+  assert.equal(b.subscription_status, 'active')
+})
+
+test('pagos que no son reembolsos se ignoran', async () => {
+  await applyPreapproval(db, pre(), deps)
+  assert.equal(await applyRefund(db, { id: 953, status: 'approved', preapproval_id: 'pre-A', external_reference: ref() }, deps), 'ignored')
+  assert.equal((await biz()).plan, 'pro')
 })
 
 test('vencimiento: cancelados al llegar la fecha de corte, impagos tras 3 días de gracia', async () => {

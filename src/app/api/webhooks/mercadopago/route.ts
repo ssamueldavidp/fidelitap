@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { mpPayment, mpPreApproval, verifyMpSignature, cancelMpSubscription, getAuthorizedPayment } from '@/lib/mercadopago'
-import { applyPreapproval, applyAuthorizedPayment, type MpPreapproval } from '@/lib/subscriptions/apply'
+import { applyPreapproval, applyAuthorizedPayment, applyRefund, type MpPreapproval } from '@/lib/subscriptions/apply'
 import type { Json } from '@/types/database'
 
 const VALID_PAID_PLANS = ['basic', 'pro', 'premium'] as const
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     } else if (topic === 'subscription_authorized_payment' || topic === 'authorized_payment') {
       const ap = await getAuthorizedPayment(paymentId)
       const pre = await mpPreApproval.get({ id: ap.preapproval_id }) as unknown as MpPreapproval
-      const outcome = await applyAuthorizedPayment(serviceClient, ap, pre)
+      const outcome = await applyAuthorizedPayment(serviceClient, ap, pre, { cancelOldSubscription: cancelMpSubscription })
       console.log('[mp-webhook] authorized_payment', paymentId, '->', outcome)
     } else if (topic === 'payment' || topic === 'payment.updated') {
       await handlePayment(paymentId, body, serviceClient)
@@ -64,6 +64,22 @@ async function handlePayment(
 ) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const payment = await mpPayment.get({ id: Number(paymentId) }) as any
+
+  // Reembolso total o contracargo: baja a Free y cancela la suscripción (src/lib/subscriptions/apply.ts).
+  if (payment.status === 'refunded' || payment.status === 'charged_back') {
+    // El cobro de una suscripción trae su id en point_of_interaction (o metadata), no siempre arriba.
+    const subscriptionId = payment.preapproval_id
+      ?? payment.point_of_interaction?.transaction_data?.subscription_id
+      ?? payment.metadata?.preapproval_id
+      ?? null
+    const outcome = await applyRefund(
+      serviceClient,
+      { ...payment, preapproval_id: subscriptionId },
+      { cancelOldSubscription: cancelMpSubscription },
+    )
+    console.log('[mp-webhook] refund', paymentId, payment.status, '->', outcome)
+    return
+  }
 
   // external_reference is set on the Preference as "businessId:planSlug"
   const extRef = payment.external_reference as string | undefined

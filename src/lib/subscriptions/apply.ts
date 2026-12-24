@@ -127,7 +127,7 @@ export async function applyAuthorizedPayment(
   db: Db,
   ap: MpAuthorizedPayment,
   pre: MpPreapproval,
-  deps: { now?: Date } = {},
+  deps: { now?: Date; cancelOldSubscription?: (preapprovalId: string) => Promise<void> } = {},
 ): Promise<string> {
   const now = deps.now ?? new Date()
   const biz = await findBusiness(db, ap.preapproval_id, pre.external_reference)
@@ -162,6 +162,14 @@ export async function applyAuthorizedPayment(
     return cancelled ? 'approved-after-cancel' : 'renewed'
   }
 
+  if (paymentStatus === 'refunded' || paymentStatus === 'charged_back') {
+    if (!paymentId) return 'ignored'
+    return applyRefund(db, {
+      id: paymentId, status: paymentStatus, preapproval_id: ap.preapproval_id,
+      external_reference: pre.external_reference, transaction_amount: ap.transaction_amount,
+    }, { cancelOldSubscription: deps.cancelOldSubscription ?? (async () => {}), now })
+  }
+
   if (paymentStatus === 'rejected' || paymentStatus === 'cancelled' || ap.status === 'recycling') {
     const status = paymentStatus ?? 'recycling'
     if (await alreadyLogged(status)) return 'duplicate'
@@ -176,6 +184,49 @@ export async function applyAuthorizedPayment(
   }
 
   return 'ignored'
+}
+
+export type MpRefundedPayment = {
+  id: number | string
+  status?: string
+  preapproval_id?: string | null
+  external_reference?: string | null
+  transaction_amount?: number
+}
+
+// Un cobro devuelto por completo (reembolso de los 5 días hábiles del anual, o contracargo):
+// el negocio pasa a Free de inmediato y se cancela la suscripción para que no vuelva a cobrar.
+// Solo si el cobro es de la suscripción vigente: devolver un cobro de una suscripción vieja
+// (por ejemplo, la mensual que se cambió a anual) no le quita el plan que tiene ahora.
+// Un reembolso parcial deja el pago en 'approved' y no llega aquí.
+export async function applyRefund(db: Db, payment: MpRefundedPayment, deps: Deps): Promise<string> {
+  if (payment.status !== 'refunded' && payment.status !== 'charged_back') return 'ignored'
+  const ref = parseExternalReference(payment.external_reference)
+  const biz = await findBusiness(db, payment.preapproval_id ?? '', payment.external_reference)
+  if (!biz) return 'no-business'
+  const paymentId = String(payment.id)
+  const { data: logged } = await db.from('payment_events').select('id')
+    .eq('mp_payment_id', paymentId).eq('status', payment.status).maybeSingle()
+  if (logged) return 'duplicate'
+
+  const current = !payment.preapproval_id || !biz.mp_preapproval_id || payment.preapproval_id === biz.mp_preapproval_id
+  if (current) {
+    if (biz.mp_preapproval_id) {
+      try { await deps.cancelOldSubscription(biz.mp_preapproval_id) } catch (err) {
+        console.error('[subscriptions] no se pudo cancelar tras el reembolso', biz.mp_preapproval_id, err)
+      }
+    }
+    await db.from('businesses').update({
+      plan: 'free', subscription_status: 'canceled', subscription_end_date: new Date(deps.now ?? Date.now()).toISOString(),
+    }).eq('id', biz.id)
+  }
+  await db.from('payment_events').insert({
+    business_id: biz.id, mp_payment_id: paymentId, mp_preapproval_id: payment.preapproval_id ?? null,
+    event_type: 'payment_refunded', plan_slug: ref?.plan ?? biz.plan,
+    amount_cop: payment.transaction_amount != null ? Math.round(payment.transaction_amount) : null,
+    status: payment.status,
+  })
+  return current ? 'refunded-downgraded' : 'refunded-old-subscription'
 }
 
 // Cron: baja a Free los negocios cuyo periodo pagado ya terminó.

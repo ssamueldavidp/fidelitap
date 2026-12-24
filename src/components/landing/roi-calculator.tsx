@@ -87,9 +87,9 @@ export function RoiCalculator({ plans }: { plans: Plan[] }) {
 
         {pays ? (
           <p className="lp-roi-result">
-            Te quedan <b>{cop(net)}</b> al mes.
+            Vendes <b>{cop(net)}</b> más de lo que pagas al mes.
             <br />
-            Por cada $1 que inviertes, vuelven <b>${multiple.toFixed(1).replace(/\.0$/, '').replace('.', ',')}</b>.
+            Por cada $1 del plan, entran <b>${multiple.toFixed(1).replace(/\.0$/, '').replace('.', ',')}</b>.
           </p>
         ) : (
           <p className="lp-roi-result">
@@ -101,7 +101,7 @@ export function RoiCalculator({ plans }: { plans: Plan[] }) {
         <Link href={`/register?plan=${plan.key}`} className="lp-btn lp-roi-cta">
           Empezar con {plan.name} →
         </Link>
-        <p className="lp-roi-fine">Estimado. No incluye el costo de los premios que regalas.</p>
+        <p className="lp-roi-fine">Estimado en ventas. No descuenta tus costos ni los premios que regalas.</p>
       </div>
     </div>
   )

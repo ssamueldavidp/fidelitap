@@ -21,7 +21,7 @@ const PLANS: {
   {
     key: 'basic',
     name: 'Básico',
-    note: 'Para empezar a fidelizar',
+    note: 'Para empezar a fidelizar a tus clientes.',
     cta: 'Elegir Básico',
     features: [
       { text: 'Hasta 3 tarjetas de fidelización' },
@@ -38,7 +38,7 @@ const PLANS: {
   {
     key: 'pro',
     name: 'Pro',
-    note: 'Si recuperas solo 2 clientes recurrentes al mes, el plan se paga solo.',
+    note: 'Tiendas cercanas te trae clientes nuevos.',
     cta: 'Quiero el Pro →',
     pro: true,
     features: [
@@ -57,7 +57,7 @@ const PLANS: {
   {
     key: 'premium',
     name: 'Premium',
-    note: 'Para negocios en serio',
+    note: 'Tarjetas y clientes sin límite, para crecer sin pensarlo.',
     cta: 'Elegir Premium',
     features: [
       { text: 'Tarjetas ilimitadas' },

@@ -6,6 +6,7 @@ import '../core/theme_controller.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
 import '../core/business_categories.dart';
+import 'nearby_stores_screen.dart';
 import '../shared/account_section.dart';
 import 'campaigns_screen.dart';
 import 'poster_screen.dart';
@@ -217,12 +218,12 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
 
   String get _cooldownLabel => _cooldownOptions.firstWhere((o) => o.value == _cooldown, orElse: () => _cooldownOptions.first).label;
 
-  void _open(String title, List<Widget> Function() content, {bool saves = true}) {
+  Future<void> _open(String title, List<Widget> Function() content, {bool saves = true}) {
     setState(() {
       _error = null;
       _success = null;
     });
-    Navigator.of(context).push(
+    return Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ValueListenableBuilder<int>(
           valueListenable: _rev,
@@ -588,6 +589,19 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
                 'Datos del negocio',
                 [_name.text, ?_category].where((t) => t.isNotEmpty).join(' · '),
                 () => _open('Datos del negocio', _businessSection),
+              ),
+              _row(
+                Ph.mapPin,
+                'Tiendas cercanas',
+                _isPro ? 'Cómo te encuentran clientes nuevos' : 'Plan Pro o Premium',
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => NearbyStoresScreen(
+                      onEditBusiness: () => _open('Datos del negocio', _businessSection),
+                      onOpenPlan: () => _open('Plan ${_plan[0].toUpperCase()}${_plan.substring(1)}', _planSection, saves: false),
+                    ),
+                  ),
+                ),
               ),
               _row(Ph.timer, 'Tiempo entre sellos', _cooldownLabel, () => _open('Tiempo entre sellos', _cooldownSection)),
               _row(

@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
+import { countBusinessCustomers } from '@/lib/customer-limit'
 import Link from 'next/link'
 import { getPlanLimits, getUsagePct, getUsageState, type UsageState } from '@/lib/plan-limits'
 
@@ -37,23 +39,16 @@ function UsageRow({ label, value, limit }: { label: string; value: number; limit
 export async function PlanUsage({ businessId, plan }: PlanUsageProps) {
   const supabase = await createClient()
 
-  const { data: loyaltyCards } = await supabase
-    .from('loyalty_cards')
-    .select('id')
-    .eq('business_id', businessId)
-    .is('deleted_at', null)
-
-  const loyaltyCardIds = (loyaltyCards ?? []).map((c) => c.id)
-
-  const { data: customerRows } = loyaltyCardIds.length > 0
-    ? await supabase
-        .from('customer_cards')
-        .select('customer_id')
-        .in('loyalty_card_id', loyaltyCardIds)
-    : { data: [] }
-
-  const customers = new Set((customerRows ?? []).map((r) => r.customer_id)).size
-  const cards = loyaltyCardIds.length
+  const [{ count: cardCount }, customers] = await Promise.all([
+    supabase
+      .from('loyalty_cards')
+      .select('id', { count: 'exact', head: true })
+      .eq('business_id', businessId)
+      .is('deleted_at', null),
+    // El dueño no puede leer `customers` con su sesión (RLS); businessId viene de su propio negocio.
+    countBusinessCustomers(createServiceClient(), businessId).catch(() => 0),
+  ])
+  const cards = cardCount ?? 0
   const limits = getPlanLimits(plan)
 
   const customerState = getUsageState(customers, limits.maxCustomers)

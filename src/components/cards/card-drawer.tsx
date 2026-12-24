@@ -137,6 +137,10 @@ export function CardDrawer({
           <div className="flex items-center justify-between bg-muted rounded-xl px-4 py-3">
             <span className="text-sm text-foreground">Tarjeta activa</span>
             <button
+              type="button"
+              role="switch"
+              aria-checked={isActive}
+              aria-label="Tarjeta activa"
               onClick={handleToggle}
               disabled={isPending}
               className={`relative w-11 h-6 rounded-full transition-colors duration-200 disabled:opacity-50 ${isActive ? 'bg-primary' : 'bg-muted-foreground/30'}`}

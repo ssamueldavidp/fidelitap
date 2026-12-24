@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { fetchAll } from '@/lib/supabase/fetch-all'
 import { redirect } from 'next/navigation'
 import { CardsGrid } from '@/components/cards/cards-grid'
 import { getPlanLimits, isAtLimit } from '@/lib/plan-limits'
@@ -27,22 +28,22 @@ export default async function CardsPage() {
 
   // Fetch customer stats for all cards in one query
   const cardIds = cardList.map(c => c.id)
-  const { data: customerCardRows } = cardIds.length > 0
-    ? await supabase
+  const rows = cardIds.length > 0
+    ? await fetchAll((from, to) => supabase
         .from('customer_cards')
-        .select('loyalty_card_id, customer_id, times_completed')
+        .select('loyalty_card_id, times_completed')
         .in('loyalty_card_id', cardIds)
-    : { data: [] }
+        .order('id')
+        .range(from, to))
+    : []
 
-  const rows = customerCardRows ?? []
-
-  // Aggregate per card
+  // Aggregate per card (un cliente tiene como máximo una fila por tarjeta)
   const statsMap = new Map<string, { customerCount: number; redemptionCount: number }>()
-  for (const cardId of cardIds) {
-    const cardRows = rows.filter(r => r.loyalty_card_id === cardId)
-    const customerCount = new Set(cardRows.map(r => r.customer_id)).size
-    const redemptionCount = cardRows.reduce((sum, r) => sum + (r.times_completed ?? 0), 0)
-    statsMap.set(cardId, { customerCount, redemptionCount })
+  for (const row of rows) {
+    const stats = statsMap.get(row.loyalty_card_id) ?? { customerCount: 0, redemptionCount: 0 }
+    stats.customerCount += 1
+    stats.redemptionCount += row.times_completed ?? 0
+    statsMap.set(row.loyalty_card_id, stats)
   }
 
   const cardsWithStats = cardList.map(card => ({

@@ -33,6 +33,10 @@ Recorre con Playwright (Chromium headless) las páginas principales autenticado 
 
 `pnpm test:plans` (`e2e/plans.mjs`) prueba contra la API que cada plan da y limita lo que promete: tarjetas por plan, campañas push y geofencing solo Pro+, Tiendas cercanas, límite de 20 clientes en Gratis y la baja automática a Gratis del cron. Usa las cuentas del seed y **modifica la base local**: correr después del smoke y con `pnpm supabase db reset` antes.
 
+`pnpm test:limits` (`e2e/limits.mjs`) llena negocios hasta el tope real de cada plan (20, 500, 2.000 y 2.500 en Premium) y lanza peticiones simultáneas: límites, sellos y canjes duplicados, paneles con miles de clientes y bajada de plan. Crea sus propios negocios (no necesita reset), solo corre contra Supabase local y pide `SUPABASE_JWT_SECRET` en `.env.local` (`JWT_SECRET` de `pnpm supabase status -o env`).
+
+`pnpm test:cards` (`e2e/cards.mjs`) recorre la vida de una tarjeta en cada plan (crear, editar, activar, sellar, premio, renovar, pausar, vencer, eliminar), comprueba que editarla no bloquee a los clientes que ya la tienen y crea/edita una desde el editor web. Mismos requisitos que `test:limits`; `E2E_ONLY=texto` repite solo las pruebas cuyo nombre lo contiene y `E2E_CHROMIUM` indica otro navegador.
+
 ---
 
 ## Variables de entorno requeridas (.env.local)
@@ -99,6 +103,8 @@ src/
 
 Fuente de verdad: `src/lib/plan-limits.ts` (límites), `src/lib/plan-features.ts` (qué incluye cada plan — lo usan el registro web, la pestaña de suscripción y `/api/mobile/settings`) y `src/lib/plan-pricing.ts` (precios mensual y anual; sin `server-only`, lo usan la landing, el registro, Ajustes y `src/lib/mercadopago.ts`). El plan se activa vía webhook de MercadoPago cuando la suscripción queda autorizada y se renueva con cada cobro mensual aprobado. `external_reference` format: `${businessId}:${planSlug}` (mensual) o `${businessId}:${planSlug}:annual` (anual: PreApproval con `frequency: 12`, fecha de corte a 365 días). La periodicidad vigente no se guarda en la base: Ajustes la deduce del monto del último cobro (`billingFromAmount`) y `POST /api/subscriptions/create` la lee de MercadoPago para permitir pasar de mensual a anual en el mismo plan.
 
+**Los límites también se aplican en la base** (migración `20261224000000_enforce_plan_limits.sql`): triggers en `loyalty_cards` y `customer_cards` leen `subscription_plans` y rechazan con `plan_card_limit` / `plan_customer_limit`. Si cambia un límite hay que cambiarlo en `plan-limits.ts` **y** en `subscription_plans` (lo comprueba `pnpm test:limits`). Los clientes se cuentan con `countBusinessCustomers()` (`src/lib/customer-limit.ts`): personas distintas con tarjetas no eliminadas. Quien cancela (`pending_cancel`) conserva sus funciones Pro hasta la fecha de corte (`isPushEligible`).
+
 **Funciones exclusivas Pro/Premium:** notificaciones Web Push (campañas, recordatorio de re-engagement a 14 días, aviso de progreso de sellos); geofencing de proximidad (app móvil); aparecer en el directorio "Tiendas cercanas" (app móvil y página pública `/tiendas` en la web; misma consulta en `src/lib/directory.ts`).
 
 ---
@@ -150,6 +156,8 @@ Punto de entrada cuando el negocio sella una tarjeta. Al terminar dispara en par
 3. Email de completado (si `isComplete`)
 4. Web Push notification al cliente si está cerca de su premio (umbral configurable por tarjeta, Pro/Premium)
 
+El tiempo de espera entre sellos se comprueba dentro de `add_stamp` con la fila bloqueada; si devuelve `added: false` no se registra el sello ni se avisa al cliente. Una tarjeta eliminada no suma sellos, pero sí deja entregar un premio ya completo.
+
 ### Tipos de base de datos
 **NUNCA** escribir `src/types/database.ts` a mano. Regenerar siempre con:
 ```bash
@@ -199,6 +207,8 @@ Luego restaurar los tipos custom al final del archivo: `CardDesignConfig`, `Loya
 
 ## Learnings críticos (no romper)
 
+- Supabase devuelve **máximo 1.000 filas** por consulta sin avisar, y un `.in(...)` con cientos de ids falla por URL demasiado larga. Para contar usar `count: 'exact', head: true`; para listar, `fetchAll()`; para listas de ids, `chunk()` (`src/lib/supabase/fetch-all.ts`). Por no hacerlo, el tope de Pro no se aplicaba y las campañas a más de unos cientos de clientes salían "enviadas" a 0.
+
 - `@resvg/resvg-js` requiere `experimental.serverComponentsExternalPackages: ['@resvg/resvg-js']` en `next.config.mjs`. Sin esto webpack no puede bundlear el binario nativo y falla en producción silenciosamente.
 - Todas las queries de `loyalty_cards` deben incluir `.is('deleted_at', null)`. El proyecto usa soft-delete.
 - `wallet-preview.tsx` es Client Component (`'use client'`) — CRÍTICO. Si se quita, los `onError` de imágenes fallan con "Event handlers cannot be passed to Client Component props".
@@ -208,6 +218,8 @@ Luego restaurar los tipos custom al final del archivo: `CardDesignConfig`, `Loya
 - MercadoPago: el PreApproval exige `payer_email`; en sandbox debe ser el de un usuario de prueba (si no: "Both payer and collector must be real or test users"). Ver `MP_SANDBOX_PAYER_EMAIL`.
 - MercadoPago sandbox: hay que pagar logueado como el comprador de prueba; con el vendedor de prueba o tu cuenta real sale "Una de las partes con la que intentas hacer el pago es de prueba".
 - `satori` (poster) exige `display: 'flex' | 'contents' | 'none'` explícito en cualquier `<div>` con más de un nodo hijo — incluido texto mixto con interpolación tipo `ACUMULA {n} SELLOS` (son 3 nodos de texto, no uno). Si falta, lanza "Expected `<div>` to have explicit display..." sin indicar cuál div. Usar un solo string interpolado (`` {`ACUMULA ${n} SELLOS`} ``) o declarar `display` explícito.
+- Formularios con `FormData`: un campo que no se envió llega como `null` (no `undefined`) y `z.string().optional()` lo rechaza con "Invalid input"; usar `.nullish()`. `z.coerce.boolean()` convierte el texto `'false'` en `true`. Por esto no se podían crear tarjetas sin vencimiento desde la web.
+- Editar `stamps_required` o `max_uses_per_customer` actualiza las tarjetas de los clientes con el trigger `loyalty_cards_sync_customers` (migración `20261224100000`).
 - `<img>` con `onLoad`/`onError` en un componente SSR puede quedarse en estado "cargando" para siempre: el navegador puede terminar de cargar la imagen (parseando el HTML inicial) antes de que React hidrate y adjunte el listener, y el evento `load` no se reemite. Mitigación: usar `ref={(el) => el?.complete && setLoading(false)}` además de `onLoad`/`onError` (ver `poster-editor.tsx`).
 
 ---

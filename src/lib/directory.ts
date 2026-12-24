@@ -2,6 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { isProPlan } from '@/lib/plan-features'
+import { PLAN_IN_EFFECT } from '@/lib/push/eligibility'
 import { expiredMessage } from '@/lib/scanner/add-stamp'
 
 // "Tiendas cercanas" — the Pro+ perk. One query shared by the mobile API
@@ -13,6 +14,8 @@ export type DirectoryParams = {
   radiusKm?: number
   city?: string | null
   category?: string | null
+  /** Solo esta tienda (perfil /tiendas/[id]); mismas reglas que el listado. */
+  businessId?: string | null
 }
 
 export type DirectoryStore = {
@@ -23,6 +26,9 @@ export type DirectoryStore = {
   department: string | null
   city: string | null
   avatar_url: string | null
+  /** Ubicación fijada por el negocio, para "Cómo llegar". null si no la ha fijado. */
+  latitude: number | null
+  longitude: number | null
   distance_km: number | null
   /** Todas las tarjetas activas y vigentes del negocio, la más antigua primero. */
   cards: DirectoryCard[]
@@ -66,7 +72,7 @@ type RawBiz = {
 
 export async function queryDirectory(
   db: SupabaseClient<Database>,
-  { lat = null, lng = null, radiusKm = 25, city = null, category = null }: DirectoryParams
+  { lat = null, lng = null, radiusKm = 25, city = null, category = null, businessId = null }: DirectoryParams
 ): Promise<DirectoryStore[]> {
   let query = db
     .from('businesses')
@@ -78,7 +84,7 @@ export async function queryDirectory(
       )
     `)
     .in('plan', ['pro', 'premium'])
-    .eq('subscription_status', 'active')
+    .in('subscription_status', [...PLAN_IN_EFFECT])
     .limit(200)
 
   if (city) {
@@ -88,6 +94,7 @@ export async function queryDirectory(
     if (c) query = query.or(`city.ilike.%${c}%,address.ilike.%${c}%`)
   }
   if (category) query = query.eq('category', category)
+  if (businessId) query = query.eq('id', businessId)
 
   const { data, error } = await query
   if (error) throw new Error('directory query failed')
@@ -124,6 +131,8 @@ export async function queryDirectory(
         department: biz.department,
         city: biz.city,
         avatar_url: biz.avatar_url,
+        latitude: biz.latitude,
+        longitude: biz.longitude,
         distance_km,
         cards,
         primary_card: cards[0],

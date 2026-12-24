@@ -11,6 +11,7 @@ import {
   Megaphone,
   Settings,
   BarChart3,
+  MapPin,
 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { href: '/scanner', label: 'Escanear', icon: ScanLine },
   { href: '/poster', label: 'Plantilla', icon: Image },
   { href: '/campaigns', label: 'Campañas', icon: Megaphone },
+  { href: '/tiendas-cercanas', label: 'Tiendas cercanas', icon: MapPin },
   { href: '/settings', label: 'Ajustes', icon: Settings },
 ]
 

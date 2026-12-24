@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/ph_icons.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../data/mobile_api_client.dart';
 import '../core/app_colors.dart';
 import '../core/theme.dart';
@@ -167,8 +168,7 @@ class _StoresScreenState extends State<StoresScreen> {
   }
 
   Future<void> _openStore(StoreListingModel store) async {
-    if (store.cards.length == 1) return _openCard(store, store.primaryCard);
-    // Varias tarjetas: el cliente elige cuál activar.
+    // Perfil corto de la tienda (ubicación, Cómo llegar) con sus tarjetas; el cliente elige cuál activar.
     final card = await showModalBottomSheet<StoreCardModel>(
       context: context,
       isScrollControlled: true,
@@ -346,7 +346,7 @@ class _StoresScreenState extends State<StoresScreen> {
                               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                               itemCount: stores.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 16),
-                              itemBuilder: (_, i) => _StoreTile(store: stores[i], onTap: () => _openStore(stores[i])),
+                              itemBuilder: (_, i) => StoreTile(store: stores[i], onTap: () => _openStore(stores[i])),
                             ),
                           ),
           ),
@@ -392,10 +392,12 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
-class _StoreTile extends StatelessWidget {
+/// Tarjeta de una tienda en "Tiendas cercanas". La usa también la app del dueño
+/// (owner/nearby_stores_screen.dart) para mostrarle cómo lo ven los clientes.
+class StoreTile extends StatelessWidget {
   final StoreListingModel store;
   final VoidCallback onTap;
-  const _StoreTile({required this.store, required this.onTap});
+  const StoreTile({super.key, required this.store, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -520,7 +522,7 @@ class _StoreTile extends StatelessWidget {
                     : Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         decoration: BoxDecoration(color: colors.brand, borderRadius: BorderRadius.circular(999)),
-                        child: Text(multi ? 'Ver tarjetas' : 'Unirme', style: TextStyle(color: colors.onBrand, fontSize: 13, fontWeight: FontWeight.w800)),
+                        child: Text(multi ? 'Ver tarjetas' : 'Ver', style: TextStyle(color: colors.onBrand, fontSize: 13, fontWeight: FontWeight.w800)),
                       ),
               ),
             ]),
@@ -531,25 +533,104 @@ class _StoreTile extends StatelessWidget {
   }
 }
 
-/// Lista de tarjetas de una tienda con varias; devuelve la que el cliente toca.
+/// Perfil corto de una tienda: quién es, dónde queda y sus tarjetas. Devuelve la tarjeta que el cliente toca.
 class _StoreCardsSheet extends StatelessWidget {
   const _StoreCardsSheet({required this.store});
   final StoreListingModel store;
 
+  String? get _distance {
+    final d = store.distanceKm;
+    if (d == null) return null;
+    return d < 1 ? 'a ${(d * 1000).round()} m' : 'a ${d.toStringAsFixed(1)} km';
+  }
+
+  bool get _hasCoords => store.latitude != null && store.longitude != null;
+
+  String get _destination => _hasCoords
+      ? '${store.latitude},${store.longitude}'
+      : [store.address, store.city, store.department, 'Colombia'].whereType<String>().where((t) => t.isNotEmpty).join(', ');
+
+  Future<void> _openMaps() => launchUrl(
+        Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${Uri.encodeComponent(_destination)}'),
+        mode: LaunchMode.externalApplication,
+      );
+
+  Future<void> _openWaze() => launchUrl(
+        Uri.parse(_hasCoords
+            ? 'https://waze.com/ul?ll=${store.latitude},${store.longitude}&navigate=yes'
+            : 'https://waze.com/ul?q=${Uri.encodeComponent(_destination)}&navigate=yes'),
+        mode: LaunchMode.externalApplication,
+      );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final accent = hexToColor(store.designConfig['color'] as String? ?? '#087A47');
+    final icon = store.designConfig['stamp_icon'] as String? ?? 'ph:shopping-bag';
+    final subtitle = [store.category ?? 'Tienda', store.city].whereType<String>().where((t) => t.isNotEmpty).join(' · ');
+    final place = [store.city, store.department].whereType<String>().where((t) => t.isNotEmpty).join(', ');
+    final hasAddress = (store.address ?? '').isNotEmpty;
+    final canNavigate = _hasCoords || hasAddress;
+    final multi = store.cards.length > 1;
+
     return SafeArea(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(store.name, style: displayStyle(size: 20, color: colors.textPrimary)),
-            const SizedBox(height: 4),
-            Text('${store.cards.length} tarjetas · elige cuál quieres activar',
-                style: TextStyle(color: colors.textMuted, fontSize: 13)),
+            Row(children: [
+              Container(
+                width: 56,
+                height: 56,
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(18)),
+                child: store.avatarUrl != null
+                    ? Image.network(store.avatarUrl!, width: 56, height: 56, fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => StampIcon(icon, size: 26, color: Colors.white))
+                    : StampIcon(icon, size: 26, color: Colors.white),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(store.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: displayStyle(size: 20, color: colors.textPrimary)),
+                  const SizedBox(height: 2),
+                  Text([subtitle, _distance].whereType<String>().join(' · '),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: colors.textMuted, fontSize: 13)),
+                ]),
+              ),
+            ]),
+            if (hasAddress || place.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(18)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Icon(Ph.mapPin, size: 16, color: colors.textMuted),
+                    const SizedBox(width: 6),
+                    Text('Ubicación', style: TextStyle(color: colors.textMuted, fontSize: 12, fontWeight: FontWeight.w800)),
+                  ]),
+                  const SizedBox(height: 6),
+                  if (hasAddress)
+                    Text(store.address!, style: TextStyle(color: colors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
+                  if (place.isNotEmpty) Text(place, style: TextStyle(color: colors.textMuted, fontSize: 13)),
+                  if (canNavigate) ...[
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      FilledButton(onPressed: _openMaps, child: const Text('Cómo llegar')),
+                      OutlinedButton(onPressed: _openWaze, child: const Text('Abrir en Waze')),
+                    ]),
+                  ],
+                ]),
+              ),
+            ],
             const SizedBox(height: 16),
+            Text(multi ? '${store.cards.length} tarjetas · elige cuál quieres activar' : 'Su tarjeta',
+                style: TextStyle(color: colors.textMuted, fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,

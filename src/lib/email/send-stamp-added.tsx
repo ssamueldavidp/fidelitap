@@ -28,7 +28,10 @@ export async function sendStampAdded(params: {
     await getResend().emails.send({
       from: FROM,
       to: params.to,
-      subject: `Sumaste un sello en ${params.businessName} (${params.currentStamps}/${params.stampsRequired})`,
+      subject:
+        params.stampsRequired - params.currentStamps === 1
+          ? `¡Te falta 1 sello en ${params.businessName}!`
+          : `Sumaste un sello en ${params.businessName} (${params.currentStamps}/${params.stampsRequired})`,
       html,
     })
   } catch (err) {

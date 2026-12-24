@@ -270,3 +270,4 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 
 /* Las tarjetas dentro de Reveal ocupan toda la celda de la rejilla */
 .lp-plans > .lp-reveal > .lp-plan, .lp-feat > .lp-reveal > .lp-feat-card { height: 100%; }
+

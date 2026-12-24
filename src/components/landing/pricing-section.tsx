@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { Reveal } from './reveal'
-import { RoiCalculator } from './roi-calculator'
 
 type Feature = { text: string; included?: boolean }
 
@@ -17,7 +16,7 @@ const PLANS: {
     key: 'basic',
     name: 'Básico',
     price: '$49.900',
-    note: 'Se paga solo con 3 visitas extra al mes.',
+    note: 'Para empezar a fidelizar a tus clientes.',
     cta: 'Elegir Básico',
     features: [
       { text: 'Hasta 3 tarjetas de fidelización' },
@@ -35,7 +34,7 @@ const PLANS: {
     key: 'pro',
     name: 'Pro',
     price: '$99.900',
-    note: 'Se paga solo con 6 visitas extra al mes, y Tiendas cercanas te trae clientes nuevos.',
+    note: 'Tiendas cercanas te trae clientes nuevos.',
     cta: 'Quiero el Pro →',
     pro: true,
     features: [
@@ -121,12 +120,8 @@ export function PricingSection() {
           ))}
         </div>
 
-        <Reveal>
-          <RoiCalculator plans={PLANS.map((p) => ({ key: p.key, name: p.name, price: Number(p.price.replace(/\D/g, '')) }))} />
-        </Reveal>
-
         <p className="lp-fine">
-          Precios en pesos colombianos. Las visitas extra se calculan con un consumo promedio de $17.000. Los planes pagos se renuevan automáticamente cada mes hasta que canceles desde Ajustes.
+          Precios en pesos colombianos. Los planes pagos se renuevan automáticamente cada mes hasta que canceles desde Ajustes.
           Lee la <Link href="/terms#suscripciones">política de cancelación</Link>.
         </p>
       </div>

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { mpPayment, mpPreApproval, verifyMpSignature, cancelMpSubscription, getAuthorizedPayment } from '@/lib/mercadopago'
 import { applyPreapproval, applyAuthorizedPayment, applyRefund, type MpPreapproval } from '@/lib/subscriptions/apply'
+import { claimPaymentFailedNotice } from '@/lib/subscriptions/notices'
+import { sendPaymentFailed } from '@/lib/email/send-billing-notice'
 import type { Json } from '@/types/database'
 
 const VALID_PAID_PLANS = ['basic', 'pro', 'premium'] as const
@@ -46,6 +48,18 @@ export async function POST(request: NextRequest) {
       const pre = await mpPreApproval.get({ id: ap.preapproval_id }) as unknown as MpPreapproval
       const outcome = await applyAuthorizedPayment(serviceClient, ap, pre, { cancelOldSubscription: cancelMpSubscription })
       console.log('[mp-webhook] authorized_payment', paymentId, '->', outcome)
+      // Cobro fallido: un solo correo amable por episodio (MercadoPago reintenta varias veces).
+      if (outcome === 'payment-failed') {
+        const { data: biz } = await serviceClient.from('businesses').select('id').eq('mp_preapproval_id', ap.preapproval_id).maybeSingle()
+        const notice = biz ? await claimPaymentFailedNotice(serviceClient, biz.id) : null
+        if (notice) {
+          await sendPaymentFailed({
+            to: notice.email,
+            businessName: notice.name,
+            graceUntil: notice.graceUntil.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', timeZone: 'America/Bogota' }),
+          })
+        }
+      }
     } else if (topic === 'payment' || topic === 'payment.updated') {
       await handlePayment(paymentId, body, serviceClient)
     }

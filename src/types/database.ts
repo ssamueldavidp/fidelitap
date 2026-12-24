@@ -747,6 +747,13 @@ export type Database = {
           times_completed: number
         }[]
       }
+      plan_allowed_cards: { Args: { p_business: string }; Returns: string[] }
+      plan_allowed_customers: {
+        Args: { p_business: string }
+        Returns: string[]
+      }
+      plan_overage: { Args: { p_business: string }; Returns: Json }
+      plan_stamp_block: { Args: { p_customer_card: string }; Returns: string }
       unaccent: { Args: { "": string }; Returns: string }
     }
     Enums: {
@@ -883,7 +890,6 @@ export const Constants = {
     Enums: {},
   },
 } as const
-
 
 // Helpers para tablas individuales
 export type Business = Database['public']['Tables']['businesses']['Row']

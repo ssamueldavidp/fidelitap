@@ -40,8 +40,13 @@ export async function isCustomerLimitReached(
 
 type DbError = { code?: string; message?: string } | null | undefined
 
-/** Errores de los triggers de 20261224000000_enforce_plan_limits.sql (altas simultáneas). */
-export const isCustomerLimitError = (e: DbError) => !!e?.message?.includes('plan_customer_limit')
+/**
+ * Errores de los triggers de 20261224000000_enforce_plan_limits.sql (altas simultáneas) y de
+ * 20261224200000_plan_overage_pause.sql (tarjeta en pausa tras bajar de plan): para quien se
+ * quiere unir, los dos son "este negocio no recibe clientes nuevos".
+ */
+export const isCustomerLimitError = (e: DbError) =>
+  !!e?.message?.includes('plan_customer_limit') || !!e?.message?.includes('plan_card_paused')
 export const isCardLimitError = (e: DbError) => !!e?.message?.includes('plan_card_limit')
 export const isDuplicateError = (e: DbError) => e?.code === '23505'
 

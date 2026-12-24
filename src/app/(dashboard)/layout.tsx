@@ -7,6 +7,7 @@ import { Logo } from '@/components/ui/logo'
 import { SidebarNav } from '@/components/dashboard/sidebar-nav'
 import { TopBar } from '@/components/dashboard/top-bar'
 import { MobileNav } from '@/components/dashboard/mobile-nav'
+import { BillingBanner } from '@/components/dashboard/billing-banner'
 
 export default async function DashboardLayout({
   children,
@@ -19,7 +20,7 @@ export default async function DashboardLayout({
 
   const { data: business, error: businessError } = await supabase
     .from('businesses')
-    .select('id, name, plan, subscription_status')
+    .select('id, name, plan, subscription_status, subscription_end_date')
     .eq('owner_id', user.id)
     .single()
 
@@ -52,6 +53,12 @@ export default async function DashboardLayout({
         <TopBar businessName={business.name} userEmail={user.email ?? ''} />
         {/* Page content */}
         <main className="flex-1 overflow-y-auto">
+          <BillingBanner
+            businessId={business.id}
+            plan={business.plan}
+            subscriptionStatus={business.subscription_status}
+            subscriptionEndDate={business.subscription_end_date}
+          />
           {children}
         </main>
       </div>

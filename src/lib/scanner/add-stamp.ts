@@ -168,6 +168,16 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
     }
   }
 
+  // Bajó de plan (canceló o no pagó): solo sus primeras tarjetas y clientes siguen activos; lo
+  // demás queda en pausa hasta que vuelva a un plan pago (20261224200000_plan_overage_pause.sql).
+  const { data: block } = await serviceClient.rpc('plan_stamp_block', { p_customer_card: cc.id })
+  if (block === 'card') {
+    return { error: 'Esta tarjeta está en pausa: tu plan actual permite menos tarjetas. Actualiza tu plan en Ajustes → Suscripción para volver a sellarla.' }
+  }
+  if (block === 'customer') {
+    return { error: 'Este cliente está en pausa: tu plan actual permite menos clientes. Actualiza tu plan en Ajustes → Suscripción para volver a sellarle.' }
+  }
+
   const { data: stampResult, error: rpcError } = await serviceClient.rpc('add_stamp', {
     p_card_id: cc.id,
   })

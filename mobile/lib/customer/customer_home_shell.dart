@@ -5,6 +5,7 @@ import '../core/ph_icons.dart';
 import 'card_list_screen.dart';
 import 'stores_screen.dart';
 import 'settings_screen.dart';
+import '../data/mobile_api_client.dart';
 import '../geofence/geofence_manager.dart';
 import '../shared/ui.dart';
 
@@ -38,6 +39,10 @@ class _CustomerHomeShellState extends State<CustomerHomeShell> {
     if (saved == null) {
       if (!await _showDisclosure()) {
         await prefs.setBool(_disclosureKey, false);
+        // Deja "Cerca de un negocio" apagado en Perfil, para que encenderlo ahí vuelva a activarlos.
+        try {
+          await MobileApiClient().patch('/api/mobile/customer/notifications', {'proximity': false});
+        } catch (_) {}
         return false;
       }
       await prefs.setBool(_disclosureKey, true);

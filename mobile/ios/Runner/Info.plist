@@ -3,7 +3,7 @@
 <plist version="1.0">
 	<dict>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>FideliTap usa tu ubicación para mostrarte tiendas cercanas.</string>
+		<string>FideliTap te avisa cuando estás cerca de un negocio y te faltan sellos (requiere acceso a ubicación siempre).</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>FideliTap usa tu ubicación para detectar negocios cercanos.</string>
 		<key>NSMotionUsageDescription</key>
@@ -16,6 +16,7 @@
 		<string>FideliTap guarda en tus fotos el cartel con el código QR de tu negocio.</string>
 		<key>UIBackgroundModes</key>
 		<array>
+			<string>location</string>
 			<string>remote-notification</string>
 		</array>
 		<key>CADisableMinimumFrameDurationOnPhone</key>

@@ -3,7 +3,6 @@ import '../core/ph_icons.dart';
 import 'card_list_screen.dart';
 import 'stores_screen.dart';
 import 'settings_screen.dart';
-import '../core/features.dart';
 import '../geofence/geofence_manager.dart';
 import '../shared/ui.dart';
 
@@ -21,7 +20,7 @@ class _CustomerHomeShellState extends State<CustomerHomeShell> {
   @override
   void initState() {
     super.initState();
-    if (proximityAlertsEnabled) _geoManager.startIfEligible();
+    _geoManager.startIfEligible();
   }
 
   @override

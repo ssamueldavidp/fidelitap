@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/features.dart';
+import 'package:geolocator/geolocator.dart';
 import '../core/ph_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../geofence/geofence_repository.dart';
@@ -75,6 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final res = await MobileApiClient().patch('/api/mobile/customer/notifications', {key: value});
       if (res['error'] != null) throw Exception(res['error']);
       _prefsLoaded = true;
+      if (key == 'proximity' && value) await _enableProximityOnDevice();
     } catch (_) {
       if (!mounted) return;
       setState(() => apply(before));
@@ -82,6 +83,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SnackBar(content: Text('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.')),
       );
     }
+  }
+
+  /// Encender "Cerca de un negocio" en Perfil equivale a aceptar el aviso de la pantalla de inicio
+  /// (el texto del interruptor explica el uso). Pide la ubicación en dos pasos y las geocercas
+  /// arrancan la próxima vez que se abra la app.
+  Future<void> _enableProximityOnDevice() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('proximity_disclosure_v1', true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.whileInUse && prefs.getBool('proximity_always_asked') != true) {
+        await prefs.setBool('proximity_always_asked', true);
+        await Geolocator.requestPermission();
+      }
+    } catch (_) {}
   }
 
   Widget _prefTile(String key, bool value, IconData icon, String title, String subtitle) {
@@ -157,8 +174,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           'Ofertas y novedades que envían los negocios'),
                       _prefTile('reminders', _reminders, Ph.gift, 'Sellos y premios',
                           'Cuando te falta poco, tu premio está listo o hace rato no vas'),
-                      if (proximityAlertsEnabled) _prefTile('proximity', _proximity, Ph.navigationArrow, 'Cerca de un negocio',
-                          'Cuando pasas cerca de un negocio donde tienes tarjeta'),
+                      _prefTile('proximity', _proximity, Ph.navigationArrow, 'Cerca de un negocio',
+                          'Cuando pasas cerca de un negocio donde tienes tarjeta, aunque la app esté cerrada. Usa tu ubicación y no la guardamos.'),
                     ]),
                   ),
                   if (!_prefsLoaded) ...[
@@ -166,7 +183,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Text('No pudimos cargar tus preferencias. Se guardarán cuando cambies una.',
                         style: TextStyle(color: colors.textMuted, fontSize: 12)),
                   ],
-                  if (proximityAlertsEnabled && _proximity && _businesses.isNotEmpty) ...[
+                  if (_proximity && _businesses.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     SectionHeader('Avisos de cercanía por negocio'),
                     const SizedBox(height: 12),

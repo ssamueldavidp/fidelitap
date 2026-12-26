@@ -3,9 +3,9 @@
 <plist version="1.0">
 	<dict>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>FideliTap te avisa cuando estás cerca de un negocio y te faltan sellos (requiere acceso a ubicación siempre).</string>
+		<string>FideliTap usa tu ubicación, también con la app cerrada, para avisarte cuando pasas cerca de un negocio donde tienes tarjeta. No guardamos tu ubicación.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>FideliTap usa tu ubicación para detectar negocios cercanos.</string>
+		<string>FideliTap usa tu ubicación para mostrarte tiendas cercanas y avisarte cuando pasas cerca de un negocio donde tienes tarjeta.</string>
 		<key>NSMotionUsageDescription</key>
 		<string>FideliTap usa el sensor de movimiento para ahorrar batería al avisarte de negocios cercanos.</string>
 		<key>NSCameraUsageDescription</key>

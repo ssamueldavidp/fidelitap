@@ -17,10 +17,13 @@ class GeofenceManager {
 
   bool _running = false;
 
-  Future<void> startIfEligible() async {
+  /// [confirm] muestra el aviso previo (exigido por Google Play antes de pedir la ubicación en
+  /// segundo plano). Si el cliente no acepta, no se arrancan las geocercas ni se pide el permiso.
+  Future<void> startIfEligible({Future<bool> Function()? confirm}) async {
     try {
       final businesses = await GeofenceRepository().fetchEligibleBusinesses();
       if (businesses.isEmpty) return;
+      if (confirm != null && !await confirm()) return;
 
       final geofences = businesses.map((b) => Geofence(
             id: b.businessId,

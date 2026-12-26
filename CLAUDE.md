@@ -202,6 +202,7 @@ Luego restaurar los tipos custom al final del archivo: `CardDesignConfig`, `Loya
   - Tarjetas avanzadas: `card_rewards` (multi-nivel), `logo_url`, `expires_at`, `max_uses_per_customer`, preview en vivo
   - **Multinivel APAGADO por ahora** (24 dic 2026): `MULTI_LEVEL_ENABLED` en `src/lib/card-levels.ts` y `multiLevelRewardsEnabled` en `mobile/lib/core/features.dart` (deben coincidir). Los `card_rewards` guardados no se borran; no se muestran ni se editan, y Wallet usa solo `benefit_description`.
   - Push FCM (Firebase): registro de token, notificaciones locales
+  - **Avisos de cercanía APAGADOS en la v1.0** (26 dic 2026): `proximityAlertsEnabled` en `mobile/lib/core/features.dart`, sin `ACCESS_BACKGROUND_LOCATION` (Android) ni modo de fondo `location` (iOS), para no pedir ubicación "siempre" en la revisión de las tiendas. Para encenderlos, poner el flag en `true` y devolver esos permisos.
   - Geofencing (Pro+): notificación FCM cuando el cliente entra al radio del negocio; dueño configura radio, mensaje y horario silencioso desde la app
   - Wallet live updates (Basic+): APNs push silencioso + Google Wallet PATCH en cada sello; gate de plan (free no recibe updates)
   - APK debug disponible: `mobile/build/app/outputs/flutter-apk/app-debug.apk`

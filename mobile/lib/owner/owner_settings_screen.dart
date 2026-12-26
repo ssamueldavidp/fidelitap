@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/features.dart';
 import '../core/ph_icons.dart';
 import 'package:geolocator/geolocator.dart';
 import '../data/mobile_api_client.dart';
@@ -604,7 +605,7 @@ class _OwnerSettingsScreenState extends State<OwnerSettingsScreen> {
                 ),
               ),
               _row(Ph.timer, 'Tiempo entre sellos', _cooldownLabel, () => _open('Tiempo entre sellos', _cooldownSection)),
-              _row(
+              if (proximityAlertsEnabled) _row(
                 Ph.navigationArrow,
                 'Avisos de cercanía',
                 !_isPro ? 'Plan Pro o Premium' : (_geofenceEnabled ? 'Activos · ${_geofenceRadiusM}m' : 'Apagados'),

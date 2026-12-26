@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/features.dart';
 import '../core/ph_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../geofence/geofence_repository.dart';
@@ -156,7 +157,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           'Ofertas y novedades que envían los negocios'),
                       _prefTile('reminders', _reminders, Ph.gift, 'Sellos y premios',
                           'Cuando te falta poco, tu premio está listo o hace rato no vas'),
-                      _prefTile('proximity', _proximity, Ph.navigationArrow, 'Cerca de un negocio',
+                      if (proximityAlertsEnabled) _prefTile('proximity', _proximity, Ph.navigationArrow, 'Cerca de un negocio',
                           'Cuando pasas cerca de un negocio donde tienes tarjeta'),
                     ]),
                   ),
@@ -165,7 +166,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Text('No pudimos cargar tus preferencias. Se guardarán cuando cambies una.',
                         style: TextStyle(color: colors.textMuted, fontSize: 12)),
                   ],
-                  if (_proximity && _businesses.isNotEmpty) ...[
+                  if (proximityAlertsEnabled && _proximity && _businesses.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     SectionHeader('Avisos de cercanía por negocio'),
                     const SizedBox(height: 12),

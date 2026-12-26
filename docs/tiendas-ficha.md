@@ -96,12 +96,21 @@ Crashlytics), MercadoPago (pagos en la web, no en la app). No hay publicidad ni 
 > Los planes del negocio se contratan en la web (fidelitap.co). La app no vende ni enlaza a compras:
 > solo muestra el plan actual.
 
-## 5. Ubicación en segundo plano: apagada en la v1.0
+## 5. Ubicación en segundo plano (avisos de cercanía): incluida en la v1.0
 
-Los avisos de cercanía están apagados (`proximityAlertsEnabled` en `mobile/lib/core/features.dart`, PR 35):
-la app no pide ubicación "siempre" ni declara `ACCESS_BACKGROUND_LOCATION` / modo de fondo `location`.
-En los formularios de las tiendas: **no** usa ubicación en segundo plano. Tiendas cercanas usa la
-ubicación solo mientras la app está abierta. Se encienden en una actualización, ya aprobada la app.
+Samuel decidió publicar con los avisos de cercanía (PR 37). La app muestra un aviso propio antes de
+pedir la ubicación y pide el permiso en dos pasos ("mientras se usa" y luego "siempre").
+
+**Google Play → Contenido de la app → Permisos de ubicación (declaración):**
+> FideliTap avisa al cliente cuando pasa cerca de un negocio donde tiene una tarjeta de sellos, para
+> recordarle su premio. Para detectar la entrada al radio del negocio con la app cerrada usa la
+> ubicación en segundo plano. La ubicación no se guarda ni se comparte con los negocios; el cliente
+> puede apagar los avisos en Perfil o por tienda.
+
+Además pide un **video de 30 a 60 s**: abrir la app como cliente con una tarjeta de un negocio Pro,
+ver el aviso, aceptar los dos permisos y mostrar la notificación al acercarse al negocio.
+
+**Apple (notas para el revisor):** agregar el mismo párrafo y cómo probarlo con la cuenta de prueba.
 
 ## 6. Crear las cuentas (lo haces tú)
 

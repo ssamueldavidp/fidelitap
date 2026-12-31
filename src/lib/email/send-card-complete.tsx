@@ -1,5 +1,5 @@
 import { render } from '@react-email/render'
-import { getResend, FROM, APP_URL } from './client'
+import { sendEmail, APP_URL } from './client'
 import { CardCompleteEmail } from './templates/card-complete'
 
 export async function sendCardComplete(params: {
@@ -10,7 +10,7 @@ export async function sendCardComplete(params: {
   googleWalletUrl: string
 }): Promise<void> {
   try {
-    const html = await render(
+    const email = (
       <CardCompleteEmail
         customerName={params.customerName}
         businessName={params.businessName}
@@ -19,11 +19,13 @@ export async function sendCardComplete(params: {
         appUrl={APP_URL}
       />
     )
-    await getResend().emails.send({
-      from: FROM,
+    const html = await render(email)
+    const text = await render(email, { plainText: true })
+    await sendEmail({
       to: params.to,
       subject: `¡Completaste tu tarjeta de ${params.businessName}!`,
       html,
+      text,
     })
   } catch (err) {
     console.error('[email] sendCardComplete failed:', err)

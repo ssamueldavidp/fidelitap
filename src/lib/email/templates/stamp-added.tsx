@@ -9,6 +9,7 @@ export function StampAddedEmail({
   googleWalletUrl,
   appleWalletUrl,
   appUrl,
+  unsubscribeUrl,
 }: {
   customerName: string
   businessName: string
@@ -18,12 +19,14 @@ export function StampAddedEmail({
   googleWalletUrl: string
   appleWalletUrl: string
   appUrl: string
+  unsubscribeUrl?: string
 }) {
   const remaining = Math.max(stampsRequired - currentStamps, 0)
   return (
     <EmailLayout
       preview={`Sumaste un sello en ${businessName}: llevas ${currentStamps} de ${stampsRequired}`}
       appUrl={appUrl}
+      unsubscribeUrl={unsubscribeUrl}
     >
       <Hero eyebrow="Nuevo sello" title={`¡Sello sumado en ${businessName}!`}>
         <StampRow filled={currentStamps} total={stampsRequired} />

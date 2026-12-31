@@ -33,10 +33,13 @@ export function EmailLayout({
   preview,
   appUrl,
   children,
+  unsubscribeUrl,
 }: {
   preview: string
   appUrl: string
   children: ReactNode
+  /** Enlace visible para dejar de recibir este tipo de aviso (correos que no son estrictamente transaccionales). */
+  unsubscribeUrl?: string
 }) {
   return (
     <Html lang="es">
@@ -70,6 +73,14 @@ export function EmailLayout({
                 fidelitap.co
               </Link>
             </Text>
+            {unsubscribeUrl && (
+              <Text style={{ margin: '10px 0 0', fontSize: '12px', color: COLORS.muted }}>
+                ¿No quieres estos avisos?{' '}
+                <Link href={unsubscribeUrl} style={{ color: COLORS.muted, textDecoration: 'underline' }}>
+                  Dejar de recibirlos
+                </Link>
+              </Text>
+            )}
           </Section>
         </Container>
       </Body>

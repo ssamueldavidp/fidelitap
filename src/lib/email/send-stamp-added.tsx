@@ -1,5 +1,5 @@
 import { render } from '@react-email/render'
-import { getResend, FROM, APP_URL } from './client'
+import { sendEmail, APP_URL } from './client'
 import { StampAddedEmail } from './templates/stamp-added'
 
 export async function sendStampAdded(params: {
@@ -11,9 +11,11 @@ export async function sendStampAdded(params: {
   benefit?: string | null
   appleWalletUrl: string
   googleWalletUrl: string
+  /** Enlace de baja en un clic de estos avisos (apaga notify_reminders del cliente). */
+  unsubscribeUrl?: string
 }): Promise<void> {
   try {
-    const html = await render(
+    const email = (
       <StampAddedEmail
         customerName={params.customerName}
         businessName={params.businessName}
@@ -23,16 +25,20 @@ export async function sendStampAdded(params: {
         appleWalletUrl={params.appleWalletUrl}
         googleWalletUrl={params.googleWalletUrl}
         appUrl={APP_URL}
+        unsubscribeUrl={params.unsubscribeUrl}
       />
     )
-    await getResend().emails.send({
-      from: FROM,
+    const html = await render(email)
+    const text = await render(email, { plainText: true })
+    await sendEmail({
       to: params.to,
       subject:
         params.stampsRequired - params.currentStamps === 1
           ? `¡Te falta 1 sello en ${params.businessName}!`
           : `Sumaste un sello en ${params.businessName} (${params.currentStamps}/${params.stampsRequired})`,
       html,
+      text,
+      unsubscribeUrl: params.unsubscribeUrl,
     })
   } catch (err) {
     console.error('[email] sendStampAdded failed:', err)

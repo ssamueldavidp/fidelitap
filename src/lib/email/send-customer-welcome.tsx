@@ -1,5 +1,5 @@
 import { render } from '@react-email/render'
-import { getResend, FROM, APP_URL } from './client'
+import { sendEmail, APP_URL } from './client'
 import { CustomerWelcomeEmail } from './templates/customer-welcome'
 
 export async function sendCustomerWelcome(params: {
@@ -9,7 +9,7 @@ export async function sendCustomerWelcome(params: {
   cardUrl: string
 }): Promise<void> {
   try {
-    const html = await render(
+    const email = (
       <CustomerWelcomeEmail
         customerName={params.customerName}
         businessName={params.businessName}
@@ -17,11 +17,13 @@ export async function sendCustomerWelcome(params: {
         appUrl={APP_URL}
       />
     )
-    await getResend().emails.send({
-      from: FROM,
+    const html = await render(email)
+    const text = await render(email, { plainText: true })
+    await sendEmail({
       to: params.to,
       subject: `¡Tu tarjeta de ${params.businessName} está lista!`,
       html,
+      text,
     })
   } catch (err) {
     console.error('[email] sendCustomerWelcome failed:', err)

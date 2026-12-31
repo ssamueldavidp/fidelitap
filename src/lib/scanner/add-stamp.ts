@@ -3,6 +3,7 @@ import { sendApnsPush } from '@/lib/wallet/apns'
 import { updateGoogleWalletStamps } from '@/lib/wallet/google'
 import { sendCardComplete } from '@/lib/email/send-card-complete'
 import { sendStampAdded } from '@/lib/email/send-stamp-added'
+import { customerUnsubscribeUrl } from '@/lib/email/unsubscribe'
 import { sendPushToCustomerCard } from '@/lib/push/send'
 import { isPushEligible } from '@/lib/push/eligibility'
 import { MULTI_LEVEL_ENABLED } from '@/lib/card-levels'
@@ -111,7 +112,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       linked_auth_user_id,
       customer_id,
       loyalty_cards ( id, stamps_required, benefit_description, business_id, push_notify_threshold, expires_at, deleted_at, max_uses_per_customer ),
-      customers ( name, email, auth_user_id )
+      customers ( name, email, auth_user_id, notify_reminders )
     `)
     .eq('unique_code', uniqueCode.trim())
     .maybeSingle()
@@ -136,7 +137,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
       deleted_at: string | null
       max_uses_per_customer: number | null
     } | null
-    customers: { name: string; email: string | null; auth_user_id: string | null } | null
+    customers: { name: string; email: string | null; auth_user_id: string | null; notify_reminders: boolean | null } | null
   }
 
   const card = cc.loyalty_cards
@@ -290,7 +291,11 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
   // notificaciones web). Pasa una vez por ciclo porque los sellos solo suben hasta canjear.
   const remainingStamps = card.stamps_required - currentStamps
   const sendLastStampEmail =
-    !isComplete && remainingStamps === 1 && !!customerEmail && !(await hasOtherChannel(serviceClient, cc))
+    !isComplete &&
+    remainingStamps === 1 &&
+    !!customerEmail &&
+    cc.customers?.notify_reminders !== false &&
+    !(await hasOtherChannel(serviceClient, cc))
 
   const sideEffectNames = [
     'apns_push',
@@ -330,6 +335,7 @@ export async function addStampForBusiness(params: AddStampParams): Promise<Stamp
           benefit: card.benefit_description,
           appleWalletUrl: `${appUrl}/api/wallet/apple/${cc.id}${walletQuery}`,
           googleWalletUrl: `${appUrl}/api/wallet/google/${cc.id}${walletQuery}`,
+          unsubscribeUrl: customerUnsubscribeUrl(cc.customer_id),
         })
       : Promise.resolve(),
     shouldNotifyProgress
